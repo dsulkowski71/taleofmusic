@@ -57,8 +57,9 @@ scripts/                  skrypty pomocnicze (przygotowanie paczki standalone)
 src/
   app/                    routing App Router: strony, layout, API (/api/health), robots, sitemap
   components/
-    ui/                   komponenty shadcn/ui (Button itd.)
-    layout/               nagłówek, stopka
+    ui/                   komponenty shadcn/ui (Button, Input, Skeleton…)
+    layout/               nagłówek, nawigacja, stopka, nagłówek strony
+    feedback/             puste stany i komunikaty błędów
   config/                 konfiguracja strony i zmiennych środowiskowych (walidacja Zod)
   features/               przyszłe moduły domenowe (DJ Sets, Tracklists, Artists...)
   lib/                    narzędzia: błędy, SEO, walidacja

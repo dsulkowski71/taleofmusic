@@ -55,7 +55,8 @@ Trasy w `src/app` tylko składają moduły w strony.
 
 - `GET /api/health` — stan aplikacji (wersja, czas działania, czy baza jest skonfigurowana).
   Do monitoringu i sprawdzania wdrożeń. Nie zwraca żadnych sekretów.
-- Strona główna (placeholder „Coming soon”), strona 404, obsługa błędów, robots.txt, sitemap.xml.
+- Interfejs (etap 02): nawigacja, strona główna z polem wyszukiwania i dodawania seta z linku,
+  strony sekcji z pustymi stanami, `/search`, `/sets/new`, 404, obsługa błędów, robots.txt, sitemap.xml.
 - Walidowane zmienne środowiskowe, wspólne schematy Zod.
   Baza danych nie jest jeszcze podłączona — `/api/health` pokazuje `"database": "not_configured"`.
 
