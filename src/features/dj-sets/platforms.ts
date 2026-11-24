@@ -24,6 +24,11 @@ export type SetPlatformId = keyof typeof setPlatforms;
 
 export const supportedPlatformNames = Object.values(setPlatforms).map((p) => p.name);
 
+/** "YouTube, SoundCloud or Mixcloud" */
+export const supportedPlatformsLabel = new Intl.ListFormat("en-GB", {
+  type: "disjunction",
+}).format(supportedPlatformNames);
+
 export type SetUrlResult =
   | { ok: true; platform: SetPlatformId; url: string }
   | { ok: false; reason: "invalid_url" | "unsupported_platform" | "not_a_set_page" };

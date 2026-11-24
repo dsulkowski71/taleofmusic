@@ -1,6 +1,6 @@
 import { CircleCheck, Clock } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { parseSetUrl, setPlatforms, supportedPlatformNames } from "@/features/dj-sets/platforms";
+import { parseSetUrl, setPlatforms, supportedPlatformsLabel } from "@/features/dj-sets/platforms";
 import { Omnibox } from "@/features/search/components/omnibox";
 import { buildMetadata } from "@/lib/seo/metadata";
 
@@ -25,7 +25,7 @@ export default async function AddSetPage({ searchParams }: AddSetPageProps) {
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
       <PageHeader
         title="Add a DJ set"
-        description={`Paste a link to a set on ${supportedPlatformNames.join(", ")}.`}
+        description={`Paste a link to a set on ${supportedPlatformsLabel}.`}
       />
 
       {parsed?.ok ? (

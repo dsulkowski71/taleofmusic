@@ -75,3 +75,10 @@ describe("looksLikeUrl", () => {
     expect(looksLikeUrl("artist.name")).toBe(false);
   });
 });
+
+describe("supportedPlatformsLabel", () => {
+  it("lists platforms in plain English", async () => {
+    const { supportedPlatformsLabel } = await import("@/features/dj-sets/platforms");
+    expect(supportedPlatformsLabel).toBe("YouTube, SoundCloud or Mixcloud");
+  });
+});
