@@ -71,6 +71,5 @@ Trasy w `src/app` tylko składają moduły w strony.
   realizujemy sami na serwerze; nie ma zewnętrznej usługi ani dodatkowych kosztów,
   a dane są w Polsce, na tym samym serwerze co aplikacja.
   Rekomendacja: **PostgreSQL** (lepsze wyszukiwanie pełnotekstowe i typy JSON), MySQL jako zapas.
-  Sterownik bazy i narzędzie do migracji zostaną dodane w etapie z bazą danych — teraz
-  przygotowana jest tylko zmienna `DATABASE_URL` z walidacją.
+  Wybrany: **PostgreSQL** + Drizzle ORM (etap 03) — szczegóły w `docs/BAZA-DANYCH.md`.
 - **pnpm 10.** Ustawienia (`onlyBuiltDependencies`) są w `pnpm-workspace.yaml`.
