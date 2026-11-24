@@ -118,10 +118,10 @@ a skrypt ma szukać tracklisty także w komentarzach.
   że lista pochodzi z komentarza i kto go napisał. Nadal są to wyłącznie propozycje.
 - Wiersz bez wykonawcy (np. „Intro”) jest dozwolony; tytuł jest wymagany, chyba że wiersz to ID.
 
-| Kontrola (przebieg `45463860779`, commit `28ecddc`) | Wynik |
-| --- | --- |
-| Testy jednostkowe | **VERIFIED** — 212/212 (m.in. format właściciela, komentarze YouTube i Mixcloud, wybór najlepszego źródła) |
-| Testy bazy | **VERIFIED** — 29/29 |
-| E2E (w tym wklejenie tracklisty w edytorze) | **VERIFIED** — 42/42 |
-| Pierwsze uruchomienie | **FAILED** — błąd typów (brakujące pole w jednej odpowiedzi), poprawione w następnym commicie |
-| Komentarze z prawdziwego YouTube | **NOT VERIFIED** — brak klucza YouTube Data API |
+| Kontrola (przebieg `45463860779`, commit `28ecddc`) | Wynik                                                                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Testy jednostkowe                                   | **VERIFIED** — 212/212 (m.in. format właściciela, komentarze YouTube i Mixcloud, wybór najlepszego źródła) |
+| Testy bazy                                          | **VERIFIED** — 29/29                                                                                       |
+| E2E (w tym wklejenie tracklisty w edytorze)         | **VERIFIED** — 42/42                                                                                       |
+| Pierwsze uruchomienie                               | **FAILED** — błąd typów (brakujące pole w jednej odpowiedzi), poprawione w następnym commicie              |
+| Komentarze z prawdziwego YouTube                    | **NOT VERIFIED** — brak klucza YouTube Data API                                                            |
