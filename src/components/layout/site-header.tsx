@@ -1,4 +1,5 @@
 import { Search } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { MainNav } from "@/components/layout/main-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -9,12 +10,16 @@ export function SiteHeader() {
   return (
     <header className="relative border-b border-border">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-        <Link
-          href="/"
-          className="font-display mr-auto rounded-sm text-lg leading-none sm:text-xl"
-          aria-label={`${siteConfig.name} — home`}
-        >
-          TALEOF<span className="text-primary">MUSIC</span>
+        <Link href="/" className="mr-auto rounded-sm" aria-label={`${siteConfig.name} home`}>
+          <Image
+            src="/brand/taleofmusic-logo-light.png"
+            alt=""
+            width={141}
+            height={84}
+            priority
+            unoptimized
+            className="h-10 w-auto"
+          />
         </Link>
 
         <MainNav />
