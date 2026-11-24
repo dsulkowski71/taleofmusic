@@ -57,6 +57,8 @@ Trasy w `src/app` tylko składają moduły w strony.
   Do monitoringu i sprawdzania wdrożeń. Nie zwraca żadnych sekretów.
 - Interfejs (etap 02): nawigacja, strona główna z polem wyszukiwania i dodawania seta z linku,
   strony sekcji z pustymi stanami, `/search`, `/sets/new`, 404, obsługa błędów, robots.txt, sitemap.xml.
+- Import i edytor (etap 04): `/admin` (login i hasło), import z YouTube / SoundCloud / Mixcloud z ochroną SSRF,
+  propozycje tracklisty, ręczna korekta, szkic i publikacja.
 - Walidowane zmienne środowiskowe, wspólne schematy Zod.
   Baza danych nie jest jeszcze podłączona — `/api/health` pokazuje `"database": "not_configured"`.
 

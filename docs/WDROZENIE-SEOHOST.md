@@ -37,7 +37,8 @@ działają na zwykłym serwerze Node.js.
 1. Domena taleofmusic.com podpięta do konta SEOHOST, SSL (Let's Encrypt) włączony.
 2. W DirectAdmin: „Setup Node.js App” → nowa aplikacja: wersja Node.js (najnowsza dostępna),
    tryb Production, katalog aplikacji, plik startowy `server.js`, adres taleofmusic.com.
-3. Zmienne środowiskowe w panelu: `NEXT_PUBLIC_SITE_URL=https://taleofmusic.com`, później `DATABASE_URL` (tylko po stronie serwera).
+3. Zmienne środowiskowe w panelu: `NEXT_PUBLIC_SITE_URL=https://taleofmusic.com`, `DATABASE_URL` (PostgreSQL), `ADMIN_USERNAME` i `ADMIN_PASSWORD` (dostęp do edytora, hasło min. 16 znaków),
+   opcjonalnie `YOUTUBE_API_KEY` — wszystko tylko po stronie serwera.
    Uwaga: zmienne `NEXT_PUBLIC_*` są wkompilowywane w build — muszą być też ustawione w GitHub Actions.
 4. Dane dostępowe FTP/SFTP (lub SSH) zapisane jako sekrety w GitHub → workflow wdrożeniowy
    wysyła paczkę i restartuje aplikację.
