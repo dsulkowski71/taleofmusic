@@ -10,6 +10,7 @@ import { saveSetAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
+import { PasteTracklist } from "@/features/set-editor/components/paste-tracklist";
 import {
   MAX_ENTRIES,
   setFormSchema,
@@ -180,7 +181,8 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
               <span className="tabular font-normal text-muted-foreground">({fields.length})</span>
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Every row is saved as a proposal. Mark tracks nobody has identified yet as ID.
+              Every row is saved as a proposal. Mark tracks nobody has identified yet as ID. The artist can stay
+              empty for rows like “Intro”.
             </p>
           </div>
           <Button
@@ -193,6 +195,11 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
             <ListOrdered aria-hidden="true" /> Sort by time
           </Button>
         </div>
+
+        <PasteTracklist
+          currentCount={fields.length}
+          onApply={(entries, mode) => (mode === "replace" ? replace(entries) : append(entries))}
+        />
 
         {errors.entries?.message || errors.entries?.root?.message ? (
           <FormMessage tone="error" className="mt-3">

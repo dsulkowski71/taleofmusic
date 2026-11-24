@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { safeFetchJson } from "../safe-fetch";
-import { proposalFromParts, type TrackProposal } from "../tracklist-parser";
-import { ImportError, type SourceAdapter, type SourceMetadata } from "../types";
+import { proposalFromParts, type TrackProposal } from "../../../features/set-editor/tracklist-parser";
+import { ImportError, type SourceAdapter, type SourceComment, type SourceMetadata } from "../types";
 
 const SEGMENT = /^[A-Za-z0-9_.%-]{1,200}$/;
 
@@ -46,8 +46,19 @@ const cloudcastSchema = z.object({
     .partial()
     .optional()
     .catch(undefined),
-  user: z.object({ name: z.string().max(300).optional() }).optional(),
+  user: z.object({ name: z.string().max(300).optional(), username: z.string().max(200).optional() }).optional(),
   sections: z.array(sectionSchema).max(500).optional().catch(undefined),
+});
+
+const commentsSchema = z.object({
+  data: z
+    .array(
+      z.object({
+        comment: z.string().max(10_000),
+        user: z.object({ name: z.string().max(300).optional(), username: z.string().max(200).optional() }).optional(),
+      }),
+    )
+    .max(100),
 });
 
 export const mixcloudAdapter: SourceAdapter = {
@@ -102,10 +113,32 @@ export const mixcloudAdapter: SourceAdapter = {
       title: data.name,
       description: data.description ?? null,
       uploader: data.user?.name ?? null,
+      uploaderId: data.user?.username ?? user,
       durationSeconds: data.audio_length ?? null,
       uploadedAt: data.created_time ?? null,
       thumbnailUrl: data.pictures?.extra_large ?? null,
       platformTracklist,
     };
+  },
+
+  /** Public comments from the Mixcloud API (no key needed). */
+  async fetchComments(url, context, metadata): Promise<SourceComment[]> {
+    const parts = pathParts(url);
+    if (!parts) return [];
+    const endpoint = `https://api.mixcloud.com/${encodeURIComponent(parts[0])}/${encodeURIComponent(parts[1])}/comments/?limit=100`;
+    const { status, json } = await safeFetchJson(endpoint, {
+      ...context.fetchOptions,
+      allowedHosts: this.allowedHosts,
+      maxBytes: 2_000_000,
+    });
+    if (status !== 200) return [];
+    const parsed = commentsSchema.safeParse(json);
+    if (!parsed.success) return [];
+    const uploader = metadata.uploaderId?.toLowerCase() ?? null;
+    return parsed.data.data.map((item) => ({
+      author: item.user?.name ?? item.user?.username ?? null,
+      text: item.comment,
+      byUploader: Boolean(uploader && item.user?.username?.toLowerCase() === uploader),
+    }));
   },
 };

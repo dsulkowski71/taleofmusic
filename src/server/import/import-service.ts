@@ -4,8 +4,12 @@ import { soundcloudAdapter } from "./adapters/soundcloud";
 import { youtubeAdapter } from "./adapters/youtube";
 import { BlockedRequestError } from "./network-guard";
 import type { Transport } from "./safe-fetch";
-import { parseTracklistFromText, type TrackProposal } from "./tracklist-parser";
-import { ImportError, type SourceAdapter, type SourceMetadata } from "./types";
+import {
+  parseTracklistFromText,
+  tracklistScore,
+  type TrackProposal,
+} from "../../features/set-editor/tracklist-parser";
+import { ImportError, type SourceAdapter, type SourceComment, type SourceMetadata } from "./types";
 
 /** Registered platforms. Adding a platform = adding an adapter here (and its URL rules). */
 export const adapters: Record<SetPlatformId, SourceAdapter> = {
@@ -19,7 +23,9 @@ export type ImportPreview = {
   /** Suggested tracklist — every entry is a proposal for the editor to check. */
   proposals: TrackProposal[];
   /** Where the proposals came from, for the editor's information. */
-  proposalOrigin: "platform_tracklist" | "description" | "none";
+  proposalOrigin: "platform_tracklist" | "description" | "comment" | "none";
+  /** Author of the comment the tracklist was taken from. */
+  proposalAuthor: string | null;
   /** Plain-English notes shown in the editor (what could not be fetched and why). */
   notes: string[];
   /** False when only the link was used (fetching disabled or failed). */
@@ -52,6 +58,7 @@ function linkOnlySource(platform: SetPlatformId, url: URL): SourceMetadata | nul
     title: null,
     description: null,
     uploader: null,
+    uploaderId: null,
     durationSeconds: null,
     uploadedAt: null,
     thumbnailUrl: null,
@@ -107,19 +114,89 @@ export async function importFromUrl(input: string, deps: ImportDeps): Promise<Im
 
   if (parsed.platform === "youtube" && !deps.youtubeApiKey) {
     notes.push(
-      "Only the title was loaded from YouTube — its description and chapters need an API key.",
+      "Only the title was loaded from YouTube — its description, chapters and comments need an API key.",
     );
   }
 
-  let proposals = source.platformTracklist;
-  let proposalOrigin: ImportPreview["proposalOrigin"] =
-    proposals.length > 0 ? "platform_tracklist" : "none";
-  if (proposals.length === 0) {
-    proposals = parseTracklistFromText(source.description);
-    if (proposals.length > 0) proposalOrigin = "description";
+  let comments: SourceComment[] = [];
+  if (adapter.fetchComments) {
+    try {
+      comments = await adapter.fetchComments(
+        url,
+        { fetchOptions: { transport: deps.transport }, youtubeApiKey: deps.youtubeApiKey },
+        source,
+      );
+    } catch (error) {
+      if (!(error instanceof BlockedRequestError || error instanceof ImportError)) {
+        console.error("[import] comments fetch failed", error);
+      }
+    }
   }
-  if (proposals.length === 0)
-    notes.push("No tracklist was found in the source. Add tracks by hand.");
 
-  return { ok: true, preview: { source, proposals, proposalOrigin, notes, metadataFetched: true } };
+  const best = pickBestTracklist(source, comments);
+  if (best.origin === "comment") {
+    notes.push(
+      `The tracklist was taken from a comment${best.author ? ` by ${best.author}` : ""}. Comments can be wrong — check every track.`,
+    );
+  }
+  if (best.proposals.length === 0) {
+    notes.push("No tracklist was found in the source or its comments. Paste one or add tracks by hand.");
+  }
+
+  return {
+    ok: true,
+    preview: {
+      source,
+      proposals: best.proposals,
+      proposalOrigin: best.origin,
+      proposalAuthor: best.author,
+      notes,
+      metadataFetched: true,
+    },
+  };
+}
+
+type Candidate = {
+  origin: ImportPreview["proposalOrigin"];
+  author: string | null;
+  proposals: TrackProposal[];
+  score: number;
+};
+
+/**
+ * Chooses the most complete tracklist among the platform's own tracklist, the description
+ * and the comments. The uploader's comments get a small bonus; ties go to the platform,
+ * then the description. Whatever wins is still only a set of proposals.
+ */
+export function pickBestTracklist(source: SourceMetadata, comments: readonly SourceComment[]): Candidate {
+  const candidates: Candidate[] = [];
+  if (source.platformTracklist.length > 0) {
+    candidates.push({
+      origin: "platform_tracklist",
+      author: null,
+      proposals: source.platformTracklist,
+      score: tracklistScore(source.platformTracklist) + 0.3,
+    });
+  }
+  const fromDescription = parseTracklistFromText(source.description, { origin: "description" });
+  if (fromDescription.length > 0) {
+    candidates.push({
+      origin: "description",
+      author: null,
+      proposals: fromDescription,
+      score: tracklistScore(fromDescription) + 0.2,
+    });
+  }
+  for (const comment of comments) {
+    const proposals = parseTracklistFromText(comment.text, { origin: "comment" });
+    if (proposals.length < 3) continue; // a comment needs at least three tracks to count as a tracklist
+    candidates.push({
+      origin: "comment",
+      author: comment.author,
+      proposals,
+      score: tracklistScore(proposals) * (comment.byUploader ? 1.1 : 1),
+    });
+  }
+  const [best] = candidates.sort((a, b) => b.score - a.score);
+  return best ?? { origin: "none", author: null, proposals: [], score: 0 };
 }

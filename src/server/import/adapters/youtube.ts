@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { safeFetchJson } from "../safe-fetch";
-import { ImportError, type SourceAdapter, type SourceMetadata } from "../types";
+import { ImportError, type SourceAdapter, type SourceComment, type SourceMetadata } from "../types";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{6,20}$/;
 
@@ -42,6 +42,7 @@ const apiSchema = z.object({
           title: z.string().max(500),
           description: z.string().max(20_000).optional(),
           channelTitle: z.string().max(300).optional(),
+          channelId: z.string().max(100).optional(),
           publishedAt: z.string().optional(),
           thumbnails: z
             .object({ maxres: thumbnailSchema, high: thumbnailSchema, medium: thumbnailSchema })
@@ -52,6 +53,25 @@ const apiSchema = z.object({
       }),
     )
     .max(1),
+});
+
+const commentsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        snippet: z.object({
+          topLevelComment: z.object({
+            snippet: z.object({
+              textOriginal: z.string().max(10_000).optional(),
+              textDisplay: z.string().max(10_000).optional(),
+              authorDisplayName: z.string().max(300).optional(),
+              authorChannelId: z.object({ value: z.string().max(100) }).optional(),
+            }),
+          }),
+        }),
+      }),
+    )
+    .max(100),
 });
 
 export const youtubeAdapter: SourceAdapter = {
@@ -92,6 +112,7 @@ export const youtubeAdapter: SourceAdapter = {
         title: item.snippet.title,
         description: item.snippet.description ?? null,
         uploader: item.snippet.channelTitle ?? null,
+        uploaderId: item.snippet.channelId ?? null,
         durationSeconds: item.contentDetails?.duration
           ? parseIsoDuration(item.contentDetails.duration)
           : null,
@@ -121,10 +142,40 @@ export const youtubeAdapter: SourceAdapter = {
       title: parsed.data.title,
       description: null,
       uploader: parsed.data.author_name ?? null,
+      uploaderId: null,
       durationSeconds: null,
       uploadedAt: null,
       thumbnailUrl: parsed.data.thumbnail_url ?? null,
       platformTracklist: [],
     };
+  },
+
+  /** Top comments (YouTube Data API — needs a key). Comments switched off → no comments. */
+  async fetchComments(url, context, metadata): Promise<SourceComment[]> {
+    const id = videoIdFromUrl(url);
+    if (!id || !context.youtubeApiKey) return [];
+    const endpoint = new URL("https://www.googleapis.com/youtube/v3/commentThreads");
+    endpoint.searchParams.set("part", "snippet");
+    endpoint.searchParams.set("videoId", id);
+    endpoint.searchParams.set("maxResults", "100");
+    endpoint.searchParams.set("order", "relevance");
+    endpoint.searchParams.set("textFormat", "plainText");
+    endpoint.searchParams.set("key", context.youtubeApiKey);
+    const { status, json } = await safeFetchJson(endpoint.toString(), {
+      ...context.fetchOptions,
+      allowedHosts: this.allowedHosts,
+      maxBytes: 2_000_000,
+    });
+    if (status !== 200) return [];
+    const parsed = commentsSchema.safeParse(json);
+    if (!parsed.success) return [];
+    return parsed.data.items.map(({ snippet }) => {
+      const comment = snippet.topLevelComment.snippet;
+      return {
+        author: comment.authorDisplayName ?? null,
+        text: comment.textOriginal ?? comment.textDisplay ?? "",
+        byUploader: Boolean(metadata.uploaderId && comment.authorChannelId?.value === metadata.uploaderId),
+      };
+    });
   },
 };

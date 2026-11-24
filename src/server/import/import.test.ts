@@ -142,14 +142,14 @@ describe("SoundCloud", () => {
 });
 
 describe("Mixcloud", () => {
-  it("prefers the platform's own tracklist over the description", async () => {
+  it("uses the platform's own tracklist when it is the best source", async () => {
     const { transport } = transportFor({
       "https://api.mixcloud.com/test-dj/test-show/": {
         status: 200,
         body: {
           key: "/test-dj/test-show/",
           name: "Test show",
-          description,
+          description: "Recorded live at a test venue.",
           audio_length: 3600,
           created_time: "2025-01-01T20:00:00Z",
           user: { name: "Test DJ" },
@@ -216,5 +216,98 @@ describe("importFromUrl", () => {
     const outcome = await importFromUrl(input, { fetchEnabled: true, transport });
     expect(outcome).toEqual({ ok: false, message: expect.stringMatching(message) });
     expect(calls).toEqual([]);
+  });
+});
+
+describe("tracklists from comments", () => {
+  const commentTracklist = [
+    "Tracklist:",
+    "01. Intro | [00:00](https://www.youtube.com/watch?v=abcDEF12345)",
+    "02. Comment Artist - Comment Track | [00:20](https://www.youtube.com/watch?v=abcDEF12345&t=20s)",
+    "03. Another Artist - Another Track (Someone Remix) | [01:28](https://www.youtube.com/watch?v=abcDEF12345&t=88s)",
+    "04. Third Artist - Third Track | [01:55](https://www.youtube.com/watch?v=abcDEF12345&t=115s)",
+  ].join("\n");
+
+  it("finds a tracklist in YouTube comments (with an API key) and credits the commenter", async () => {
+    const key = "test-key-0123456789abcdef";
+    const videoUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails&id=abcDEF12345&key=${key}`;
+    const commentsUrl = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=abcDEF12345&maxResults=100&order=relevance&textFormat=plainText&key=${key}`;
+    const comment = (text: string, author: string, channel: string) => ({
+      snippet: {
+        topLevelComment: {
+          snippet: { textOriginal: text, authorDisplayName: author, authorChannelId: { value: channel } },
+        },
+      },
+    });
+    const { transport } = transportFor({
+      [videoUrl]: {
+        status: 200,
+        body: {
+          items: [{ id: "abcDEF12345", snippet: { title: "Test upload", description: "No tracklist here.", channelId: "UC_uploader" } }],
+        },
+      },
+      [commentsUrl]: {
+        status: 200,
+        body: {
+          items: [
+            comment("What a set! 10:00 was insane", "Fan One", "UC_fan1"),
+            comment(commentTracklist, "Helpful Fan", "UC_fan2"),
+            comment("01. A - B | 00:00\n02. C - D | 01:00", "Short List", "UC_fan3"),
+          ],
+        },
+      },
+    });
+    const outcome = await importFromUrl("https://youtu.be/abcDEF12345", { fetchEnabled: true, transport, youtubeApiKey: key });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.preview.proposalOrigin).toBe("comment");
+    expect(outcome.preview.proposalAuthor).toBe("Helpful Fan");
+    expect(outcome.preview.proposals).toHaveLength(4);
+    expect(outcome.preview.proposals[2]).toMatchObject({
+      startSeconds: 88,
+      artist: "Another Artist",
+      title: "Another Track",
+      version: "Someone Remix",
+      identification: "proposed",
+      origin: "comment",
+    });
+    expect(outcome.preview.notes.join(" ")).toMatch(/taken from a comment by Helpful Fan/);
+  });
+
+  it("finds a tracklist in Mixcloud comments without any key and prefers the uploader's", async () => {
+    const { transport } = transportFor({
+      "https://api.mixcloud.com/test-dj/test-show/": {
+        status: 200,
+        body: { key: "/test-dj/test-show/", name: "Test show", user: { name: "Test DJ", username: "test-dj" } },
+      },
+      "https://api.mixcloud.com/test-dj/test-show/comments/?limit=100": {
+        status: 200,
+        body: {
+          data: [
+            { comment: commentTracklist, user: { name: "Someone", username: "someone" } },
+            { comment: commentTracklist, user: { name: "Test DJ", username: "test-dj" } },
+          ],
+        },
+      },
+    });
+    const outcome = await importFromUrl("https://www.mixcloud.com/test-dj/test-show/", { fetchEnabled: true, transport });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.preview.proposalOrigin).toBe("comment");
+    expect(outcome.preview.proposalAuthor).toBe("Test DJ");
+  });
+
+  it("ignores failing comment requests and keeps the import working", async () => {
+    const { transport } = transportFor({
+      "https://api.mixcloud.com/test-dj/test-show/": {
+        status: 200,
+        body: { key: "/test-dj/test-show/", name: "Test show", description },
+      },
+      "https://api.mixcloud.com/test-dj/test-show/comments/?limit=100": { status: 500 },
+    });
+    const outcome = await importFromUrl("https://www.mixcloud.com/test-dj/test-show/", { fetchEnabled: true, transport });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.preview.proposalOrigin).toBe("description");
   });
 });

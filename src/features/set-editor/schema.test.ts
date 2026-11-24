@@ -16,8 +16,9 @@ const form = {
 };
 
 describe("entrySchema", () => {
-  it("requires artist and title unless the row is an ID", () => {
+  it("requires a title unless the row is an ID; the artist may be empty (e.g. Intro)", () => {
     expect(entrySchema.safeParse({ ...entry, title: "" }).success).toBe(false);
+    expect(entrySchema.safeParse({ ...entry, artist: "", title: "Intro" }).success).toBe(true);
     expect(entrySchema.safeParse({ ...entry, artist: "", title: "", isId: true }).success).toBe(
       true,
     );

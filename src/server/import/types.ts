@@ -1,6 +1,6 @@
 import type { SetPlatformId } from "../../features/dj-sets/platforms";
 import type { SafeFetchOptions } from "./safe-fetch";
-import type { TrackProposal } from "./tracklist-parser";
+import type { TrackProposal } from "../../features/set-editor/tracklist-parser";
 
 /**
  * What a platform tells us about an upload. All of it is data from a third party:
@@ -15,12 +15,22 @@ export type SourceMetadata = {
   title: string | null;
   description: string | null;
   uploader: string | null;
+  /** Platform id of the uploader's account (used to recognise the uploader's own comments). */
+  uploaderId: string | null;
   durationSeconds: number | null;
   /** ISO 8601. */
   uploadedAt: string | null;
   thumbnailUrl: string | null;
   /** Tracklist published by the platform itself, if any (e.g. Mixcloud sections). */
   platformTracklist: TrackProposal[];
+};
+
+/** A public comment under the upload. User-generated: only ever a source of proposals. */
+export type SourceComment = {
+  author: string | null;
+  text: string;
+  /** Written by the account that uploaded the set (most trustworthy comment). */
+  byUploader: boolean;
 };
 
 export type ImportErrorReason =
@@ -51,4 +61,6 @@ export type SourceAdapter = {
   externalIdFromUrl(url: URL): string | null;
   canonicalUrl(url: URL): string;
   fetchMetadata(url: URL, context: AdapterContext): Promise<SourceMetadata>;
+  /** Public comments, when the platform offers them through an official API. */
+  fetchComments?(url: URL, context: AdapterContext, metadata: SourceMetadata): Promise<SourceComment[]>;
 };

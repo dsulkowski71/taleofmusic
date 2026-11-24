@@ -9,25 +9,18 @@ import { Input } from "@/components/ui/input";
 import { setPlatforms } from "@/features/dj-sets/platforms";
 import { SetEditor } from "@/features/set-editor/components/set-editor";
 import type { EditorSource, SetFormValues } from "@/features/set-editor/schema";
-import { formatTimestamp } from "@/features/set-editor/timestamps";
+import { proposalsToEntries } from "@/features/set-editor/proposals";
 import type { ImportPreview } from "@/server/import/import-service";
 
 function toEditor(preview: ImportPreview): { source: EditorSource; form: SetFormValues } {
-  const { platformTracklist: _ignored, ...source } = preview.source;
+  const { platformTracklist: _tracklist, uploaderId: _uploaderId, ...source } = preview.source;
   return {
     source,
     form: {
       displayTitle: "",
       performers: "",
       performedOn: "",
-      entries: preview.proposals.map((proposal) => ({
-        timestamp: proposal.startSeconds === null ? "" : formatTimestamp(proposal.startSeconds),
-        artist: proposal.artist ?? "",
-        title: proposal.title ?? "",
-        version: proposal.version ?? "",
-        isId: proposal.identification === "unidentified",
-        raw: proposal.raw.slice(0, 300),
-      })),
+      entries: proposalsToEntries(preview.proposals),
     },
   };
 }
@@ -35,6 +28,7 @@ function toEditor(preview: ImportPreview): { source: EditorSource; form: SetForm
 const originLabels: Record<ImportPreview["proposalOrigin"], string> = {
   platform_tracklist: "the platform's own tracklist",
   description: "the description",
+  comment: "a comment",
   none: "",
 };
 

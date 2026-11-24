@@ -84,6 +84,7 @@ export const soundcloudAdapter: SourceAdapter = {
       title: parsed.data.title,
       description: parsed.data.description ?? null,
       uploader: parsed.data.author_name ?? null,
+      uploaderId: null,
       durationSeconds: null,
       uploadedAt: null,
       thumbnailUrl: parsed.data.thumbnail_url ?? null,

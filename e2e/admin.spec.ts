@@ -49,7 +49,7 @@ test.describe("signed in", () => {
     await page.getByLabel("Public name").fill("E2E Performer – E2E Club");
     await page.getByLabel("Performers").fill("E2E Performer");
 
-    const addTrack = page.getByRole("button", { name: "Add track" });
+    const addTrack = page.getByRole("button", { name: "Add track", exact: true });
     await addTrack.click();
     await addTrack.click();
     await addTrack.click();
@@ -112,6 +112,39 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Performer – E2E Club");
   });
 
+  test("a whole tracklist can be pasted at once", async ({ page }) => {
+    await page.goto("/admin/sets/new");
+    await page.getByLabel("Link to the set").fill(`https://www.mixcloud.com/e2e-dj/paste-${Date.now()}/`);
+    await page.getByRole("button", { name: "Load details" }).click();
+
+    await page.getByLabel("Paste a tracklist").fill(
+      [
+        "01. Intro | [00:00](https://www.youtube.com/watch?v=abcDEF12345)",
+        "02. Paste Artist - Paste Track | [00:20](https://www.youtube.com/watch?v=abcDEF12345&t=20s)",
+        "03. Duo A x Duo B - Second Paste (Someone Remix) | [01:28](https://www.youtube.com/watch?v=abcDEF12345&t=88s)",
+        "04. ID - ID | [02:20](https://www.youtube.com/watch?v=abcDEF12345&t=140s)",
+        "Thanks for listening!",
+      ].join("\n"),
+    );
+    await page.getByRole("button", { name: "Add tracks", exact: true }).click();
+    await expect(page.getByText("4 tracks added, 1 line skipped")).toBeVisible();
+
+    const track = (n: number) => page.getByRole("listitem", { name: `Track ${n}` });
+    await expect(track(1).getByLabel("Title")).toHaveValue("Intro");
+    await expect(track(1).getByLabel("Artist")).toHaveValue("");
+    await expect(track(2).getByLabel("Time")).toHaveValue("0:20");
+    await expect(track(3).getByLabel("Artist")).toHaveValue("Duo A x Duo B");
+    await expect(track(3).getByLabel("Version")).toHaveValue("Someone Remix");
+    await expect(track(3).getByLabel("Time")).toHaveValue("1:28");
+    await expect(track(4).getByLabel("Unidentified (ID)")).toBeChecked();
+
+    await page.getByLabel("Public name").fill("Paste Test Performer – Paste Test Club");
+    await page.getByLabel("Performers").fill("Paste Test Performer");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page).toHaveURL(/\/admin\/sets\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: /Tracklist/ })).toContainText("(4)");
+  });
+
   test("unsupported links are rejected on the server", async ({ page }) => {
     await page.goto("/admin/sets/new");
     await page.getByLabel("Link to the set").fill("https://example.com/some/set");
@@ -127,7 +160,7 @@ test.describe("signed in", () => {
       .getByLabel("Link to the set")
       .fill(`https://www.mixcloud.com/e2e-dj/a11y-${Date.now()}/`);
     await page.getByRole("button", { name: "Load details" }).click();
-    await page.getByRole("button", { name: "Add track" }).click();
+    await page.getByRole("button", { name: "Add track", exact: true }).click();
     await page.getByLabel("Public name").fill("Screenshot Performer – Screenshot Club");
     await page.getByRole("listitem", { name: "Track 1" }).getByLabel("Time").fill("0:00");
     await page.screenshot({ path: "test-results/screens/desktop-editor.png", fullPage: true });

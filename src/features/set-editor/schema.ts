@@ -29,11 +29,12 @@ export const entrySchema = z
         message: "Use m:ss or h:mm:ss, e.g. 4:35 or 1:02:03.",
       });
     }
-    if (!entry.isId && (!entry.artist || !entry.title)) {
+    // The artist may be empty (e.g. "Intro"); a row that isn't an ID needs at least a title.
+    if (!entry.isId && !entry.title) {
       ctx.addIssue({
         code: "custom",
-        path: [!entry.artist ? "artist" : "title"],
-        message: "Fill in artist and title, or mark the track as ID.",
+        path: ["title"],
+        message: "Fill in the title, or mark the track as ID.",
       });
     }
   });
