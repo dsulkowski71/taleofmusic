@@ -15,37 +15,37 @@ i nie trafiają do sitemapy. Adresy są stałe; zmiana adresu i scalenie duplika
 
 Źródło: GitHub Actions, przebieg `45468123207` (commit `d52d609`), Node.js 24, PostgreSQL 16 (testowy). Kod wyjścia 0.
 
-| Kontrola | Wynik |
-| --- | --- |
-| Lint, formatowanie, typecheck | **VERIFIED** |
-| Testy jednostkowe | **VERIFIED** — 239/239 (m.in. tytuły, opis, indeksowalność, miniatury, adresy odtwarzaczy, JSON-LD) |
-| Testy bazy | **VERIFIED** — 39/39 (strony publiczne, przekierowania, scalenia, sitemap, zarezerwowane adresy) |
-| Build + brak sekretów w plikach przeglądarki | **VERIFIED** |
-| E2E | **VERIFIED** — 50/50 (8 nowych dla stron setów) |
-| SSR (strona czytelna bez JavaScriptu) | **VERIFIED** |
-| Canonical, tytuł bez marki, opis, Open Graph `music.playlist`, Twitter | **VERIFIED** |
-| JSON-LD tylko z potwierdzonymi danymi (bez propozycji utworów) | **VERIFIED** |
-| `noindex` + brak w sitemapie dla cienkich stron, 404 dla szkiców | **VERIFIED** |
-| Stary adres → trwałe przekierowanie na nowy | **VERIFIED** (kod 308, patrz decyzje) |
-| Dostępność strony seta (axe, WCAG 2.1 AA) | **VERIFIED** — 0 poważnych problemów |
-| Zrzut ekranu strony seta | **VERIFIED** — obejrzany |
-| Odtwarzacze z prawdziwych platform w przeglądarce | **NOT VERIFIED** — test sprawdza adres odtwarzacza, nie odtwarzanie |
-| Indeksowanie w Google / Search Console | **NOT VERIFIED** — strona nie jest jeszcze wdrożona |
+| Kontrola                                                               | Wynik                                                                                               |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Lint, formatowanie, typecheck                                          | **VERIFIED**                                                                                        |
+| Testy jednostkowe                                                      | **VERIFIED** — 239/239 (m.in. tytuły, opis, indeksowalność, miniatury, adresy odtwarzaczy, JSON-LD) |
+| Testy bazy                                                             | **VERIFIED** — 39/39 (strony publiczne, przekierowania, scalenia, sitemap, zarezerwowane adresy)    |
+| Build + brak sekretów w plikach przeglądarki                           | **VERIFIED**                                                                                        |
+| E2E                                                                    | **VERIFIED** — 50/50 (8 nowych dla stron setów)                                                     |
+| SSR (strona czytelna bez JavaScriptu)                                  | **VERIFIED**                                                                                        |
+| Canonical, tytuł bez marki, opis, Open Graph `music.playlist`, Twitter | **VERIFIED**                                                                                        |
+| JSON-LD tylko z potwierdzonymi danymi (bez propozycji utworów)         | **VERIFIED**                                                                                        |
+| `noindex` + brak w sitemapie dla cienkich stron, 404 dla szkiców       | **VERIFIED**                                                                                        |
+| Stary adres → trwałe przekierowanie na nowy                            | **VERIFIED** (kod 308, patrz decyzje)                                                               |
+| Dostępność strony seta (axe, WCAG 2.1 AA)                              | **VERIFIED** — 0 poważnych problemów                                                                |
+| Zrzut ekranu strony seta                                               | **VERIFIED** — obejrzany                                                                            |
+| Odtwarzacze z prawdziwych platform w przeglądarce                      | **NOT VERIFIED** — test sprawdza adres odtwarzacza, nie odtwarzanie                                 |
+| Indeksowanie w Google / Search Console                                 | **NOT VERIFIED** — strona nie jest jeszcze wdrożona                                                 |
 
 Po drodze dwa uruchomienia CI zakończyły się błędem: (1) znak U+2028 zapisany dosłownie w źródle serializatora JSON-LD
 — Prettier zgłosił błąd składni; (2) ESLint: zwykły link `<a>` do strony aplikacji w jednym teście. Oba poprawione.
 
 ## SEO
 
-| Element | Reguła | Przykład |
-| --- | --- | --- |
-| Publiczna nazwa | wpisana przez redakcję; tytuł z platformy tylko w `set_sources.original_title` | `Agents Of Time – AME Club Brazil` |
-| H1 | nazwa + „Tracklist” (bez podwajania) | `Agents Of Time – AME Club Brazil Tracklist` |
-| Tytuł SEO | bez myślników i separatorów, **bez nazwy marki** | `Agents Of Time AME Club Brazil Tracklist` |
-| Opis | tylko fakty: liczba utworów i ID, platformy; maks. 160 znaków, całe zdania | `Tracklist of …: 24 tracks (3 ID). Listen on YouTube and SoundCloud. …` |
-| Canonical | bezwzględny adres `/sets/[slug]` | |
-| Open Graph / Twitter | `music.playlist`; obraz tylko z serwerów miniatur platform (i.ytimg.com, i*.sndcdn.com, thumbnailer.mixcloud.com) | |
-| JSON-LD | `MusicPlaylist` + `BreadcrumbList` tylko na stronach opublikowanych; utwory tylko potwierdzone (dziś brak — wszystkie są propozycjami); zabezpieczenie przed wstrzyknięciem `</script>` | |
+| Element              | Reguła                                                                                                                                                                                  | Przykład                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Publiczna nazwa      | wpisana przez redakcję; tytuł z platformy tylko w `set_sources.original_title`                                                                                                          | `Agents Of Time – AME Club Brazil`                                      |
+| H1                   | nazwa + „Tracklist” (bez podwajania)                                                                                                                                                    | `Agents Of Time – AME Club Brazil Tracklist`                            |
+| Tytuł SEO            | bez myślników i separatorów, **bez nazwy marki**                                                                                                                                        | `Agents Of Time AME Club Brazil Tracklist`                              |
+| Opis                 | tylko fakty: liczba utworów i ID, platformy; maks. 160 znaków, całe zdania                                                                                                              | `Tracklist of …: 24 tracks (3 ID). Listen on YouTube and SoundCloud. …` |
+| Canonical            | bezwzględny adres `/sets/[slug]`                                                                                                                                                        |                                                                         |
+| Open Graph / Twitter | `music.playlist`; obraz tylko z serwerów miniatur platform (i.ytimg.com, i*.sndcdn.com, thumbnailer.mixcloud.com)                                                                       |                                                                         |
+| JSON-LD              | `MusicPlaylist` + `BreadcrumbList` tylko na stronach opublikowanych; utwory tylko potwierdzone (dziś brak — wszystkie są propozycjami); zabezpieczenie przed wstrzyknięciem `</script>` |                                                                         |
 
 **Kiedy strona jest indeksowana** (`evaluateSetIndexability`): opublikowana, nie scalona, ma wykonawcę, ma źródło i co najmniej
 **5 utworów z wykonawcą i tytułem**. Ocena przelicza się przy publikacji i każdej edycji opublikowanego seta.
