@@ -1,5 +1,7 @@
-import { Disc3, ListMusic, MapPin, Music2, Users } from "lucide-react";
+import Link from "next/link";
+import { mainNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
+import { Omnibox } from "@/features/search/components/omnibox";
 import { buildMetadata } from "@/lib/seo/metadata";
 
 export const metadata = buildMetadata({
@@ -8,32 +10,39 @@ export const metadata = buildMetadata({
   path: "/",
 });
 
-const sections = [
-  { icon: Disc3, title: "DJ Sets", text: "Recorded sets from clubs and festivals worldwide." },
-  { icon: ListMusic, title: "Tracklists", text: "Full, timestamped tracklists for every set." },
-  { icon: Music2, title: "Tracks", text: "Track details, labels and where each track was played." },
-  { icon: Users, title: "Artists", text: "Artist profiles with their sets and performances." },
-  { icon: MapPin, title: "Festivals & Events", text: "Line-ups and sets from electronic events." },
-] as const;
+const browseSections = mainNav.filter((item) => item.href !== "/discover");
 
 export default function HomePage() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-      <p className="text-sm font-semibold tracking-widest text-primary uppercase">Coming soon</p>
-      <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-        DJ sets and tracklists from around the world
-      </h1>
-      <p className="mt-6 max-w-2xl text-lg text-muted-foreground">{siteConfig.description}</p>
+    <>
+      <section className="mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-6 sm:pt-24 sm:pb-28">
+        <h1 className="max-w-5xl font-display text-5xl leading-[0.95] text-balance sm:text-7xl lg:text-8xl">
+          Find every track in the set.
+        </h1>
+        <p className="mt-6 max-w-[60ch] text-lg text-muted-foreground sm:text-xl">
+          Tracklists for DJ sets from clubs and festivals around the world. Search the catalogue,
+          or paste a link to a set you want listed.
+        </p>
+        <Omnibox size="large" className="mt-10 max-w-4xl" />
+      </section>
 
-      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {sections.map(({ icon: Icon, title, text }) => (
-          <li key={title} className="rounded-lg border border-border bg-card p-5">
-            <Icon className="size-6 text-primary" aria-hidden="true" />
-            <h2 className="mt-3 font-semibold">{title}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+      <section aria-labelledby="browse-heading" className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2 id="browse-heading" className="font-display text-2xl sm:text-3xl">
+          Browse
+        </h2>
+        <ul className="mt-8 grid gap-x-12 sm:grid-cols-2">
+          {browseSections.map((item) => (
+            <li key={item.href} className="border-t border-border">
+              <Link href={item.href} className="group block py-6">
+                <span className="block text-2xl font-bold group-hover:text-primary">
+                  {item.title}
+                </span>
+                <span className="mt-1 block text-muted-foreground">{item.description}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

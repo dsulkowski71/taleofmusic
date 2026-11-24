@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { ErrorState } from "@/components/feedback/error-state";
 import { Button } from "@/components/ui/button";
 
 type ErrorPageProps = {
@@ -15,15 +16,14 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
   }, [error]);
 
   return (
-    <section className="mx-auto flex max-w-2xl flex-col items-start px-4 py-24 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Something went wrong</h1>
-      <p className="mt-4 text-muted-foreground">
-        An unexpected error occurred. Please try again.
-        {error.digest ? ` (Reference: ${error.digest})` : null}
-      </p>
-      <Button className="mt-8" onClick={reset}>
-        Try again
-      </Button>
-    </section>
+    <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
+      <ErrorState
+        asPageTitle
+        title="This page didn't load"
+        description="Something failed on our side while loading this page. Try again — if it keeps happening, quote the error reference when you report it."
+        reference={error.digest}
+        action={<Button onClick={reset}>Try again</Button>}
+      />
+    </div>
   );
 }

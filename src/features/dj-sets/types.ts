@@ -1,0 +1,20 @@
+import type { SetPlatformId } from "@/features/dj-sets/platforms";
+
+/**
+ * What a list or card needs to show a published DJ set.
+ * Optional fields are shown only when confirmed — never guessed or filled in.
+ */
+export type DjSetSummary = {
+  slug: string;
+  /** Public name, e.g. "Artist – Event Venue". Never the raw source title. */
+  displayTitle: string;
+  artistNames: string[];
+  /** Confirmed event or venue label. */
+  eventLabel?: string;
+  /** Confirmed performance date (YYYY-MM-DD). */
+  performedOn?: string;
+  sources: SetPlatformId[];
+  trackCount: number;
+  /** Tracks still marked as ID (unidentified). */
+  unidentifiedCount: number;
+};

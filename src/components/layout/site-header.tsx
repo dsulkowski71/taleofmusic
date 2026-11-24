@@ -1,21 +1,31 @@
-import { AudioLines } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
+import { MainNav } from "@/components/layout/main-nav";
+import { MobileNav } from "@/components/layout/mobile-nav";
+import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-border">
-      <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6">
+    <header className="relative border-b border-border">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2 text-lg font-bold tracking-tight"
-          aria-label={`${siteConfig.name} home`}
+          className="mr-auto rounded-sm font-display text-lg leading-none sm:text-xl"
+          aria-label={`${siteConfig.name} — home`}
         >
-          <AudioLines className="size-6 text-primary" aria-hidden="true" />
-          <span>
-            TALEOF<span className="text-primary">MUSIC</span>
-          </span>
+          TALEOF<span className="text-primary">MUSIC</span>
         </Link>
+
+        <MainNav />
+
+        <Button asChild variant="ghost" size="icon">
+          <Link href="/search" aria-label="Search">
+            <Search className="size-5" aria-hidden="true" />
+          </Link>
+        </Button>
+
+        <MobileNav />
       </div>
     </header>
   );

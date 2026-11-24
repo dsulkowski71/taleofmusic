@@ -1,0 +1,42 @@
+import type { Route } from "next";
+
+export type NavItem = {
+  title: string;
+  href: Route;
+  /** One-line description used on the home page and in empty states. */
+  description: string;
+};
+
+/** Main sections of the portal, in navigation order. */
+export const mainNav = [
+  {
+    title: "Discover",
+    href: "/discover",
+    description: "New and notable sets, picked from what's published.",
+  },
+  {
+    title: "DJ Sets",
+    href: "/sets",
+    description: "Recorded sets from clubs and festivals, each with its tracklist.",
+  },
+  {
+    title: "Artists",
+    href: "/artists",
+    description: "DJs and producers, with every set and track they're linked to.",
+  },
+  {
+    title: "Festivals",
+    href: "/festivals",
+    description: "Festivals and their yearly editions, stage by stage.",
+  },
+  {
+    title: "Tracks",
+    href: "/tracks",
+    description: "Tracks, versions and the sets they were played in.",
+  },
+  {
+    title: "ID Hunter",
+    href: "/id-hunter",
+    description: "Unidentified tracks waiting for someone who knows the ID.",
+  },
+] as const satisfies readonly NavItem[];

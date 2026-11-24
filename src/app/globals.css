@@ -3,33 +3,40 @@
 
 /*
  * TALEOFMUSIC design tokens (shadcn/ui variables).
- * Dark-first: black backgrounds with a warm yellow accent.
+ * Black + signal yellow, inspired by the rave-flyer direction of rejw.pl (not copied).
+ *
+ *   ink      #000000  page background
+ *   surface  #151515  raised areas (inputs, cards, menus)
+ *   signal   #FFD400  primary actions, focus, highlights
+ *   paper    #F2F2EE  main text
+ *   smoke    #8C8C8C  secondary text
+ *   alert    #FF5A4F  errors
  */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.375rem;
 
-  --background: oklch(0.13 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.17 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.17 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.86 0.17 92);
-  --primary-foreground: oklch(0.15 0 0);
-  --secondary: oklch(0.22 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.22 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.25 0.03 92);
-  --accent-foreground: oklch(0.97 0 0);
-  --destructive: oklch(0.65 0.22 25);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.86 0.17 92);
+  --background: #000000;
+  --foreground: #f2f2ee;
+  --card: #151515;
+  --card-foreground: #f2f2ee;
+  --popover: #151515;
+  --popover-foreground: #f2f2ee;
+  --primary: #ffd400;
+  --primary-foreground: #000000;
+  --secondary: #222222;
+  --secondary-foreground: #f2f2ee;
+  --muted: #1c1c1c;
+  --muted-foreground: #8c8c8c;
+  --accent: #262200;
+  --accent-foreground: #ffd400;
+  --destructive: #ff5a4f;
+  --border: #2a2a2a;
+  --input: #3a3a3a;
+  --ring: #ffd400;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -50,22 +57,60 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
 
   html {
     color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: "tnum" 0;
+  }
+
+  /* One consistent, highly visible keyboard focus style. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Wide display cut of Archivo — headlines with rave-flyer character. */
+  .font-display {
+    font-stretch: 125%;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* Timestamps and counters line up in columns. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }

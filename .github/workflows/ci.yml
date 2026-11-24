@@ -86,6 +86,14 @@ jobs:
       - name: End-to-end tests (standalone server)
         run: pnpm test:e2e
 
+      - name: Upload page screenshots
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots
+          path: test-results/screens
+          retention-days: 7
+
       - name: Upload standalone build
         uses: actions/upload-artifact@v5
         with:
