@@ -19,19 +19,19 @@ Nie wykonano żadnej migracji na serwerze produkcyjnym.
 Źródło: GitHub Actions, przebieg `45440391702` (commit `750b7a2`), Node.js 24, PostgreSQL 16 (kontener testowy).
 Wszystkie kroki: kod wyjścia 0.
 
-| Kontrola | Wynik |
-| --- | --- |
-| `pnpm install --frozen-lockfile` | **VERIFIED** |
-| `pnpm db:generate` — migracja SQL wygenerowana ze schematu i zapisana w `drizzle/` | **VERIFIED** |
-| `pnpm db:check` — spójność migracji | **VERIFIED** |
-| `pnpm db:migrate` na pustej bazie, dwa razy (drugie uruchomienie nic nie zmienia) | **VERIFIED** |
-| `pnpm test:db` — baza czyszczona do zera, migracje od początku, testy ograniczeń | **VERIFIED** — 20/20 |
-| `pnpm lint`, `pnpm format:check`, `pnpm typecheck` | **VERIFIED** |
-| `pnpm test` — testy jednostkowe | **VERIFIED** — 16 plików, 86/86 |
-| `pnpm build` + brak sekretów w plikach przeglądarki | **VERIFIED** |
-| `pnpm test:e2e` | **VERIFIED** — 35/35 |
-| Migracja na PostgreSQL w SEOHOST | **NOT VERIFIED** — wymaga osobnej zgody i dostępu do panelu |
-| Wersja PostgreSQL na SEOHOST (wymagane ≥ 13) | **NOT VERIFIED** — do sprawdzenia w DirectAdmin |
+| Kontrola                                                                           | Wynik                                                       |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`                                                   | **VERIFIED**                                                |
+| `pnpm db:generate` — migracja SQL wygenerowana ze schematu i zapisana w `drizzle/` | **VERIFIED**                                                |
+| `pnpm db:check` — spójność migracji                                                | **VERIFIED**                                                |
+| `pnpm db:migrate` na pustej bazie, dwa razy (drugie uruchomienie nic nie zmienia)  | **VERIFIED**                                                |
+| `pnpm test:db` — baza czyszczona do zera, migracje od początku, testy ograniczeń   | **VERIFIED** — 20/20                                        |
+| `pnpm lint`, `pnpm format:check`, `pnpm typecheck`                                 | **VERIFIED**                                                |
+| `pnpm test` — testy jednostkowe                                                    | **VERIFIED** — 16 plików, 86/86                             |
+| `pnpm build` + brak sekretów w plikach przeglądarki                                | **VERIFIED**                                                |
+| `pnpm test:e2e`                                                                    | **VERIFIED** — 35/35                                        |
+| Migracja na PostgreSQL w SEOHOST                                                   | **NOT VERIFIED** — wymaga osobnej zgody i dostępu do panelu |
+| Wersja PostgreSQL na SEOHOST (wymagane ≥ 13)                                       | **NOT VERIFIED** — do sprawdzenia w DirectAdmin             |
 
 Pierwsze uruchomienie CI zatrzymało się na kontroli formatowania (Prettier inaczej formatował jeden plik testów
 w drugim przebiegu). Poprawione przez przepisanie kilku wywołań; logika testów bez zmian.
@@ -55,12 +55,12 @@ oraz rozpoznawanie encji (link / review / new).
 
 ## Wersje
 
-| Pakiet | Wersja |
-| --- | --- |
-| drizzle-orm | 0.45.4 (stabilna linia; 1.0 jest dopiero w fazie RC) |
-| drizzle-kit | 0.31.11 |
-| pg (sterownik) | 8.23.1 |
-| PostgreSQL w testach | 16 |
+| Pakiet               | Wersja                                               |
+| -------------------- | ---------------------------------------------------- |
+| drizzle-orm          | 0.45.4 (stabilna linia; 1.0 jest dopiero w fazie RC) |
+| drizzle-kit          | 0.31.11                                              |
+| pg (sterownik)       | 8.23.1                                               |
+| PostgreSQL w testach | 16                                                   |
 
 ## Nowe / zmienione pliki
 

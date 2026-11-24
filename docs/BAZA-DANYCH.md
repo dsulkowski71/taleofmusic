@@ -12,8 +12,8 @@ migracje SQL w `drizzle/` (generowane przez `pnpm db:generate`, nigdy edytowane 
    - `link` — dokładnie jedna istniejąca encja ma identyczną nazwę lub alias (po normalizacji) → można podpiąć;
    - `review` — kilka identycznych albo tylko podobnych → para trafia do `match_candidates` (status `pending`) dla człowieka;
    - `new` — nic podobnego → nowa encja.
-   Scalenie robi wyłącznie `mergeEntities()` z wpisanym powodem; zapisuje się w `entity_merges`,
-   a duplikat zostaje w bazie i wskazuje rekord docelowy (`merged_into_id`) — przydatne do przekierowań 301.
+     Scalenie robi wyłącznie `mergeEntities()` z wpisanym powodem; zapisuje się w `entity_merges`,
+     a duplikat zostaje w bazie i wskazuje rekord docelowy (`merged_into_id`) — przydatne do przekierowań 301.
 3. **Istnienie ≠ widoczność ≠ indeksowanie.**
    - wiersz istnieje → rekord jest w bazie;
    - `visibility`: `draft` / `published` / `unlisted` / `removed` → czy strona jest publiczna;
@@ -30,21 +30,21 @@ migracje SQL w `drizzle/` (generowane przez `pnpm db:generate`, nigdy edytowane 
 
 ## Tabele
 
-| Tabela | Opis |
-| --- | --- |
-| `entities` | rejestr wszystkich encji (rodzaj, ewentualne `merged_into_id`) |
-| `aliases` | inne nazwy encji (pisownia, dawne nazwy, skróty, tytuły ze źródeł) |
-| `match_candidates` | możliwe duplikaty do decyzji (`pending` / `accepted` / `rejected`) |
-| `entity_merges` | dziennik scaleń z powodem |
-| `slug_redirects` | stare slugi do przekierowań 301 |
-| `artists`, `venues`, `festivals`, `events`, `tracks` | rekordy katalogu |
-| `festival_editions` | edycje festiwalu (rok + własny slug, np. dwa weekendy w jednym roku) |
-| `stages` | sceny — należą do edycji festiwalu albo do wydarzenia (dokładnie jednego) |
-| `track_artists` | twórcy utworu (main / featured / remixer) |
-| `dj_sets` | wykonania DJ-skie |
-| `dj_set_artists` | kto grał (performer / b2b / guest) |
-| `set_sources` | gdzie posłuchać (YouTube / SoundCloud / Mixcloud), oryginalne tytuły i opisy |
-| `tracklist_entries` | pozycje tracklisty z czasem startu |
+| Tabela                                               | Opis                                                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `entities`                                           | rejestr wszystkich encji (rodzaj, ewentualne `merged_into_id`)               |
+| `aliases`                                            | inne nazwy encji (pisownia, dawne nazwy, skróty, tytuły ze źródeł)           |
+| `match_candidates`                                   | możliwe duplikaty do decyzji (`pending` / `accepted` / `rejected`)           |
+| `entity_merges`                                      | dziennik scaleń z powodem                                                    |
+| `slug_redirects`                                     | stare slugi do przekierowań 301                                              |
+| `artists`, `venues`, `festivals`, `events`, `tracks` | rekordy katalogu                                                             |
+| `festival_editions`                                  | edycje festiwalu (rok + własny slug, np. dwa weekendy w jednym roku)         |
+| `stages`                                             | sceny — należą do edycji festiwalu albo do wydarzenia (dokładnie jednego)    |
+| `track_artists`                                      | twórcy utworu (main / featured / remixer)                                    |
+| `dj_sets`                                            | wykonania DJ-skie                                                            |
+| `dj_set_artists`                                     | kto grał (performer / b2b / guest)                                           |
+| `set_sources`                                        | gdzie posłuchać (YouTube / SoundCloud / Mixcloud), oryginalne tytuły i opisy |
+| `tracklist_entries`                                  | pozycje tracklisty z czasem startu                                           |
 
 ## Kontrola dostępu (zamiast RLS z Supabase)
 
@@ -54,12 +54,12 @@ CI sprawdza, że nie trafia do plików przeglądarki. Użytkownicy i role dojdą
 
 ## Polecenia
 
-| Polecenie | Co robi |
-| --- | --- |
+| Polecenie          | Co robi                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------- |
 | `pnpm db:generate` | tworzy nową migrację SQL po zmianie schematu (CI robi to automatycznie i zapisuje wynik) |
-| `pnpm db:check` | sprawdza spójność plików migracji |
-| `pnpm db:migrate` | stosuje migracje do bazy z `DATABASE_URL` — **na produkcji tylko po osobnej zgodzie** |
-| `pnpm test:db` | testy na jednorazowej bazie testowej (`TEST_DATABASE_URL`, nazwa musi zawierać „test”) |
+| `pnpm db:check`    | sprawdza spójność plików migracji                                                        |
+| `pnpm db:migrate`  | stosuje migracje do bazy z `DATABASE_URL` — **na produkcji tylko po osobnej zgodzie**    |
+| `pnpm test:db`     | testy na jednorazowej bazie testowej (`TEST_DATABASE_URL`, nazwa musi zawierać „test”)   |
 
 ## Wymagania wobec serwera
 
