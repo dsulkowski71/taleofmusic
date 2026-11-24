@@ -16,39 +16,39 @@ Pakiety i klienci Supabase zostały usunięci; przygotowana jest walidowana, wy�
 Źródło: GitHub Actions, przebieg `45433248912` (commit `c5ee616`), runner `ubuntu-latest`.
 Każdy krok zakończył się kodem wyjścia 0.
 
-| Kontrola | Komenda | Wynik |
-| --- | --- | --- |
-| Instalacja zależności, prawdziwy lockfile | `pnpm install --frozen-lockfile` | **VERIFIED** — `pnpm-lock.yaml` wygenerowany przez pnpm w CI i zapisany w repozytorium |
-| Lint | `pnpm lint` (`eslint . --max-warnings 0`) | **VERIFIED** — 0 błędów, 0 ostrzeżeń |
-| Formatowanie | `pnpm format:check` | **VERIFIED** |
-| TypeScript (strict) | `pnpm typecheck` (`next typegen && tsc --noEmit`) | **VERIFIED** — 0 błędów |
-| Testy jednostkowe | `pnpm test` (Vitest) | **VERIFIED** — 8 plików, 25/25 testów |
-| Build produkcyjny | `pnpm build` (+ `scripts/prepare-standalone.mjs`) | **VERIFIED** — `.next/standalone` z `server.js`, statyki i `public` |
-| Sekrety poza bundlem klienta | `grep` testowego sekretu `DATABASE_URL` w `.next/static` | **VERIFIED** — sekret nie występuje w plikach dla przeglądarki |
-| Testy end-to-end | `pnpm test:e2e` (Playwright, Chromium, serwer `node .next/standalone/server.js`) | **VERIFIED** — 4/4 (strona główna, `/api/health`, 404, nagłówki bezpieczeństwa) |
-| Paczka do wdrożenia | artefakt `standalone-build` | **VERIFIED** — ok. 40 MB |
-| Uruchomienie na SEOHOST | — | **NOT VERIFIED** — wdrożenie to osobny etap, wymaga zgody |
-| Połączenie z bazą danych | — | **NOT VERIFIED** — baza jeszcze nie istnieje (`/api/health` → `"database": "not_configured"`) |
+| Kontrola                                  | Komenda                                                                          | Wynik                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Instalacja zależności, prawdziwy lockfile | `pnpm install --frozen-lockfile`                                                 | **VERIFIED** — `pnpm-lock.yaml` wygenerowany przez pnpm w CI i zapisany w repozytorium        |
+| Lint                                      | `pnpm lint` (`eslint . --max-warnings 0`)                                        | **VERIFIED** — 0 błędów, 0 ostrzeżeń                                                          |
+| Formatowanie                              | `pnpm format:check`                                                              | **VERIFIED**                                                                                  |
+| TypeScript (strict)                       | `pnpm typecheck` (`next typegen && tsc --noEmit`)                                | **VERIFIED** — 0 błędów                                                                       |
+| Testy jednostkowe                         | `pnpm test` (Vitest)                                                             | **VERIFIED** — 8 plików, 25/25 testów                                                         |
+| Build produkcyjny                         | `pnpm build` (+ `scripts/prepare-standalone.mjs`)                                | **VERIFIED** — `.next/standalone` z `server.js`, statyki i `public`                           |
+| Sekrety poza bundlem klienta              | `grep` testowego sekretu `DATABASE_URL` w `.next/static`                         | **VERIFIED** — sekret nie występuje w plikach dla przeglądarki                                |
+| Testy end-to-end                          | `pnpm test:e2e` (Playwright, Chromium, serwer `node .next/standalone/server.js`) | **VERIFIED** — 4/4 (strona główna, `/api/health`, 404, nagłówki bezpieczeństwa)               |
+| Paczka do wdrożenia                       | artefakt `standalone-build`                                                      | **VERIFIED** — ok. 40 MB                                                                      |
+| Uruchomienie na SEOHOST                   | —                                                                                | **NOT VERIFIED** — wdrożenie to osobny etap, wymaga zgody                                     |
+| Połączenie z bazą danych                  | —                                                                                | **NOT VERIFIED** — baza jeszcze nie istnieje (`/api/health` → `"database": "not_configured"`) |
 
 ## Wersje narzędzi i zależności (rozwiązane w CI)
 
-| Narzędzie | Wersja |
-| --- | --- |
-| Node.js (CI) | 24.22.3 |
-| pnpm | 10.34.9 |
-| Next.js | 16.4.6 |
-| React / React DOM | 19.3.1 |
-| TypeScript | 5.9.3 |
-| Tailwind CSS / @tailwindcss/postcss | 4.3.5 |
+| Narzędzie                                   | Wersja                                                      |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| Node.js (CI)                                | 24.22.3                                                     |
+| pnpm                                        | 10.34.9                                                     |
+| Next.js                                     | 16.4.6                                                      |
+| React / React DOM                           | 19.3.1                                                      |
+| TypeScript                                  | 5.9.3                                                       |
+| Tailwind CSS / @tailwindcss/postcss         | 4.3.5                                                       |
 | shadcn/ui (Radix Slot, CVA, tailwind-merge) | @radix-ui/react-slot 1.5.0, cva 0.7.1, tailwind-merge 3.7.1 |
-| Lucide React | 1.79.0 |
-| Zod | 4.6.7 |
-| React Hook Form / @hookform/resolvers | 7.92.0 / 5.9.2 |
-| Vitest / @vitejs/plugin-react / jsdom | 5.1.1 / 6.3.0 / 27.4.0 |
-| Testing Library (react / jest-dom) | 16.3.3 / 6.9.1 |
-| Playwright | 1.65.1 |
-| ESLint / eslint-config-next | 9.39.5 / 16.4.6 |
-| Prettier / prettier-plugin-tailwindcss | 3.10.1 / 0.8.1 |
+| Lucide React                                | 1.79.0                                                      |
+| Zod                                         | 4.6.7                                                       |
+| React Hook Form / @hookform/resolvers       | 7.92.0 / 5.9.2                                              |
+| Vitest / @vitejs/plugin-react / jsdom       | 5.1.1 / 6.3.0 / 27.4.0                                      |
+| Testing Library (react / jest-dom)          | 16.3.3 / 6.9.1                                              |
+| Playwright                                  | 1.65.1                                                      |
+| ESLint / eslint-config-next                 | 9.39.5 / 16.4.6                                             |
+| Prettier / prettier-plugin-tailwindcss      | 3.10.1 / 0.8.1                                              |
 
 ## Poprawki wykonane w trakcie etapu
 
@@ -95,14 +95,14 @@ Testy jednostkowe leżą obok testowanego kodu (`*.test.ts`), testy E2E w `e2e/`
 
 Plan etapów 01–12C1 zakłada Supabase. Proponowane odpowiedniki (do akceptacji przy danym etapie):
 
-| Element planu | Zamiennik na serwerze SEOHOST |
-| --- | --- |
-| Supabase Postgres (etap 03) | PostgreSQL w DirectAdmin + narzędzie do migracji i typów (np. Drizzle ORM) |
-| RLS (etapy 03, 10, 11) | kontrola dostępu w kodzie serwera (każde zapytanie przez warstwę `src/server`); opcjonalnie RLS w PostgreSQL |
+| Element planu                                     | Zamiennik na serwerze SEOHOST                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Supabase Postgres (etap 03)                       | PostgreSQL w DirectAdmin + narzędzie do migracji i typów (np. Drizzle ORM)                                         |
+| RLS (etapy 03, 10, 11)                            | kontrola dostępu w kodzie serwera (każde zapytanie przez warstwę `src/server`); opcjonalnie RLS w PostgreSQL       |
 | Supabase Auth, logowanie linkiem e-mail (etap 10) | biblioteka logowania działająca na naszej bazie (np. Better Auth lub Auth.js) + wysyłka e-maili przez SMTP SEOHOST |
-| Supabase Storage | pliki na dysku serwera poza katalogiem aplikacji |
-| Service-role key | jedno serwerowe `DATABASE_URL`, nigdy w przeglądarce (sprawdzane w CI) |
-| Testowe Supabase w E2E (12C1) | testowa baza PostgreSQL uruchamiana w GitHub Actions |
+| Supabase Storage                                  | pliki na dysku serwera poza katalogiem aplikacji                                                                   |
+| Service-role key                                  | jedno serwerowe `DATABASE_URL`, nigdy w przeglądarce (sprawdzane w CI)                                             |
+| Testowe Supabase w E2E (12C1)                     | testowa baza PostgreSQL uruchamiana w GitHub Actions                                                               |
 
 ## Ryzyka
 
