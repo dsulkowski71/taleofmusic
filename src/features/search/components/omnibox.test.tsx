@@ -49,6 +49,8 @@ describe("Omnibox", () => {
   it("links the hint to the input for screen readers", () => {
     render(<Omnibox />);
     const describedBy = getInput().getAttribute("aria-describedby");
-    expect(describedBy && document.getElementById(describedBy)).toHaveTextContent(/paste a YouTube/);
+    expect(describedBy && document.getElementById(describedBy)).toHaveTextContent(
+      /paste a YouTube/,
+    );
   });
 });

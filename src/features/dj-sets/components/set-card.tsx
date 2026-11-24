@@ -23,7 +23,7 @@ export function SetCard({ set }: { set: DjSetSummary }) {
       <h3 className="text-lg leading-snug font-bold text-balance">
         <Link
           href={`/sets/${set.slug}` as Route}
-          className="after:absolute after:inset-0 group-hover:text-primary"
+          className="group-hover:text-primary after:absolute after:inset-0"
         >
           {set.displayTitle}
         </Link>

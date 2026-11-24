@@ -8,7 +8,8 @@ import { buildMetadata } from "@/lib/seo/metadata";
 // Empty section: not indexed and not in the sitemap until it has published content.
 export const metadata = buildMetadata({
   title: "DJ Sets with Tracklists",
-  description: "Recorded DJ sets from clubs and festivals, each with its tracklist and where to listen.",
+  description:
+    "Recorded DJ sets from clubs and festivals, each with its tracklist and where to listen.",
   path: "/sets",
   noIndex: true,
 });
@@ -16,7 +17,10 @@ export const metadata = buildMetadata({
 export default function SetsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="DJ Sets" description="Recorded DJ sets from clubs and festivals, each with its tracklist and where to listen." />
+      <PageHeader
+        title="DJ Sets"
+        description="Recorded DJ sets from clubs and festivals, each with its tracklist and where to listen."
+      />
       <EmptyState
         className="mt-10"
         icon={Disc3}

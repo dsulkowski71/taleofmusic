@@ -11,7 +11,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link
           href="/"
-          className="mr-auto rounded-sm font-display text-lg leading-none sm:text-xl"
+          className="font-display mr-auto rounded-sm text-lg leading-none sm:text-xl"
           aria-label={`${siteConfig.name} — home`}
         >
           TALEOF<span className="text-primary">MUSIC</span>

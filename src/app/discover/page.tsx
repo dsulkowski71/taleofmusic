@@ -16,7 +16,10 @@ export const metadata = buildMetadata({
 export default function DiscoverPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="Discover" description="New and notable DJ sets from clubs and festivals, picked from what's published." />
+      <PageHeader
+        title="Discover"
+        description="New and notable DJ sets from clubs and festivals, picked from what's published."
+      />
       <EmptyState
         className="mt-10"
         icon={Compass}

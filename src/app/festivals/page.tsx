@@ -16,7 +16,10 @@ export const metadata = buildMetadata({
 export default function FestivalsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="Festivals" description="Festivals and their yearly editions, with the sets recorded on each stage." />
+      <PageHeader
+        title="Festivals"
+        description="Festivals and their yearly editions, with the sets recorded on each stage."
+      />
       <EmptyState
         className="mt-10"
         icon={Tent}

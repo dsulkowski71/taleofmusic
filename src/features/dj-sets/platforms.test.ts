@@ -40,7 +40,10 @@ describe("parseSetUrl", () => {
   });
 
   it("rejects pages that are not a single recording", () => {
-    expect(parseSetUrl("https://www.youtube.com/")).toEqual({ ok: false, reason: "not_a_set_page" });
+    expect(parseSetUrl("https://www.youtube.com/")).toEqual({
+      ok: false,
+      reason: "not_a_set_page",
+    });
     expect(parseSetUrl("https://soundcloud.com/some-dj")).toEqual({
       ok: false,
       reason: "not_a_set_page",

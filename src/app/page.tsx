@@ -16,12 +16,12 @@ export default function HomePage() {
   return (
     <>
       <section className="mx-auto max-w-6xl px-4 pt-16 pb-20 sm:px-6 sm:pt-24 sm:pb-28">
-        <h1 className="max-w-5xl font-display text-5xl leading-[0.95] text-balance sm:text-7xl lg:text-8xl">
+        <h1 className="font-display max-w-5xl text-5xl leading-[0.95] text-balance sm:text-7xl lg:text-8xl">
           Find every track in the set.
         </h1>
         <p className="mt-6 max-w-[60ch] text-lg text-muted-foreground sm:text-xl">
-          Tracklists for DJ sets from clubs and festivals around the world. Search the catalogue,
-          or paste a link to a set you want listed.
+          Tracklists for DJ sets from clubs and festivals around the world. Search the catalogue, or
+          paste a link to a set you want listed.
         </p>
         <Omnibox size="large" className="mt-10 max-w-4xl" />
       </section>

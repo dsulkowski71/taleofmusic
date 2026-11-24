@@ -16,7 +16,10 @@ export const metadata = buildMetadata({
 export default function TracksPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="Tracks" description="Tracks and versions, and the DJ sets they were played in." />
+      <PageHeader
+        title="Tracks"
+        description="Tracks and versions, and the DJ sets they were played in."
+      />
       <EmptyState
         className="mt-10"
         icon={Music2}

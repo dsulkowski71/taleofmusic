@@ -16,7 +16,10 @@ export const metadata = buildMetadata({
 export default function ArtistsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="Artists" description="DJs and producers, with every set they played and every track linked to them." />
+      <PageHeader
+        title="Artists"
+        description="DJs and producers, with every set they played and every track linked to them."
+      />
       <EmptyState
         className="mt-10"
         icon={Users}

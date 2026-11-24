@@ -114,7 +114,9 @@ test.describe("search and add a set", () => {
 
   test("server rejects unsupported links passed in the address", async ({ page }) => {
     await page.goto(`/sets/new?url=${encodeURIComponent("https://example.com/a/b")}`);
-    await expect(page.getByRole("alert")).toContainText("isn't from YouTube, SoundCloud or Mixcloud");
+    await expect(page.getByRole("alert")).toContainText(
+      "isn't from YouTube, SoundCloud or Mixcloud",
+    );
   });
 
   test("search works without JavaScript", async ({ browser }) => {
@@ -129,7 +131,10 @@ test.describe("search and add a set", () => {
 });
 
 test.describe("SEO of empty pages", () => {
-  test("empty sections and search are noindex and not in the sitemap", async ({ page, request }) => {
+  test("empty sections and search are noindex and not in the sitemap", async ({
+    page,
+    request,
+  }) => {
     for (const path of [...sections.map((s) => s.path), "/search", "/sets/new"]) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);

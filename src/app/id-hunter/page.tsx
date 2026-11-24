@@ -16,7 +16,10 @@ export const metadata = buildMetadata({
 export default function IdHunterPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="ID Hunter" description="Unidentified tracks from DJ sets, waiting for someone who knows the ID." />
+      <PageHeader
+        title="ID Hunter"
+        description="Unidentified tracks from DJ sets, waiting for someone who knows the ID."
+      />
       <EmptyState
         className="mt-10"
         icon={ScanSearch}
