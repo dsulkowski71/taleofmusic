@@ -15,6 +15,7 @@ i zapisywany osobno (`set_sources.original_title`).
 Bez ACRCloud, bez rozpoznawania audio, bez scrapowania 1001Tracklists.
 
 ### Założenia przyjęte bez osobnej decyzji (do zmiany na życzenie)
+
 - **Edytor `/admin` chroni login i hasło (HTTP Basic)** do czasu kont użytkowników (etap 10). Bez ustawionych
   `ADMIN_USERNAME` i `ADMIN_PASSWORD` edytor jest wyłączony (404). Hasło: min. 16 znaków.
 - **YouTube bez klucza API** pobiera tylko tytuł i miniaturkę (oEmbed). Po ustawieniu `YOUTUBE_API_KEY`
@@ -26,31 +27,31 @@ Bez ACRCloud, bez rozpoznawania audio, bez scrapowania 1001Tracklists.
 Źródło: GitHub Actions, przebieg `45459103580` (commit `aed282f`) i `45459698301` (commit `d30dfb9`,
 dodany zrzut ekranu edytora), Node.js 24, PostgreSQL 16 (testowy). Wszystkie kroki: kod wyjścia 0.
 
-| Kontrola | Wynik |
-| --- | --- |
-| `pnpm lint`, `pnpm format:check`, `pnpm typecheck` | **VERIFIED** |
-| `pnpm test` — testy jednostkowe | **VERIFIED** — 22 pliki, 203/203 |
-| `pnpm db:check`, `pnpm db:migrate` ×2, `pnpm test:db` | **VERIFIED** — 29/29 |
-| `pnpm build` + brak sekretów w plikach przeglądarki | **VERIFIED** |
-| `pnpm test:e2e` (w tym 6 testów edytora na prawdziwym serwerze i bazie testowej) | **VERIFIED** — 41/41, żaden pominięty |
-| Dostępność edytora (axe, WCAG 2.1 AA) | **VERIFIED** — 0 poważnych problemów |
-| Zrzut ekranu edytora | **VERIFIED** — obejrzany (gałąź `ci-screenshots`) |
-| Pobieranie danych z prawdziwych YouTube / SoundCloud / Mixcloud | **NOT VERIFIED** — testy używają odpowiedzi w formacie API platform, bez łączenia z internetem; pierwsze prawdziwe importy sprawdzimy po wdrożeniu |
-| YouTube Data API (z kluczem) na prawdziwym kluczu | **NOT VERIFIED** — brak klucza |
-| Działanie na SEOHOST | **NOT VERIFIED** — wdrożenie wymaga osobnej zgody |
+| Kontrola                                                                         | Wynik                                                                                                                                              |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`, `pnpm format:check`, `pnpm typecheck`                               | **VERIFIED**                                                                                                                                       |
+| `pnpm test` — testy jednostkowe                                                  | **VERIFIED** — 22 pliki, 203/203                                                                                                                   |
+| `pnpm db:check`, `pnpm db:migrate` ×2, `pnpm test:db`                            | **VERIFIED** — 29/29                                                                                                                               |
+| `pnpm build` + brak sekretów w plikach przeglądarki                              | **VERIFIED**                                                                                                                                       |
+| `pnpm test:e2e` (w tym 6 testów edytora na prawdziwym serwerze i bazie testowej) | **VERIFIED** — 41/41, żaden pominięty                                                                                                              |
+| Dostępność edytora (axe, WCAG 2.1 AA)                                            | **VERIFIED** — 0 poważnych problemów                                                                                                               |
+| Zrzut ekranu edytora                                                             | **VERIFIED** — obejrzany (gałąź `ci-screenshots`)                                                                                                  |
+| Pobieranie danych z prawdziwych YouTube / SoundCloud / Mixcloud                  | **NOT VERIFIED** — testy używają odpowiedzi w formacie API platform, bez łączenia z internetem; pierwsze prawdziwe importy sprawdzimy po wdrożeniu |
+| YouTube Data API (z kluczem) na prawdziwym kluczu                                | **NOT VERIFIED** — brak klucza                                                                                                                     |
+| Działanie na SEOHOST                                                             | **NOT VERIFIED** — wdrożenie wymaga osobnej zgody                                                                                                  |
 
 ## Ochrona SSRF (przetestowana)
 
 Każde zapytanie do platformy przechodzi przez `safeFetch` (`src/server/import/`):
 
-| Zabezpieczenie | Testy |
-| --- | --- |
-| Tylko `https`, domyślny port, bez loginu/hasła w adresie | `file:`, `gopher:`, `ftp:`, `http:`, `:8443`, `user:pass@` → zablokowane |
-| Lista dozwolonych hostów na adapter (dokładne dopasowanie) | `api.mixcloud.com.evil.example`, `localhost`, adresy IP jako host → zablokowane |
+| Zabezpieczenie                                                         | Testy                                                                                                                                                                         |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tylko `https`, domyślny port, bez loginu/hasła w adresie               | `file:`, `gopher:`, `ftp:`, `http:`, `:8443`, `user:pass@` → zablokowane                                                                                                      |
+| Lista dozwolonych hostów na adapter (dokładne dopasowanie)             | `api.mixcloud.com.evil.example`, `localhost`, adresy IP jako host → zablokowane                                                                                               |
 | Adresy prywatne i zastrzeżone blokowane **w chwili łączenia** (po DNS) | 127/8, 10/8, 172.16/12, 192.168/16, 169.254.169.254 (metadane chmury), 100.64/10, IPv6 `::1`, `fc00::/7`, `fe80::/10`, IPv4 zapisane w IPv6 (`::ffff:127.0.0.1`), NAT64, 6to4 |
-| DNS rebinding | odpowiedź DNS z choćby jednym prywatnym adresem → odmowa połączenia |
-| Przekierowania sprawdzane od nowa na każdym kroku, maks. 3 | przekierowanie do metadanych chmury, `127.0.0.1`, `http:`, `file:`, obcego hosta → zablokowane i **nie wysłane** |
-| Limit czasu 8 s i rozmiaru odpowiedzi 1 MB, walidacja JSON (Zod) | zła odpowiedź → informacja dla edytora, bez awarii |
+| DNS rebinding                                                          | odpowiedź DNS z choćby jednym prywatnym adresem → odmowa połączenia                                                                                                           |
+| Przekierowania sprawdzane od nowa na każdym kroku, maks. 3             | przekierowanie do metadanych chmury, `127.0.0.1`, `http:`, `file:`, obcego hosta → zablokowane i **nie wysłane**                                                              |
+| Limit czasu 8 s i rozmiaru odpowiedzi 1 MB, walidacja JSON (Zod)       | zła odpowiedź → informacja dla edytora, bez awarii                                                                                                                            |
 
 Adres wklejony przez użytkownika nigdy nie jest pobierany bezpośrednio — adaptery same budują adresy API platform.
 
@@ -79,11 +80,11 @@ Publicznej strony seta jeszcze nie ma — powstanie w etapie 05.
 
 ## Nowe zmienne środowiskowe
 
-| Zmienna | Opis |
-| --- | --- |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | dostęp do edytora; puste = edytor wyłączony |
-| `YOUTUBE_API_KEY` | opcjonalny klucz YouTube Data API |
-| `SET_IMPORT_FETCH_ENABLED` | `false` wyłącza pobieranie danych z platform (np. w testach) |
+| Zmienna                            | Opis                                                         |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | dostęp do edytora; puste = edytor wyłączony                  |
+| `YOUTUBE_API_KEY`                  | opcjonalny klucz YouTube Data API                            |
+| `SET_IMPORT_FETCH_ENABLED`         | `false` wyłącza pobieranie danych z platform (np. w testach) |
 
 `DATABASE_URL` przyjmuje teraz wyłącznie PostgreSQL.
 
