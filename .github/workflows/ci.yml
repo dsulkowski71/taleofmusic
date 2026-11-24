@@ -68,6 +68,17 @@ jobs:
 
       - name: Production build
         run: pnpm build
+        env:
+          # Fake server-only secret: the next step proves it never reaches browser files.
+          DATABASE_URL: postgresql://ci_user:CI_SECRET_SENTINEL_7f3a@localhost:5432/ci_db
+
+      - name: Check that server secrets are not in client bundle
+        run: |
+          if grep -rl "CI_SECRET_SENTINEL_7f3a" .next/static; then
+            echo "::error::Server secret found in client bundle"
+            exit 1
+          fi
+          echo "OK: no server secrets in .next/static"
 
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
