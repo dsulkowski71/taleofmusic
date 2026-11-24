@@ -57,3 +57,11 @@ Trasy w `src/app` tylko składają moduły w strony.
   Do monitoringu i sprawdzania wdrożeń. Nie zwraca żadnych sekretów.
 - Strona główna (placeholder „Coming soon”), strona 404, obsługa błędów, robots.txt, sitemap.xml.
 - Walidowane zmienne środowiskowe, klienci Supabase (przeglądarka i serwer), wspólne schematy Zod.
+
+## Decyzje dotyczące wersji
+
+- **ESLint 9, nie 10.** Wtyczki dołączone do `eslint-config-next` (react, jsx-a11y, import) oficjalnie
+  wspierają tylko ESLint ≤ 9. Przejdziemy na ESLint 10, gdy Next.js zaktualizuje te zależności.
+- **TypeScript 5.9, nie 7.** TypeScript 7 (nowy kompilator) nie jest jeszcze wspierany przez
+  `typescript-eslint` i Next.js w stabilnej wersji.
+- **pnpm 10.** Ustawienia (`onlyBuiltDependencies`) są w `pnpm-workspace.yaml`.

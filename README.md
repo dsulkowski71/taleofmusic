@@ -16,12 +16,12 @@ Ten dokument jest dla właściciela projektu (po polsku). Wszystko, co widzi uż
 | Formularze i walidacja  | React Hook Form, Zod 4                                          |
 | Baza danych / logowanie | Supabase (klient przygotowany, projekt jeszcze niepodłączony)   |
 | Testy                   | Vitest + Testing Library (jednostkowe), Playwright (end-to-end) |
-| Jakość kodu             | ESLint 10 (flat config, `eslint-config-next`), Prettier         |
+| Jakość kodu             | ESLint 9 (flat config, `eslint-config-next`), Prettier          |
 | CI                      | GitHub Actions                                                  |
 
 ## Wymagania
 
-- Node.js ≥ 20.9 (zalecany 22 LTS lub nowszy)
+- Node.js ≥ 22 (CI i SEOHOST: Node.js 24)
 - pnpm 10 (`corepack enable` albo `npm i -g pnpm`)
 
 ## Uruchomienie
