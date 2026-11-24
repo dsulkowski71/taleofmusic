@@ -116,10 +116,9 @@ describe("visibility and indexability", () => {
 
   it("rejects malformed slugs", async () => {
     const id = await createEntity(db, "artist");
+    const badSlugArtist = { name: "Bad Slug", nameNormalized: "bad slug", slug: "Bad Slug" };
     await expectConstraintError(
-      db
-        .insert(artists)
-        .values({ id, name: "Bad Slug", nameNormalized: "bad slug", slug: "Bad Slug" }),
+      db.insert(artists).values({ id, ...badSlugArtist }),
       "artists_slug_format",
     );
   });
@@ -149,23 +148,10 @@ describe("DJ sets and sources", () => {
     const externalId = testSlug("upload");
     const first = await createSet(db);
     const second = await createSet(db);
-    await db
-      .insert(setSources)
-      .values({
-        djSetId: first,
-        platform: "mixcloud",
-        externalId,
-        url: "https://www.mixcloud.com/a/b/",
-      });
+    const upload = { platform: "mixcloud" as const, externalId, url: "https://www.mixcloud.com/a/b/" };
+    await db.insert(setSources).values({ djSetId: first, ...upload });
     await expectConstraintError(
-      db
-        .insert(setSources)
-        .values({
-          djSetId: second,
-          platform: "mixcloud",
-          externalId,
-          url: "https://www.mixcloud.com/a/b/",
-        }),
+      db.insert(setSources).values({ djSetId: second, ...upload }),
       "set_sources_platform_external_unique",
     );
   });
@@ -193,10 +179,9 @@ describe("DJ sets and sources", () => {
 describe("tracklist entries", () => {
   it("requires a track for identified entries", async () => {
     const setId = await createSet(db);
+    const identification = "identified" as const;
     await expectConstraintError(
-      db
-        .insert(tracklistEntries)
-        .values({ djSetId: setId, position: 1, identification: "identified" }),
+      db.insert(tracklistEntries).values({ djSetId: setId, position: 1, identification }),
       "tracklist_entries_identified_has_track",
     );
   });
@@ -237,14 +222,8 @@ describe("tracklist entries", () => {
 describe("festivals, editions and stages", () => {
   it("validates edition dates and stage parents", async () => {
     const festivalId = await createEntity(db, "festival");
-    await db
-      .insert(festivals)
-      .values({
-        id: festivalId,
-        name: "Test Fest",
-        nameNormalized: "test fest",
-        slug: testSlug("fest"),
-      });
+    const festival = { name: "Test Fest", nameNormalized: "test fest", slug: testSlug("fest") };
+    await db.insert(festivals).values({ id: festivalId, ...festival });
     const editionId = await createEntity(db, "festival_edition");
     await expectConstraintError(
       db.insert(festivalEditions).values({
