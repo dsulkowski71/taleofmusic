@@ -128,6 +128,9 @@ test.describe("signed in", () => {
       .fill(`https://www.mixcloud.com/e2e-dj/a11y-${Date.now()}/`);
     await page.getByRole("button", { name: "Load details" }).click();
     await page.getByRole("button", { name: "Add track" }).click();
+    await page.getByLabel("Public name").fill("Screenshot Performer – Screenshot Club");
+    await page.getByRole("listitem", { name: "Track 1" }).getByLabel("Time").fill("0:00");
+    await page.screenshot({ path: "test-results/screens/desktop-editor.png", fullPage: true });
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
