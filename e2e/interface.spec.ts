@@ -120,9 +120,9 @@ test.describe("search and add a set", () => {
 
   test("server rejects unsupported links passed in the address", async ({ page }) => {
     await page.goto(`/sets/new?url=${encodeURIComponent("https://example.com/a/b")}`);
-    await expect(page.getByRole("alert")).toContainText(
-      "isn't from YouTube, SoundCloud or Mixcloud",
-    );
+    await expect(
+      page.getByRole("alert").filter({ hasText: "isn't from YouTube, SoundCloud or Mixcloud" }),
+    ).toBeVisible();
   });
 
   test("search works without JavaScript", async ({ browser }) => {
