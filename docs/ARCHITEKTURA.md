@@ -47,8 +47,8 @@ Trasy w `src/app` tylko składają moduły w strony.
 | Events      | `features/events`      | wydarzenia klubowe i koncerty                                  |
 | Mashups     | `features/mashups`     | mashupy i edity                                                |
 | ID Hunter   | `features/id-hunter`   | identyfikacja nieznanych utworów („ID – ID”) przez społeczność |
-| Users       | `features/users`       | konta, profile, uprawnienia (własne logowanie na serwerze)|
-| Search      | `features/search`      | wyszukiwarka (pełnotekstowa w bazie na serwerze)|
+| Users       | `features/users`       | konta, profile, uprawnienia (własne logowanie na serwerze)     |
+| Search      | `features/search`      | wyszukiwarka (pełnotekstowa w bazie na serwerze)               |
 | Submissions | `features/submissions` | zgłoszenia treści od użytkowników z moderacją                  |
 
 ## Co już działa
