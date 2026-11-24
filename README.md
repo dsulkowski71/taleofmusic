@@ -68,7 +68,7 @@ tests/                    konfiguracja testów jednostkowych
 ```
 
 Katalog `src/hooks` powstanie przy pierwszym własnym hooku React (zgodnie z zasadą: bez pustych plików).
-Szczegóły: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
+Szczegóły: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md). Raporty etapów: `docs/ETAP-XX-RAPORT.md`.
 
 ## Zmienne środowiskowe
 
