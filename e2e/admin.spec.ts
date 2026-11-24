@@ -19,7 +19,9 @@ test("the editor asks for credentials and is not indexed", async ({ request }) =
 });
 
 test("wrong credentials are refused", async ({ browser }) => {
-  const context = await browser.newContext({ httpCredentials: { username, password: "wrong-password-123456" } });
+  const context = await browser.newContext({
+    httpCredentials: { username, password: "wrong-password-123456" },
+  });
   const response = await (await context.newPage()).goto("/admin/sets");
   expect(response?.status()).toBe(401);
   await context.close();
@@ -121,11 +123,17 @@ test.describe("signed in", () => {
 
   test("the editor has no serious accessibility issues", async ({ page }) => {
     await page.goto("/admin/sets/new");
-    await page.getByLabel("Link to the set").fill(`https://www.mixcloud.com/e2e-dj/a11y-${Date.now()}/`);
+    await page
+      .getByLabel("Link to the set")
+      .fill(`https://www.mixcloud.com/e2e-dj/a11y-${Date.now()}/`);
     await page.getByRole("button", { name: "Load details" }).click();
     await page.getByRole("button", { name: "Add track" }).click();
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    const serious = results.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
     expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 });

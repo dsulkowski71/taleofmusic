@@ -63,7 +63,10 @@ export function NewSetFlow() {
     const { source, form } = toEditor(preview);
     return (
       <div className="mt-10">
-        <section aria-labelledby="import-heading" className="rounded-lg border border-border bg-card p-6">
+        <section
+          aria-labelledby="import-heading"
+          className="rounded-lg border border-border bg-card p-6"
+        >
           <h2 id="import-heading" className="text-lg font-bold">
             {setPlatforms[source.platform].name} link
           </h2>
@@ -80,8 +83,8 @@ export function NewSetFlow() {
           ) : null}
           {preview.proposals.length > 0 ? (
             <p className="mt-3 text-sm">
-              {preview.proposals.length} tracks suggested from {originLabels[preview.proposalOrigin]}. Check each one
-              — they are not confirmed.
+              {preview.proposals.length} tracks suggested from{" "}
+              {originLabels[preview.proposalOrigin]}. Check each one — they are not confirmed.
             </p>
           ) : null}
           {preview.notes.length > 0 ? (
@@ -94,7 +97,12 @@ export function NewSetFlow() {
               ))}
             </ul>
           ) : null}
-          <Button type="button" variant="link" className="mt-2 px-0" onClick={() => setPreview(null)}>
+          <Button
+            type="button"
+            variant="link"
+            className="mt-2 px-0"
+            onClick={() => setPreview(null)}
+          >
             Use a different link
           </Button>
         </section>

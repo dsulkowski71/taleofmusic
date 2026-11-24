@@ -50,9 +50,17 @@ export const sourceSchema = z.object({
   title: z.string().max(500).nullable(),
   description: z.string().max(20_000).nullable(),
   uploader: z.string().max(300).nullable(),
-  durationSeconds: z.number().int().positive().max(7 * 24 * 3600).nullable(),
+  durationSeconds: z
+    .number()
+    .int()
+    .positive()
+    .max(7 * 24 * 3600)
+    .nullable(),
   uploadedAt: z.iso.datetime({ offset: true }).nullable().catch(null),
-  thumbnailUrl: z.url({ protocol: /^https$/ }).max(2048).nullable(),
+  thumbnailUrl: z
+    .url({ protocol: /^https$/ })
+    .max(2048)
+    .nullable(),
 });
 
 export type EditorSource = z.infer<typeof sourceSchema>;
@@ -79,7 +87,9 @@ export const setFormSchema = z.object({
       (value) => value === "" || isValidDate(value),
       "Use a real date (YYYY-MM-DD), or leave it empty if it isn't confirmed.",
     ),
-  entries: z.array(entrySchema).max(MAX_ENTRIES, `A tracklist can have at most ${MAX_ENTRIES} tracks.`),
+  entries: z
+    .array(entrySchema)
+    .max(MAX_ENTRIES, `A tracklist can have at most ${MAX_ENTRIES} tracks.`),
 });
 
 export type SetFormValues = z.infer<typeof setFormSchema>;

@@ -55,7 +55,9 @@ describe("parseTracklistFromText", () => {
 
 describe("proposalFromParts", () => {
   it("builds a proposal from structured data", () => {
-    expect(proposalFromParts({ startSeconds: 60, artist: "A", title: "B (VIP Mix)" })).toMatchObject({
+    expect(
+      proposalFromParts({ startSeconds: 60, artist: "A", title: "B (VIP Mix)" }),
+    ).toMatchObject({
       startSeconds: 60,
       artist: "A",
       title: "B",

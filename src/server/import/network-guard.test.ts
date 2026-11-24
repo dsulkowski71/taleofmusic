@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assertAllowedUrl, BlockedRequestError, isBlockedAddress } from "@/server/import/network-guard";
+import {
+  assertAllowedUrl,
+  BlockedRequestError,
+  isBlockedAddress,
+} from "@/server/import/network-guard";
 
 const hosts = new Set(["api.mixcloud.com"]);
 
@@ -14,8 +18,12 @@ function reasonOf(fn: () => unknown): string | null {
 
 describe("assertAllowedUrl", () => {
   it("accepts https URLs on allowlisted hosts", () => {
-    expect(assertAllowedUrl("https://api.mixcloud.com/a/b/", hosts).hostname).toBe("api.mixcloud.com");
-    expect(assertAllowedUrl("https://API.mixcloud.com:443/a/", hosts).hostname).toBe("api.mixcloud.com");
+    expect(assertAllowedUrl("https://api.mixcloud.com/a/b/", hosts).hostname).toBe(
+      "api.mixcloud.com",
+    );
+    expect(assertAllowedUrl("https://API.mixcloud.com:443/a/", hosts).hostname).toBe(
+      "api.mixcloud.com",
+    );
   });
 
   it.each([

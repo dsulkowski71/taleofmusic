@@ -26,7 +26,10 @@ const serverEnvSchema = z.object({
   /** "false" turns off fetching metadata from platforms (the editor then starts empty). */
   SET_IMPORT_FETCH_ENABLED: z.preprocess(
     emptyToUndefined,
-    z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
+    z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
   ),
 });
 

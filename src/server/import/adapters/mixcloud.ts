@@ -41,7 +41,11 @@ const cloudcastSchema = z.object({
   description: z.string().max(20_000).nullable().optional(),
   created_time: z.string().optional(),
   audio_length: z.number().int().positive().nullable().optional(),
-  pictures: z.object({ extra_large: z.url({ protocol: /^https$/ }).optional() }).partial().optional().catch(undefined),
+  pictures: z
+    .object({ extra_large: z.url({ protocol: /^https$/ }).optional() })
+    .partial()
+    .optional()
+    .catch(undefined),
   user: z.object({ name: z.string().max(300).optional() }).optional(),
   sections: z.array(sectionSchema).max(500).optional().catch(undefined),
 });
@@ -64,17 +68,21 @@ export const mixcloudAdapter: SourceAdapter = {
 
   async fetchMetadata(url, context): Promise<SourceMetadata> {
     const parts = pathParts(url);
-    if (!parts) throw new ImportError("unsupported", "This Mixcloud link doesn't point to a single show.");
+    if (!parts)
+      throw new ImportError("unsupported", "This Mixcloud link doesn't point to a single show.");
     const [user, show] = parts;
     const endpoint = `https://api.mixcloud.com/${encodeURIComponent(user)}/${encodeURIComponent(show)}/`;
     const { status, json } = await safeFetchJson(endpoint, {
       ...context.fetchOptions,
       allowedHosts: this.allowedHosts,
     });
-    if (status === 404) throw new ImportError("not_found", "This show doesn't exist or isn't public.");
-    if (status !== 200) throw new ImportError("unavailable", "Mixcloud didn't respond as expected.");
+    if (status === 404)
+      throw new ImportError("not_found", "This show doesn't exist or isn't public.");
+    if (status !== 200)
+      throw new ImportError("unavailable", "Mixcloud didn't respond as expected.");
     const parsed = cloudcastSchema.safeParse(json);
-    if (!parsed.success) throw new ImportError("bad_response", "Mixcloud returned unexpected data.");
+    if (!parsed.success)
+      throw new ImportError("bad_response", "Mixcloud returned unexpected data.");
     const data = parsed.data;
 
     const platformTracklist: TrackProposal[] = [];

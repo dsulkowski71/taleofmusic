@@ -39,7 +39,10 @@ export function assertAllowedUrl(input: string | URL, allowedHosts: ReadonlySet<
     throw new BlockedRequestError("invalid_url", "Not a valid URL.");
   }
   if (url.protocol !== "https:") {
-    throw new BlockedRequestError("protocol_not_allowed", `Protocol ${url.protocol} is not allowed.`);
+    throw new BlockedRequestError(
+      "protocol_not_allowed",
+      `Protocol ${url.protocol} is not allowed.`,
+    );
   }
   if (url.username || url.password) {
     throw new BlockedRequestError("credentials_in_url", "URLs with credentials are not allowed.");
@@ -83,7 +86,7 @@ function isBlockedIpv4(ip: string): boolean {
   const value = ipv4ToNumber(ip);
   return IPV4_BLOCKED_RANGES.some(([base, bits]) => {
     const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
-    return ((value & mask) >>> 0) === ((ipv4ToNumber(base) & mask) >>> 0);
+    return (value & mask) >>> 0 === (ipv4ToNumber(base) & mask) >>> 0;
   });
 }
 
@@ -93,7 +96,10 @@ function expandIpv6(ip: string): number[] | null {
   const embedded = /(\d+\.\d+\.\d+\.\d+)$/.exec(address);
   if (embedded?.[1]) {
     const v4 = ipv4ToNumber(embedded[1]);
-    address = address.replace(embedded[1], `${((v4 >>> 16) & 0xffff).toString(16)}:${(v4 & 0xffff).toString(16)}`);
+    address = address.replace(
+      embedded[1],
+      `${((v4 >>> 16) & 0xffff).toString(16)}:${(v4 & 0xffff).toString(16)}`,
+    );
   }
   const [head = "", tail] = address.split("::");
   const headGroups = head ? head.split(":") : [];
@@ -101,7 +107,11 @@ function expandIpv6(ip: string): number[] | null {
   const missing = 8 - headGroups.length - tailGroups.length;
   if (tail === undefined && headGroups.length !== 8) return null;
   if (missing < 0) return null;
-  const groups = [...headGroups, ...Array<string>(tail === undefined ? 0 : missing).fill("0"), ...tailGroups];
+  const groups = [
+    ...headGroups,
+    ...Array<string>(tail === undefined ? 0 : missing).fill("0"),
+    ...tailGroups,
+  ];
   const numbers = groups.map((g) => Number.parseInt(g, 16));
   return numbers.length === 8 && numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffff)
     ? numbers

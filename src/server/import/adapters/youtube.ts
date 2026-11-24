@@ -77,9 +77,11 @@ export const youtubeAdapter: SourceAdapter = {
       endpoint.searchParams.set("id", id);
       endpoint.searchParams.set("key", context.youtubeApiKey);
       const { status, json } = await safeFetchJson(endpoint.toString(), fetchOptions);
-      if (status !== 200) throw new ImportError("unavailable", "YouTube did not return this video.");
+      if (status !== 200)
+        throw new ImportError("unavailable", "YouTube did not return this video.");
       const parsed = apiSchema.safeParse(json);
-      if (!parsed.success) throw new ImportError("bad_response", "YouTube returned unexpected data.");
+      if (!parsed.success)
+        throw new ImportError("bad_response", "YouTube returned unexpected data.");
       const item = parsed.data.items[0];
       if (!item) throw new ImportError("not_found", "This video doesn't exist or isn't public.");
       const thumbs = item.snippet.thumbnails;
@@ -90,7 +92,9 @@ export const youtubeAdapter: SourceAdapter = {
         title: item.snippet.title,
         description: item.snippet.description ?? null,
         uploader: item.snippet.channelTitle ?? null,
-        durationSeconds: item.contentDetails?.duration ? parseIsoDuration(item.contentDetails.duration) : null,
+        durationSeconds: item.contentDetails?.duration
+          ? parseIsoDuration(item.contentDetails.duration)
+          : null,
         uploadedAt: item.snippet.publishedAt ?? null,
         thumbnailUrl: thumbs?.maxres?.url ?? thumbs?.high?.url ?? thumbs?.medium?.url ?? null,
         platformTracklist: [],
@@ -102,7 +106,10 @@ export const youtubeAdapter: SourceAdapter = {
     endpoint.searchParams.set("url", canonicalUrl);
     const { status, json } = await safeFetchJson(endpoint.toString(), fetchOptions);
     if (status === 401 || status === 403 || status === 404) {
-      throw new ImportError("not_found", "This video doesn't exist, isn't public or can't be embedded.");
+      throw new ImportError(
+        "not_found",
+        "This video doesn't exist, isn't public or can't be embedded.",
+      );
     }
     if (status !== 200) throw new ImportError("unavailable", "YouTube didn't respond as expected.");
     const parsed = oembedSchema.safeParse(json);

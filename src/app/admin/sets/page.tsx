@@ -81,7 +81,10 @@ export default async function AdminSetsPage() {
             {sets.map((set) => (
               <tr key={set.id} className="border-b border-border">
                 <td className="py-3 pr-4">
-                  <Link href={`/admin/sets/${set.id}` as Route} className="font-semibold hover:text-primary">
+                  <Link
+                    href={`/admin/sets/${set.id}` as Route}
+                    className="font-semibold hover:text-primary"
+                  >
                     {set.displayTitle}
                   </Link>
                 </td>

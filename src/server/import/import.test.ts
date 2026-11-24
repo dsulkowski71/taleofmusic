@@ -36,7 +36,10 @@ describe("YouTube", () => {
       "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DabcDEF12345":
         { status: 200, body: { title: "Test upload", author_name: "Test Channel" } },
     });
-    const outcome = await importFromUrl("https://youtu.be/abcDEF12345", { fetchEnabled: true, transport });
+    const outcome = await importFromUrl("https://youtu.be/abcDEF12345", {
+      fetchEnabled: true,
+      transport,
+    });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     expect(outcome.preview.source).toMatchObject({
@@ -80,12 +83,17 @@ describe("YouTube", () => {
       "proposed",
       "unidentified",
     ]);
-    expect(outcome.preview.proposals.every((p) => (p.identification as string) !== "identified")).toBe(true);
+    expect(
+      outcome.preview.proposals.every((p) => (p.identification as string) !== "identified"),
+    ).toBe(true);
   });
 
   it("reports private or missing videos", async () => {
     const { transport } = transportFor({});
-    const outcome = await importFromUrl("https://youtu.be/abcDEF12345", { fetchEnabled: true, transport });
+    const outcome = await importFromUrl("https://youtu.be/abcDEF12345", {
+      fetchEnabled: true,
+      transport,
+    });
     expect(outcome).toEqual({ ok: false, message: expect.stringMatching(/doesn't exist/) });
   });
 
@@ -102,10 +110,11 @@ describe("SoundCloud", () => {
     const html =
       '<iframe src="https://w.soundcloud.com/player/?visual=true&url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F123456789&show_artwork=true"></iframe>';
     const { transport } = transportFor({
-      "https://soundcloud.com/oembed?format=json&url=https%3A%2F%2Fsoundcloud.com%2Ftest-dj%2Ftest-set": {
-        status: 200,
-        body: { title: "Test set", author_name: "Test DJ", description, html },
-      },
+      "https://soundcloud.com/oembed?format=json&url=https%3A%2F%2Fsoundcloud.com%2Ftest-dj%2Ftest-set":
+        {
+          status: 200,
+          body: { title: "Test set", author_name: "Test DJ", description, html },
+        },
     });
     const outcome = await importFromUrl("https://m.soundcloud.com/test-dj/test-set?si=tracking", {
       fetchEnabled: true,
@@ -145,7 +154,10 @@ describe("Mixcloud", () => {
           created_time: "2025-01-01T20:00:00Z",
           user: { name: "Test DJ" },
           sections: [
-            { start_time: 0, track: { name: "Platform Track (VIP Mix)", artist: { name: "Platform Artist" } } },
+            {
+              start_time: 0,
+              track: { name: "Platform Track (VIP Mix)", artist: { name: "Platform Artist" } },
+            },
             { start_time: 300, track: { name: "ID", artist: { name: "ID" } } },
           ],
         },

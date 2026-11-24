@@ -8,12 +8,19 @@ import {
 } from "@/features/set-editor/schema";
 
 const entry = { timestamp: "", artist: "A", title: "B", version: "", isId: false, raw: "" };
-const form = { displayTitle: "Test Performer – Test Venue", performers: "Test Performer", performedOn: "", entries: [entry] };
+const form = {
+  displayTitle: "Test Performer – Test Venue",
+  performers: "Test Performer",
+  performedOn: "",
+  entries: [entry],
+};
 
 describe("entrySchema", () => {
   it("requires artist and title unless the row is an ID", () => {
     expect(entrySchema.safeParse({ ...entry, title: "" }).success).toBe(false);
-    expect(entrySchema.safeParse({ ...entry, artist: "", title: "", isId: true }).success).toBe(true);
+    expect(entrySchema.safeParse({ ...entry, artist: "", title: "", isId: true }).success).toBe(
+      true,
+    );
   });
 
   it("validates timestamps", () => {
@@ -42,7 +49,9 @@ describe("setFormSchema", () => {
   });
 
   it("limits the tracklist length", () => {
-    expect(setFormSchema.safeParse({ ...form, entries: Array(301).fill(entry) }).success).toBe(false);
+    expect(setFormSchema.safeParse({ ...form, entries: Array(301).fill(entry) }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -60,10 +69,13 @@ describe("saveSetSchema", () => {
       thumbnailUrl: null,
     };
     expect(saveSetSchema.safeParse({ source, form }).success).toBe(true);
-    expect(saveSetSchema.safeParse({ source: { ...source, canonicalUrl: "javascript:alert(1)" }, form }).success).toBe(
-      false,
-    );
-    expect(saveSetSchema.safeParse({ source: { ...source, platform: "vimeo" }, form }).success).toBe(false);
+    expect(
+      saveSetSchema.safeParse({ source: { ...source, canonicalUrl: "javascript:alert(1)" }, form })
+        .success,
+    ).toBe(false);
+    expect(
+      saveSetSchema.safeParse({ source: { ...source, platform: "vimeo" }, form }).success,
+    ).toBe(false);
   });
 });
 

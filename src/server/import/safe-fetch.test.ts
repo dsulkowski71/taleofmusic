@@ -1,11 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { BlockedRequestError } from "@/server/import/network-guard";
-import { createGuardedLookup, safeFetch, safeFetchJson, type Transport } from "@/server/import/safe-fetch";
+import {
+  createGuardedLookup,
+  safeFetch,
+  safeFetchJson,
+  type Transport,
+} from "@/server/import/safe-fetch";
 
 const allowedHosts = new Set(["api.mixcloud.com", "www.mixcloud.com"]);
 
 /** Fake network: maps URL → response. Records every URL that would have been contacted. */
-function fakeTransport(routes: Record<string, { status: number; location?: string; body?: string }>) {
+function fakeTransport(
+  routes: Record<string, { status: number; location?: string; body?: string }>,
+) {
   const calls: string[] = [];
   const transport: Transport = async (url) => {
     calls.push(url.toString());
@@ -51,7 +58,9 @@ describe("safeFetch redirects", () => {
     const { transport, calls } = fakeTransport({
       "https://api.mixcloud.com/a/": { status: 302, location },
     });
-    expect(await reasonOf(safeFetch("https://api.mixcloud.com/a/", { allowedHosts, transport }))).toBe(reason);
+    expect(
+      await reasonOf(safeFetch("https://api.mixcloud.com/a/", { allowedHosts, transport })),
+    ).toBe(reason);
     expect(calls).toEqual(["https://api.mixcloud.com/a/"]);
   });
 
@@ -63,7 +72,9 @@ describe("safeFetch redirects", () => {
       "https://api.mixcloud.com/4": { status: 302, location: "/5" },
     });
     expect(
-      await reasonOf(safeFetch("https://api.mixcloud.com/1", { allowedHosts, transport, maxRedirects: 3 })),
+      await reasonOf(
+        safeFetch("https://api.mixcloud.com/1", { allowedHosts, transport, maxRedirects: 3 }),
+      ),
     ).toBe("too_many_redirects");
   });
 
@@ -80,12 +91,12 @@ describe("safeFetch redirects", () => {
       "https://api.mixcloud.com/bad": { status: 200, body: "<html>" },
       "https://api.mixcloud.com/missing": { status: 404 },
     });
-    expect(await reasonOf(safeFetchJson("https://api.mixcloud.com/bad", { allowedHosts, transport }))).toBe(
-      "bad_response",
-    );
-    expect((await safeFetchJson("https://api.mixcloud.com/missing", { allowedHosts, transport })).status).toBe(
-      404,
-    );
+    expect(
+      await reasonOf(safeFetchJson("https://api.mixcloud.com/bad", { allowedHosts, transport })),
+    ).toBe("bad_response");
+    expect(
+      (await safeFetchJson("https://api.mixcloud.com/missing", { allowedHosts, transport })).status,
+    ).toBe(404);
   });
 });
 
@@ -124,8 +135,10 @@ describe("guarded DNS lookup (checked at connection time)", () => {
   it("returns all addresses when asked for all of them", async () => {
     const addresses = [{ address: "151.101.1.69", family: 4 }];
     const result = await new Promise((resolve) => {
-      createGuardedLookup((_h, _o, cb) => cb(null, addresses))("api.mixcloud.com", { all: true }, (_e, a) =>
-        resolve(a),
+      createGuardedLookup((_h, _o, cb) => cb(null, addresses))(
+        "api.mixcloud.com",
+        { all: true },
+        (_e, a) => resolve(a),
       );
     });
     expect(result).toEqual(addresses);

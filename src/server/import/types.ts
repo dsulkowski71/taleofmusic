@@ -24,12 +24,7 @@ export type SourceMetadata = {
 };
 
 export type ImportErrorReason =
-  | "not_found"
-  | "unavailable"
-  | "unsupported"
-  | "blocked"
-  | "bad_response"
-  | "network";
+  "not_found" | "unavailable" | "unsupported" | "blocked" | "bad_response" | "network";
 
 export class ImportError extends Error {
   constructor(

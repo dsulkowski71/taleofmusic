@@ -23,7 +23,9 @@ const MAX_PROPOSALS = 300;
 const MIN_LINES_FOR_TRACKLIST = 2;
 
 const TIMESTAMP = String.raw`(?:\d{1,2}:)?\d{1,3}:\d{2}`;
-const LEADING = new RegExp(String.raw`^\s*(?:(?:\d{1,3}[.)]|#\d{1,3})\s*)?[\[(]?(${TIMESTAMP})[\])]?\s*(?:[-–—|:.]\s*)?`);
+const LEADING = new RegExp(
+  String.raw`^\s*(?:(?:\d{1,3}[.)]|#\d{1,3})\s*)?[\[(]?(${TIMESTAMP})[\])]?\s*(?:[-–—|:.]\s*)?`,
+);
 const TRAILING = new RegExp(String.raw`\s*[\[(]?(${TIMESTAMP})[\])]?\s*$`);
 const NUMBERED = /^\s*(?:\d{1,3}[.)]|#\d{1,3})\s+/;
 const SEPARATOR = /\s+[-–—]\s+/;
@@ -109,7 +111,10 @@ export function proposalFromParts(input: {
   if (!artistText && !titleText) return null;
   const { title, version } = splitVersion(titleText);
   const isId =
-    !artistText || !title || ID_VALUES.has(artistText.toLowerCase()) || ID_VALUES.has(title.toLowerCase());
+    !artistText ||
+    !title ||
+    ID_VALUES.has(artistText.toLowerCase()) ||
+    ID_VALUES.has(title.toLowerCase());
   return {
     startSeconds: input.startSeconds,
     artist: artistText && !ID_VALUES.has(artistText.toLowerCase()) ? artistText : null,

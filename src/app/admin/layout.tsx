@@ -21,8 +21,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
-      <nav aria-label="Editor" className="mb-8 flex items-center gap-4 border-b border-border pb-4 text-sm">
-        <span className="rounded-sm bg-primary px-2 py-0.5 font-bold text-primary-foreground">Editor</span>
+      <nav
+        aria-label="Editor"
+        className="mb-8 flex items-center gap-4 border-b border-border pb-4 text-sm"
+      >
+        <span className="rounded-sm bg-primary px-2 py-0.5 font-bold text-primary-foreground">
+          Editor
+        </span>
         <Link href="/admin/sets" className="font-medium hover:text-primary">
           DJ sets
         </Link>

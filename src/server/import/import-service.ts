@@ -26,9 +26,7 @@ export type ImportPreview = {
   metadataFetched: boolean;
 };
 
-export type ImportOutcome =
-  | { ok: true; preview: ImportPreview }
-  | { ok: false; message: string };
+export type ImportOutcome = { ok: true; preview: ImportPreview } | { ok: false; message: string };
 
 type ImportDeps = {
   fetchEnabled: boolean;
@@ -81,7 +79,10 @@ export async function importFromUrl(input: string, deps: ImportDeps): Promise<Im
         youtubeApiKey: deps.youtubeApiKey,
       });
     } catch (error) {
-      if (error instanceof ImportError && (error.reason === "not_found" || error.reason === "unsupported")) {
+      if (
+        error instanceof ImportError &&
+        (error.reason === "not_found" || error.reason === "unsupported")
+      ) {
         return { ok: false, message: error.message };
       }
       if (error instanceof BlockedRequestError) {
@@ -98,20 +99,27 @@ export async function importFromUrl(input: string, deps: ImportDeps): Promise<Im
   if (!source) {
     source = linkOnlySource(parsed.platform, url);
     if (!source) return { ok: false, message: LINK_ERRORS.not_a_set_page };
-    return { ok: true, preview: { source, proposals: [], proposalOrigin: "none", notes, metadataFetched: false } };
+    return {
+      ok: true,
+      preview: { source, proposals: [], proposalOrigin: "none", notes, metadataFetched: false },
+    };
   }
 
   if (parsed.platform === "youtube" && !deps.youtubeApiKey) {
-    notes.push("Only the title was loaded from YouTube — its description and chapters need an API key.");
+    notes.push(
+      "Only the title was loaded from YouTube — its description and chapters need an API key.",
+    );
   }
 
   let proposals = source.platformTracklist;
-  let proposalOrigin: ImportPreview["proposalOrigin"] = proposals.length > 0 ? "platform_tracklist" : "none";
+  let proposalOrigin: ImportPreview["proposalOrigin"] =
+    proposals.length > 0 ? "platform_tracklist" : "none";
   if (proposals.length === 0) {
     proposals = parseTracklistFromText(source.description);
     if (proposals.length > 0) proposalOrigin = "description";
   }
-  if (proposals.length === 0) notes.push("No tracklist was found in the source. Add tracks by hand.");
+  if (proposals.length === 0)
+    notes.push("No tracklist was found in the source. Add tracks by hand.");
 
   return { ok: true, preview: { source, proposals, proposalOrigin, notes, metadataFetched: true } };
 }

@@ -20,7 +20,10 @@ const oembedSchema = z.object({
   title: z.string().max(500),
   author_name: z.string().max(300).optional(),
   description: z.string().max(20_000).nullable().optional(),
-  thumbnail_url: z.url({ protocol: /^https$/ }).optional().catch(undefined),
+  thumbnail_url: z
+    .url({ protocol: /^https$/ })
+    .optional()
+    .catch(undefined),
   html: z.string().max(5_000).optional(),
 });
 
@@ -37,16 +40,20 @@ export const soundcloudAdapter: SourceAdapter = {
     const copy = new URL(url);
     copy.search = "";
     copy.hash = "";
-    copy.hostname = copy.hostname === "m.soundcloud.com" || copy.hostname === "www.soundcloud.com"
-      ? "soundcloud.com"
-      : copy.hostname;
+    copy.hostname =
+      copy.hostname === "m.soundcloud.com" || copy.hostname === "www.soundcloud.com"
+        ? "soundcloud.com"
+        : copy.hostname;
     return copy.toString().replace(/\/$/, "");
   },
 
   async fetchMetadata(url, context): Promise<SourceMetadata> {
     const [, second] = url.pathname.split("/").filter(Boolean);
     if (second === "sets") {
-      throw new ImportError("unsupported", "SoundCloud playlists can't be added — link to a single set.");
+      throw new ImportError(
+        "unsupported",
+        "SoundCloud playlists can't be added — link to a single set.",
+      );
     }
     const canonicalUrl = this.canonicalUrl(url);
     const endpoint = new URL("https://soundcloud.com/oembed");
@@ -59,13 +66,16 @@ export const soundcloudAdapter: SourceAdapter = {
     if (status === 403 || status === 404) {
       throw new ImportError("not_found", "This track doesn't exist or isn't public.");
     }
-    if (status !== 200) throw new ImportError("unavailable", "SoundCloud didn't respond as expected.");
+    if (status !== 200)
+      throw new ImportError("unavailable", "SoundCloud didn't respond as expected.");
     const parsed = oembedSchema.safeParse(json);
-    if (!parsed.success) throw new ImportError("bad_response", "SoundCloud returned unexpected data.");
+    if (!parsed.success)
+      throw new ImportError("bad_response", "SoundCloud returned unexpected data.");
 
     const trackId = parsed.data.html ? trackIdFromEmbedHtml(parsed.data.html) : null;
     const externalId = trackId ? `track:${trackId}` : pathId(url);
-    if (!externalId) throw new ImportError("unsupported", "Couldn't identify this SoundCloud track.");
+    if (!externalId)
+      throw new ImportError("unsupported", "Couldn't identify this SoundCloud track.");
 
     return {
       platform: "soundcloud",

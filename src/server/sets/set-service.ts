@@ -1,6 +1,10 @@
 import { and, asc, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { splitPerformers, type SaveSetInput, type SetFormValues } from "@/features/set-editor/schema";
+import {
+  splitPerformers,
+  type SaveSetInput,
+  type SetFormValues,
+} from "@/features/set-editor/schema";
 import { formatTimestamp, parseTimestamp } from "@/features/set-editor/timestamps";
 import { AppError } from "@/lib/errors";
 import { normalizeName } from "@/lib/text/normalize";
@@ -17,7 +21,6 @@ import type * as schema from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
 import { createEntity, queueMatchCandidates } from "@/server/entities/registry";
 import { resolveEntity, type ResolutionCandidate } from "@/server/entities/resolution";
-
 
 export type SaveResult =
   | { ok: true; setId: string; createdArtists: number; artistsToReview: number }
@@ -69,7 +72,12 @@ async function artistCandidates(db: DbExecutor, name: string): Promise<Resolutio
   const aliasRows = await db
     .select({ entityId: aliases.entityId, name: aliases.name })
     .from(aliases)
-    .where(inArray(aliases.entityId, rows.map((row) => row.id)));
+    .where(
+      inArray(
+        aliases.entityId,
+        rows.map((row) => row.id),
+      ),
+    );
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -86,7 +94,8 @@ async function resolvePerformer(
   name: string,
 ): Promise<{ artistId: string; created: boolean; needsReview: boolean }> {
   const result = resolveEntity(name, await artistCandidates(db, name));
-  if (result.decision === "link") return { artistId: result.entityId, created: false, needsReview: false };
+  if (result.decision === "link")
+    return { artistId: result.entityId, created: false, needsReview: false };
 
   const id = await createEntity(db, "artist");
   await db.insert(artists).values({
@@ -96,7 +105,11 @@ async function resolvePerformer(
     slug: await uniqueSlug(db, "artist", slugify(name)),
   });
   if (result.decision === "review") {
-    await queueMatchCandidates(db, { kind: "artist", subjectId: id, suggestions: result.suggestions });
+    await queueMatchCandidates(db, {
+      kind: "artist",
+      subjectId: id,
+      suggestions: result.suggestions,
+    });
   }
   return { artistId: id, created: true, needsReview: result.decision === "review" };
 }
@@ -159,7 +172,11 @@ export async function saveSet(
 
   return db.transaction(async (tx): Promise<SaveResult> => {
     if (input.setId) {
-      const updated = await tx.update(djSets).set(values).where(eq(djSets.id, input.setId)).returning({ id: djSets.id });
+      const updated = await tx
+        .update(djSets)
+        .set(values)
+        .where(eq(djSets.id, input.setId))
+        .returning({ id: djSets.id });
       if (updated.length === 0) return { ok: false, message: "This set no longer exists." };
       const stats = await replacePerformersAndEntries(tx, input.setId, form);
       return { ok: true, setId: input.setId, ...stats };
@@ -173,13 +190,20 @@ export async function saveSet(
       .from(setSources)
       .where(
         or(
-          and(eq(setSources.platform, source.platform), eq(setSources.externalId, source.externalId)),
+          and(
+            eq(setSources.platform, source.platform),
+            eq(setSources.externalId, source.externalId),
+          ),
           eq(setSources.url, source.canonicalUrl),
         ),
       )
       .limit(1);
     if (existing) {
-      return { ok: false, message: "This upload is already in the catalogue.", existingSetId: existing.djSetId };
+      return {
+        ok: false,
+        message: "This upload is already in the catalogue.",
+        existingSetId: existing.djSetId,
+      };
     }
 
     const setId = await createEntity(tx, "dj_set");
@@ -207,12 +231,22 @@ export async function saveSet(
 }
 
 /** Publishes a set. Tracklist proposals stay proposals; the page is not indexed yet. */
-export async function publishSet(db: DbExecutor, setId: string): Promise<{ ok: boolean; message?: string }> {
+export async function publishSet(
+  db: DbExecutor,
+  setId: string,
+): Promise<{ ok: boolean; message?: string }> {
   const [set] = await db.select().from(djSets).where(eq(djSets.id, setId));
   if (!set) return { ok: false, message: "This set no longer exists." };
-  const [performers] = await db.select({ n: count() }).from(djSetArtists).where(eq(djSetArtists.djSetId, setId));
-  const [sources] = await db.select({ n: count() }).from(setSources).where(eq(setSources.djSetId, setId));
-  if (!performers?.n) return { ok: false, message: "Add at least one performer before publishing." };
+  const [performers] = await db
+    .select({ n: count() })
+    .from(djSetArtists)
+    .where(eq(djSetArtists.djSetId, setId));
+  const [sources] = await db
+    .select({ n: count() })
+    .from(setSources)
+    .where(eq(setSources.djSetId, setId));
+  if (!performers?.n)
+    return { ok: false, message: "Add at least one performer before publishing." };
   if (!sources?.n) return { ok: false, message: "A set needs a source before publishing." };
 
   await db
@@ -224,7 +258,10 @@ export async function publishSet(db: DbExecutor, setId: string): Promise<{ ok: b
 
 /** Takes a set back to draft (also stops indexing). */
 export async function unpublishSet(db: DbExecutor, setId: string): Promise<void> {
-  await db.update(djSets).set({ visibility: "draft", indexable: false }).where(eq(djSets.id, setId));
+  await db
+    .update(djSets)
+    .set({ visibility: "draft", indexable: false })
+    .where(eq(djSets.id, setId));
 }
 
 export type EditorSet = {
@@ -251,7 +288,11 @@ export async function getSetForEditor(db: DbExecutor, setId: string): Promise<Ed
     .where(eq(tracklistEntries.djSetId, setId))
     .orderBy(asc(tracklistEntries.position));
   const sources = await db
-    .select({ platform: setSources.platform, url: setSources.url, originalTitle: setSources.originalTitle })
+    .select({
+      platform: setSources.platform,
+      url: setSources.url,
+      originalTitle: setSources.originalTitle,
+    })
     .from(setSources)
     .where(eq(setSources.djSetId, setId));
 

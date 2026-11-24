@@ -23,7 +23,10 @@ export function proxy(request: NextRequest) {
   if (result === "denied") {
     return new NextResponse("Sign-in required", {
       status: 401,
-      headers: { ...privateHeaders, "WWW-Authenticate": 'Basic realm="TALEOFMUSIC editor", charset="UTF-8"' },
+      headers: {
+        ...privateHeaders,
+        "WWW-Authenticate": 'Basic realm="TALEOFMUSIC editor", charset="UTF-8"',
+      },
     });
   }
 

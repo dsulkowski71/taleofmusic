@@ -51,11 +51,18 @@ export default async function AdminEditSetPage({ params }: Props) {
               <span className="font-semibold">
                 {setPlatforms[source.platform as SetPlatformId]?.name ?? source.platform}:
               </span>{" "}
-              <a href={source.url} rel="noopener noreferrer nofollow" target="_blank" className="text-primary hover:underline">
+              <a
+                href={source.url}
+                rel="noopener noreferrer nofollow"
+                target="_blank"
+                className="text-primary hover:underline"
+              >
                 {source.url}
               </a>
               {source.originalTitle ? (
-                <span className="block text-muted-foreground">Title on the platform: {source.originalTitle}</span>
+                <span className="block text-muted-foreground">
+                  Title on the platform: {source.originalTitle}
+                </span>
               ) : null}
             </li>
           ))}

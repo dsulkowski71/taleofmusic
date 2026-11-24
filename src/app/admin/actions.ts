@@ -58,7 +58,9 @@ export async function publishSetAction(setId: string): Promise<{ ok: boolean; me
   }
 }
 
-export async function unpublishSetAction(setId: string): Promise<{ ok: boolean; message?: string }> {
+export async function unpublishSetAction(
+  setId: string,
+): Promise<{ ok: boolean; message?: string }> {
   try {
     await requireAdmin();
     await unpublishSet(getDb(), setIdSchema.parse(setId));

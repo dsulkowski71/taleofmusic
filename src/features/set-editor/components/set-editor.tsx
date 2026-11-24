@@ -81,7 +81,10 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
     defaultValues: initialValues,
     mode: "onBlur",
   });
-  const { fields, append, remove, move, replace } = useFieldArray({ control: form.control, name: "entries" });
+  const { fields, append, remove, move, replace } = useFieldArray({
+    control: form.control,
+    name: "entries",
+  });
   const errors = form.formState.errors;
 
   const sortByTime = () => {
@@ -173,13 +176,20 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id={fieldId("tracklist")} className="text-lg font-bold">
-              Tracklist <span className="tabular font-normal text-muted-foreground">({fields.length})</span>
+              Tracklist{" "}
+              <span className="tabular font-normal text-muted-foreground">({fields.length})</span>
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Every row is saved as a proposal. Mark tracks nobody has identified yet as ID.
             </p>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={sortByTime} disabled={fields.length < 2}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={sortByTime}
+            disabled={fields.length < 2}
+          >
             <ListOrdered aria-hidden="true" /> Sort by time
           </Button>
         </div>
@@ -196,10 +206,17 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
             const n = index + 1;
             const raw = form.getValues(`entries.${index}.raw`);
             return (
-              <li key={field.id} className="rounded-lg border border-border bg-card p-4" aria-label={`Track ${n}`}>
+              <li
+                key={field.id}
+                className="rounded-lg border border-border bg-card p-4"
+                aria-label={`Track ${n}`}
+              >
                 <div className="grid gap-3 sm:grid-cols-[6rem_1fr_1fr_1fr]">
                   <div>
-                    <label htmlFor={fieldId(`t${field.id}`)} className="text-xs text-muted-foreground">
+                    <label
+                      htmlFor={fieldId(`t${field.id}`)}
+                      className="text-xs text-muted-foreground"
+                    >
                       Time <span className="sr-only">for track {n}</span>
                     </label>
                     <Input
@@ -212,7 +229,10 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                     />
                   </div>
                   <div>
-                    <label htmlFor={fieldId(`a${field.id}`)} className="text-xs text-muted-foreground">
+                    <label
+                      htmlFor={fieldId(`a${field.id}`)}
+                      className="text-xs text-muted-foreground"
+                    >
                       Artist <span className="sr-only">of track {n}</span>
                     </label>
                     <Input
@@ -223,7 +243,10 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                     />
                   </div>
                   <div>
-                    <label htmlFor={fieldId(`n${field.id}`)} className="text-xs text-muted-foreground">
+                    <label
+                      htmlFor={fieldId(`n${field.id}`)}
+                      className="text-xs text-muted-foreground"
+                    >
                       Title <span className="sr-only">of track {n}</span>
                     </label>
                     <Input
@@ -234,7 +257,10 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                     />
                   </div>
                   <div>
-                    <label htmlFor={fieldId(`v${field.id}`)} className="text-xs text-muted-foreground">
+                    <label
+                      htmlFor={fieldId(`v${field.id}`)}
+                      className="text-xs text-muted-foreground"
+                    >
                       Version <span className="sr-only">of track {n}</span>
                     </label>
                     <Input
@@ -248,11 +274,15 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
 
                 {rowErrors ? (
                   <FormMessage tone="error" className="mt-2">
-                    {rowErrors.timestamp?.message ?? rowErrors.artist?.message ?? rowErrors.title?.message}
+                    {rowErrors.timestamp?.message ??
+                      rowErrors.artist?.message ??
+                      rowErrors.title?.message}
                   </FormMessage>
                 ) : null}
                 {raw ? (
-                  <p className="mt-2 text-xs break-words text-muted-foreground">Found in source: {raw}</p>
+                  <p className="mt-2 text-xs break-words text-muted-foreground">
+                    Found in source: {raw}
+                  </p>
                 ) : null}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -316,7 +346,10 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
         </Button>
         <p
           role={status?.tone === "error" ? "alert" : "status"}
-          className={cn("text-sm", status?.tone === "error" ? "text-destructive" : "text-muted-foreground")}
+          className={cn(
+            "text-sm",
+            status?.tone === "error" ? "text-destructive" : "text-muted-foreground",
+          )}
         >
           {status?.text}
         </p>
