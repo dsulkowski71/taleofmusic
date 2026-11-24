@@ -12,8 +12,8 @@
    Nieznane błędy są zamieniane na ogólny komunikat — szczegóły nie wyciekają do użytkownika.
    Strony mają granice błędów `error.tsx`, `global-error.tsx` i `not-found.tsx`.
 4. **Bezpieczeństwo.** Sekrety tylko po stronie serwera (`src/config/env.server.ts` z `server-only`).
-   Klient Supabase w przeglądarce używa wyłącznie klucza publicznego; dostęp do danych
-   będzie kontrolowany przez Row Level Security w bazie. Nagłówki bezpieczeństwa w `next.config.ts`.
+   Baza danych jest dostępna wyłącznie z serwera aplikacji (`DATABASE_URL`) — przeglądarka
+   nigdy nie łączy się z bazą bezpośrednio; wszystkie zapytania przechodzą przez serwer Next.js. Nagłówki bezpieczeństwa w `next.config.ts`.
    Pełna polityka CSP zostanie dodana, gdy będą znane zewnętrzne skrypty (analityka, reklamy, embedy).
 5. **SEO.** Metadane strony buduje `buildMetadata()` (`src/lib/seo/metadata.ts`):
    tytuł, opis, canonical, Open Graph. **Nazwa marki nigdy nie trafia do tytułów SEO.**
@@ -30,7 +30,7 @@ src/features/dj-sets/
   components/     komponenty UI modułu
   schemas.ts      schematy Zod (formularze, dane z bazy)
   types.ts        typy domenowe
-  repository.ts   zapytania do Supabase (tylko serwer)
+  repository.ts   zapytania do bazy (tylko serwer)
   services.ts     logika biznesowa (testowalna)
   *.test.ts       testy
 ```
@@ -47,8 +47,8 @@ Trasy w `src/app` tylko składają moduły w strony.
 | Events      | `features/events`      | wydarzenia klubowe i koncerty                                  |
 | Mashups     | `features/mashups`     | mashupy i edity                                                |
 | ID Hunter   | `features/id-hunter`   | identyfikacja nieznanych utworów („ID – ID”) przez społeczność |
-| Users       | `features/users`       | konta, profile, uprawnienia (Supabase Auth)                    |
-| Search      | `features/search`      | wyszukiwarka (najpierw pełnotekstowa w Postgresie Supabase)    |
+| Users       | `features/users`       | konta, profile, uprawnienia (własne logowanie na serwerze)|
+| Search      | `features/search`      | wyszukiwarka (pełnotekstowa w bazie na serwerze)|
 | Submissions | `features/submissions` | zgłoszenia treści od użytkowników z moderacją                  |
 
 ## Co już działa
@@ -56,7 +56,8 @@ Trasy w `src/app` tylko składają moduły w strony.
 - `GET /api/health` — stan aplikacji (wersja, czas działania, czy baza jest skonfigurowana).
   Do monitoringu i sprawdzania wdrożeń. Nie zwraca żadnych sekretów.
 - Strona główna (placeholder „Coming soon”), strona 404, obsługa błędów, robots.txt, sitemap.xml.
-- Walidowane zmienne środowiskowe, klienci Supabase (przeglądarka i serwer), wspólne schematy Zod.
+- Walidowane zmienne środowiskowe, wspólne schematy Zod.
+  Baza danych nie jest jeszcze podłączona — `/api/health` pokazuje `"database": "not_configured"`.
 
 ## Decyzje dotyczące wersji
 
@@ -64,4 +65,11 @@ Trasy w `src/app` tylko składają moduły w strony.
   wspierają tylko ESLint ≤ 9. Przejdziemy na ESLint 10, gdy Next.js zaktualizuje te zależności.
 - **TypeScript 5.9, nie 7.** TypeScript 7 (nowy kompilator) nie jest jeszcze wspierany przez
   `typescript-eslint` i Next.js w stabilnej wersji.
+- **Baza danych na serwerze SEOHOST zamiast Supabase** (decyzja właściciela).
+  Konsekwencje: logowanie użytkowników, przechowywanie plików (np. zdjęć) i kopie zapasowe
+  realizujemy sami na serwerze; nie ma zewnętrznej usługi ani dodatkowych kosztów,
+  a dane są w Polsce, na tym samym serwerze co aplikacja.
+  Rekomendacja: **PostgreSQL** (lepsze wyszukiwanie pełnotekstowe i typy JSON), MySQL jako zapas.
+  Sterownik bazy i narzędzie do migracji zostaną dodane w etapie z bazą danych — teraz
+  przygotowana jest tylko zmienna `DATABASE_URL` z walidacją.
 - **pnpm 10.** Ustawienia (`onlyBuiltDependencies`) są w `pnpm-workspace.yaml`.

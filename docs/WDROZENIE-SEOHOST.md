@@ -37,9 +37,10 @@ działają na zwykłym serwerze Node.js.
 1. Domena taleofmusic.com podpięta do konta SEOHOST, SSL (Let's Encrypt) włączony.
 2. W DirectAdmin: „Setup Node.js App” → nowa aplikacja: wersja Node.js (najnowsza dostępna),
    tryb Production, katalog aplikacji, plik startowy `server.js`, adres taleofmusic.com.
-3. Zmienne środowiskowe w panelu: `NEXT_PUBLIC_SITE_URL=https://taleofmusic.com`, później klucze Supabase.
+3. Zmienne środowiskowe w panelu: `NEXT_PUBLIC_SITE_URL=https://taleofmusic.com`, później `DATABASE_URL` (tylko po stronie serwera).
    Uwaga: zmienne `NEXT_PUBLIC_*` są wkompilowywane w build — muszą być też ustawione w GitHub Actions.
 4. Dane dostępowe FTP/SFTP (lub SSH) zapisane jako sekrety w GitHub → workflow wdrożeniowy
    wysyła paczkę i restartuje aplikację.
-5. Projekt Supabase: region UE (np. Frankfurt), klucze do sekretów, schemat bazy i RLS.
+5. Baza danych w DirectAdmin (PostgreSQL, ewentualnie MySQL): użytkownik z silnym hasłem, połączenie tylko z `localhost`,
+   adres w `DATABASE_URL`, migracje schematu, automatyczne kopie zapasowe.
 6. Po wdrożeniu: `https://taleofmusic.com/api/health` musi zwrócić `"status": "ok"`.

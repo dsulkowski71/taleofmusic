@@ -14,7 +14,7 @@ Ten dokument jest dla właściciela projektu (po polsku). Wszystko, co widzi uż
 | Menedżer pakietów       | pnpm 10                                                         |
 | Style i UI              | Tailwind CSS 4, shadcn/ui (Radix), Lucide React                 |
 | Formularze i walidacja  | React Hook Form, Zod 4                                          |
-| Baza danych / logowanie | Supabase (klient przygotowany, projekt jeszcze niepodłączony)   |
+| Baza danych | własna baza na serwerze SEOHOST (PostgreSQL lub MySQL) — podłączenie w kolejnym etapie |
 | Testy                   | Vitest + Testing Library (jednostkowe), Playwright (end-to-end) |
 | Jakość kodu             | ESLint 9 (flat config, `eslint-config-next`), Prettier          |
 | CI                      | GitHub Actions                                                  |
@@ -61,7 +61,7 @@ src/
     layout/               nagłówek, stopka
   config/                 konfiguracja strony i zmiennych środowiskowych (walidacja Zod)
   features/               przyszłe moduły domenowe (DJ Sets, Tracklists, Artists...)
-  lib/                    narzędzia: błędy, SEO, walidacja, klienci Supabase
+  lib/                    narzędzia: błędy, SEO, walidacja
   services/               logika biznesowa niezależna od UI
   types/                  wspólne typy TypeScript
 tests/                    konfiguracja testów jednostkowych

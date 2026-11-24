@@ -6,18 +6,15 @@ describe("parsePublicEnv", () => {
     expect(parsePublicEnv({}).NEXT_PUBLIC_SITE_URL).toBe("http://localhost:3000");
   });
 
+  it("treats an empty site URL as not set", () => {
+    expect(parsePublicEnv({ NEXT_PUBLIC_SITE_URL: "  " }).NEXT_PUBLIC_SITE_URL).toBe(
+      "http://localhost:3000",
+    );
+  });
+
   it("removes trailing slashes from the site URL", () => {
     const env = parsePublicEnv({ NEXT_PUBLIC_SITE_URL: "https://taleofmusic.com/" });
     expect(env.NEXT_PUBLIC_SITE_URL).toBe("https://taleofmusic.com");
-  });
-
-  it("treats empty Supabase variables as not set", () => {
-    const env = parsePublicEnv({
-      NEXT_PUBLIC_SUPABASE_URL: "",
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "   ",
-    });
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBeUndefined();
-    expect(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).toBeUndefined();
   });
 
   it("rejects an invalid URL with a readable error", () => {
@@ -27,6 +24,6 @@ describe("parsePublicEnv", () => {
   });
 
   it("rejects non-http protocols", () => {
-    expect(() => parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: "ftp://example.com" })).toThrow();
+    expect(() => parsePublicEnv({ NEXT_PUBLIC_SITE_URL: "ftp://example.com" })).toThrow();
   });
 });

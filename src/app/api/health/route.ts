@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isDatabaseConfigured } from "@/config/env.server";
 import { getHealthStatus } from "@/services/health";
 import packageJson from "../../../../package.json";
 
@@ -10,7 +10,7 @@ export function GET() {
     version: packageJson.version,
     uptimeSeconds: () => process.uptime(),
     now: () => new Date(),
-    isDatabaseConfigured: isSupabaseConfigured,
+    isDatabaseConfigured,
   });
 
   return NextResponse.json(health, {

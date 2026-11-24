@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Treats empty strings from .env files as "not set". */
-const emptyToUndefined = (value: unknown) =>
+export const emptyToUndefined = (value: unknown) =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
 
 const publicEnvSchema = z.object({
@@ -11,14 +11,6 @@ const publicEnvSchema = z.object({
       .url({ protocol: /^https?$/ })
       .default("http://localhost:3000")
       .transform((url) => url.replace(/\/+$/, "")),
-  ),
-  NEXT_PUBLIC_SUPABASE_URL: z.preprocess(
-    emptyToUndefined,
-    z.url({ protocol: /^https?$/ }).optional(),
-  ),
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.preprocess(
-    emptyToUndefined,
-    z.string().min(1).optional(),
   ),
 });
 
@@ -39,6 +31,4 @@ export function parsePublicEnv(source: Record<string, string | undefined>): Publ
  */
 export const publicEnv = parsePublicEnv({
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 });

@@ -1,12 +1,21 @@
 import "server-only";
 import { z } from "zod";
-
-const emptyToUndefined = (value: unknown) =>
-  typeof value === "string" && value.trim() === "" ? undefined : value;
+import { emptyToUndefined } from "@/config/env";
 
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  SUPABASE_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
+   * Connection string of the database on the SEOHOST server, e.g.
+   * postgresql://user:password@localhost:5432/dbname or mysql://user:password@localhost:3306/dbname.
+   * Optional until the database is connected.
+   */
+  DATABASE_URL: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^(postgres(ql)?|mysql|mariadb):\/\/.+/, "Must be a postgresql:// or mysql:// URL.")
+      .optional(),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -15,12 +24,19 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
   const result = serverEnvSchema.safeParse(source);
   if (!result.success) {
-    throw new Error(`Invalid server environment variables:\n${z.prettifyError(result.error)}`);
+    // Never print the values themselves — they may contain passwords.
+    const fields = result.error.issues.map((issue) => issue.path.join(".")).join(", ");
+    throw new Error(`Invalid server environment variables: ${fields}`);
   }
   return result.data;
 }
 
 export const serverEnv = parseServerEnv({
   NODE_ENV: process.env.NODE_ENV,
-  SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+  DATABASE_URL: process.env.DATABASE_URL,
 });
+
+/** True when the database connection string is set. */
+export function isDatabaseConfigured(): boolean {
+  return Boolean(serverEnv.DATABASE_URL);
+}
