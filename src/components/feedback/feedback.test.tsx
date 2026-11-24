@@ -11,7 +11,7 @@ describe("EmptyState", () => {
         icon={Disc3}
         title="No DJ sets yet"
         description="Add one."
-        action={<a href="/sets/new">Add a DJ set</a>}
+        action={<a href="#add-set">Add a DJ set</a>}
       />,
     );
     expect(screen.getByRole("heading", { level: 2, name: "No DJ sets yet" })).toBeInTheDocument();
