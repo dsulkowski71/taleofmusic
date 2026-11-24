@@ -117,7 +117,9 @@ describe("visibility and indexability", () => {
   it("rejects malformed slugs", async () => {
     const id = await createEntity(db, "artist");
     await expectConstraintError(
-      db.insert(artists).values({ id, name: "Bad Slug", nameNormalized: "bad slug", slug: "Bad Slug" }),
+      db
+        .insert(artists)
+        .values({ id, name: "Bad Slug", nameNormalized: "bad slug", slug: "Bad Slug" }),
       "artists_slug_format",
     );
   });
@@ -127,7 +129,12 @@ describe("DJ sets and sources", () => {
   it("lets one performance have sources on several platforms", async () => {
     const setId = await createSet(db);
     await db.insert(setSources).values([
-      { djSetId: setId, platform: "youtube", externalId: testSlug("yt"), url: "https://youtu.be/x" },
+      {
+        djSetId: setId,
+        platform: "youtube",
+        externalId: testSlug("yt"),
+        url: "https://youtu.be/x",
+      },
       {
         djSetId: setId,
         platform: "soundcloud",
@@ -144,11 +151,21 @@ describe("DJ sets and sources", () => {
     const second = await createSet(db);
     await db
       .insert(setSources)
-      .values({ djSetId: first, platform: "mixcloud", externalId, url: "https://www.mixcloud.com/a/b/" });
+      .values({
+        djSetId: first,
+        platform: "mixcloud",
+        externalId,
+        url: "https://www.mixcloud.com/a/b/",
+      });
     await expectConstraintError(
       db
         .insert(setSources)
-        .values({ djSetId: second, platform: "mixcloud", externalId, url: "https://www.mixcloud.com/a/b/" }),
+        .values({
+          djSetId: second,
+          platform: "mixcloud",
+          externalId,
+          url: "https://www.mixcloud.com/a/b/",
+        }),
       "set_sources_platform_external_unique",
     );
   });
@@ -177,7 +194,9 @@ describe("tracklist entries", () => {
   it("requires a track for identified entries", async () => {
     const setId = await createSet(db);
     await expectConstraintError(
-      db.insert(tracklistEntries).values({ djSetId: setId, position: 1, identification: "identified" }),
+      db
+        .insert(tracklistEntries)
+        .values({ djSetId: setId, position: 1, identification: "identified" }),
       "tracklist_entries_identified_has_track",
     );
   });
@@ -220,7 +239,12 @@ describe("festivals, editions and stages", () => {
     const festivalId = await createEntity(db, "festival");
     await db
       .insert(festivals)
-      .values({ id: festivalId, name: "Test Fest", nameNormalized: "test fest", slug: testSlug("fest") });
+      .values({
+        id: festivalId,
+        name: "Test Fest",
+        nameNormalized: "test fest",
+        slug: testSlug("fest"),
+      });
     const editionId = await createEntity(db, "festival_edition");
     await expectConstraintError(
       db.insert(festivalEditions).values({
@@ -245,11 +269,17 @@ describe("entity resolution and merging", () => {
     const existing = await createArtist(db, "Review Candidate One");
     const incoming = await createArtist(db, "Review Candidat One");
 
-    const result = resolveEntity("Review Candidat One", [{ id: existing, name: "Review Candidate One" }]);
+    const result = resolveEntity("Review Candidat One", [
+      { id: existing, name: "Review Candidate One" },
+    ]);
     expect(result.decision).toBe("review");
     if (result.decision !== "review") return;
 
-    await queueMatchCandidates(db, { kind: "artist", subjectId: incoming, suggestions: result.suggestions });
+    await queueMatchCandidates(db, {
+      kind: "artist",
+      subjectId: incoming,
+      suggestions: result.suggestions,
+    });
 
     const [candidate] = await db
       .select()
@@ -289,7 +319,12 @@ describe("entity resolution and merging", () => {
     const source = await createArtist(db, "Merge Target Duplicate");
 
     await db.transaction((tx) =>
-      mergeEntities(tx, { kind: "artist", sourceId: source, targetId: target, reason: "Same person (test)" }),
+      mergeEntities(tx, {
+        kind: "artist",
+        sourceId: source,
+        targetId: target,
+        reason: "Same person (test)",
+      }),
     );
 
     const [merged] = await db.select().from(entities).where(eq(entities.id, source));

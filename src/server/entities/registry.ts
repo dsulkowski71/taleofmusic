@@ -15,7 +15,12 @@ export async function createEntity(db: DbExecutor, kind: EntityKind): Promise<st
 /** Adds an alternative name. Re-adding the same (normalised) name is a no-op. */
 export async function addAlias(
   db: DbExecutor,
-  input: { entityId: string; name: string; type?: (typeof aliases.$inferInsert)["type"]; source?: string },
+  input: {
+    entityId: string;
+    name: string;
+    type?: (typeof aliases.$inferInsert)["type"];
+    source?: string;
+  },
 ): Promise<void> {
   const nameNormalized = normalizeName(input.name);
   if (!nameNormalized) throw new AppError("VALIDATION_ERROR", "Alias cannot be empty.");
@@ -59,7 +64,13 @@ export async function queueMatchCandidates(
  */
 export async function mergeEntities(
   db: DbExecutor,
-  input: { kind: EntityKind; sourceId: string; targetId: string; reason: string; matchCandidateId?: string },
+  input: {
+    kind: EntityKind;
+    sourceId: string;
+    targetId: string;
+    reason: string;
+    matchCandidateId?: string;
+  },
 ): Promise<void> {
   if (input.sourceId === input.targetId) {
     throw new AppError("VALIDATION_ERROR", "A record cannot be merged into itself.");
@@ -81,7 +92,11 @@ export async function mergeEntities(
     .update(entities)
     .set({ mergedIntoId: input.targetId })
     .where(
-      and(eq(entities.id, input.sourceId), eq(entities.kind, input.kind), isNull(entities.mergedIntoId)),
+      and(
+        eq(entities.id, input.sourceId),
+        eq(entities.kind, input.kind),
+        isNull(entities.mergedIntoId),
+      ),
     )
     .returning({ id: entities.id });
   if (updated.length === 0) {

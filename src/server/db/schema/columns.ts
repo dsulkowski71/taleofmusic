@@ -26,7 +26,10 @@ export const publicationCheck = (
   tableName: string,
   t: { indexable: AnyPgColumn; visibility: AnyPgColumn },
 ) =>
-  check(`${tableName}_indexable_requires_published`, sql`${t.indexable} = false OR ${t.visibility} = 'published'`);
+  check(
+    `${tableName}_indexable_requires_published`,
+    sql`${t.indexable} = false OR ${t.visibility} = 'published'`,
+  );
 
 /** URL slug: lowercase letters, digits and single hyphens. */
 export const slugColumn = () => varchar("slug", { length: 160 }).notNull();

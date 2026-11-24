@@ -34,7 +34,10 @@ export const entities = pgTable(
   },
   (t) => [
     unique("entities_id_kind_unique").on(t.id, t.kind),
-    check("entities_not_merged_into_self", sql`${t.mergedIntoId} IS NULL OR ${t.mergedIntoId} <> ${t.id}`),
+    check(
+      "entities_not_merged_into_self",
+      sql`${t.mergedIntoId} IS NULL OR ${t.mergedIntoId} <> ${t.id}`,
+    ),
     index("entities_kind_idx").on(t.kind),
     index("entities_merged_into_idx").on(t.mergedIntoId),
   ],
@@ -77,7 +80,9 @@ export const matchCandidates = pgTable(
     /** Similarity 0–1 computed by the resolver. Informational only. */
     score: numeric("score", { precision: 4, scale: 3 }).notNull(),
     /** Why the pair was flagged (matched alias, similar name, same source…). */
-    evidence: jsonb("evidence").notNull().default(sql`'{}'::jsonb`),
+    evidence: jsonb("evidence")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     status: matchStatus("status").notNull().default("pending"),
     reviewNote: text("review_note"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
