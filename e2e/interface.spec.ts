@@ -51,17 +51,21 @@ test.describe("mobile navigation", () => {
       "aria-expanded",
       "true",
     );
-    await expect(page.getByRole("link", { name: "ID Hunter", exact: true })).toBeVisible();
+    const menu = page.getByRole("navigation", { name: "Main" });
+    await expect(menu.getByRole("link", { name: "ID Hunter", exact: true })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
-    await expect(page.getByRole("link", { name: "ID Hunter", exact: true })).toBeHidden();
+    await expect(menu).toBeHidden();
   });
 
   test("menu closes after choosing a section", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("link", { name: "Artists", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Artists", exact: true })
+      .click();
     await expect(page).toHaveURL("/artists");
     await expect(page.getByRole("button", { name: "Open menu" })).toHaveAttribute(
       "aria-expanded",
@@ -108,7 +112,9 @@ test.describe("search and add a set", () => {
     const input = page.getByRole("textbox", { name: "Search or paste a link" });
     await input.fill("https://example.com/a/b");
     await input.press("Enter");
-    await expect(page.getByRole("alert")).toContainText("Only YouTube, SoundCloud and Mixcloud");
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Only YouTube, SoundCloud and Mixcloud" }),
+    ).toBeVisible();
     await expect(page).toHaveURL("/");
   });
 
