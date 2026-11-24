@@ -115,17 +115,35 @@ function parseLine(line: string, options: Required<ParseOptions>): TrackProposal
     // A line without "artist – title": only an "ID" or a numbered/timed title such as "Intro".
     if (!hasTime && !hasNumber) return null;
     if (isIdValue(rest)) {
-      return { startSeconds, artist: null, title: null, version: null, identification: "unidentified", raw, origin: options.origin };
+      return {
+        startSeconds,
+        artist: null,
+        title: null,
+        version: null,
+        identification: "unidentified",
+        raw,
+        origin: options.origin,
+      };
     }
-    if (rest.length > 120 || /[.!?]$/.test(rest) && rest.split(" ").length > 6) return null; // a sentence, not a title
+    if (rest.length > 120 || (/[.!?]$/.test(rest) && rest.split(" ").length > 6)) return null; // a sentence, not a title
     const { title, version } = splitVersion(rest);
-    return { startSeconds, artist: null, title, version, identification: "proposed", raw, origin: options.origin };
+    return {
+      startSeconds,
+      artist: null,
+      title,
+      version,
+      identification: "proposed",
+      raw,
+      origin: options.origin,
+    };
   }
 
   if (!hasTime && !hasNumber && !options.lenient) return null;
 
   const artist = clean(rest.slice(0, separatorMatch.index));
-  const { title, version } = splitVersion(clean(rest.slice(separatorMatch.index + separatorMatch[0].length)));
+  const { title, version } = splitVersion(
+    clean(rest.slice(separatorMatch.index + separatorMatch[0].length)),
+  );
   if (!artist && !title) return null;
 
   const artistIsId = !artist || isIdValue(artist);
@@ -148,7 +166,10 @@ function parseLine(line: string, options: Required<ParseOptions>): TrackProposal
  *   "02. Artist - Title | [00:20](https://youtube.com/…&t=20s)", "01. Intro | [00:00](…)".
  * Returns [] unless at least two lines look like tracks with an artist and a title.
  */
-export function parseTracklistFromText(text: string | null | undefined, options: ParseOptions = {}): TrackProposal[] {
+export function parseTracklistFromText(
+  text: string | null | undefined,
+  options: ParseOptions = {},
+): TrackProposal[] {
   if (!text) return [];
   const resolved: Required<ParseOptions> = {
     origin: options.origin ?? "description",
@@ -162,7 +183,9 @@ export function parseTracklistFromText(text: string | null | undefined, options:
   }
   const tracks = proposals.filter((p) => p.artist && p.title).length;
   const ids = proposals.filter((p) => p.identification === "unidentified").length;
-  return tracks + ids >= MIN_TRACKS_FOR_TRACKLIST || (resolved.lenient && proposals.length > 0) ? proposals : [];
+  return tracks + ids >= MIN_TRACKS_FOR_TRACKLIST || (resolved.lenient && proposals.length > 0)
+    ? proposals
+    : [];
 }
 
 /** How useful a parsed tracklist is — used to pick the best of several sources. */

@@ -6,12 +6,12 @@ import {
   tracklistScore,
 } from "@/features/set-editor/tracklist-parser";
 
-const row = (p: { startSeconds: number | null; artist: string | null; title: string | null; version: string | null }) => [
-  p.startSeconds,
-  p.artist,
-  p.title,
-  p.version,
-];
+const row = (p: {
+  startSeconds: number | null;
+  artist: string | null;
+  title: string | null;
+  version: string | null;
+}) => [p.startSeconds, p.artist, p.title, p.version];
 
 describe("parseTracklistFromText — numbered list with markdown time links", () => {
   // Format reported by the owner: number, "Artist - Title", "|", [mm:ss](YouTube link with &t=).
@@ -124,7 +124,9 @@ describe("tracklistScore", () => {
 
 describe("proposalFromParts", () => {
   it("builds a proposal from structured data", () => {
-    expect(proposalFromParts({ startSeconds: 60, artist: "A", title: "B (VIP Mix)" })).toMatchObject({
+    expect(
+      proposalFromParts({ startSeconds: 60, artist: "A", title: "B (VIP Mix)" }),
+    ).toMatchObject({
       startSeconds: 60,
       artist: "A",
       title: "B",

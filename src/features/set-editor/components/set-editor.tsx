@@ -181,8 +181,8 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
               <span className="tabular font-normal text-muted-foreground">({fields.length})</span>
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Every row is saved as a proposal. Mark tracks nobody has identified yet as ID. The artist can stay
-              empty for rows like “Intro”.
+              Every row is saved as a proposal. Mark tracks nobody has identified yet as ID. The
+              artist can stay empty for rows like “Intro”.
             </p>
           </div>
           <Button

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { safeFetchJson } from "../safe-fetch";
-import { proposalFromParts, type TrackProposal } from "../../../features/set-editor/tracklist-parser";
+import {
+  proposalFromParts,
+  type TrackProposal,
+} from "../../../features/set-editor/tracklist-parser";
 import { ImportError, type SourceAdapter, type SourceComment, type SourceMetadata } from "../types";
 
 const SEGMENT = /^[A-Za-z0-9_.%-]{1,200}$/;
@@ -46,7 +49,9 @@ const cloudcastSchema = z.object({
     .partial()
     .optional()
     .catch(undefined),
-  user: z.object({ name: z.string().max(300).optional(), username: z.string().max(200).optional() }).optional(),
+  user: z
+    .object({ name: z.string().max(300).optional(), username: z.string().max(200).optional() })
+    .optional(),
   sections: z.array(sectionSchema).max(500).optional().catch(undefined),
 });
 
@@ -55,7 +60,12 @@ const commentsSchema = z.object({
     .array(
       z.object({
         comment: z.string().max(10_000),
-        user: z.object({ name: z.string().max(300).optional(), username: z.string().max(200).optional() }).optional(),
+        user: z
+          .object({
+            name: z.string().max(300).optional(),
+            username: z.string().max(200).optional(),
+          })
+          .optional(),
       }),
     )
     .max(100),

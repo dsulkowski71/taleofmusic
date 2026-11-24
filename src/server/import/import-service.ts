@@ -140,7 +140,9 @@ export async function importFromUrl(input: string, deps: ImportDeps): Promise<Im
     );
   }
   if (best.proposals.length === 0) {
-    notes.push("No tracklist was found in the source or its comments. Paste one or add tracks by hand.");
+    notes.push(
+      "No tracklist was found in the source or its comments. Paste one or add tracks by hand.",
+    );
   }
 
   return {
@@ -168,7 +170,10 @@ type Candidate = {
  * and the comments. The uploader's comments get a small bonus; ties go to the platform,
  * then the description. Whatever wins is still only a set of proposals.
  */
-export function pickBestTracklist(source: SourceMetadata, comments: readonly SourceComment[]): Candidate {
+export function pickBestTracklist(
+  source: SourceMetadata,
+  comments: readonly SourceComment[],
+): Candidate {
   const candidates: Candidate[] = [];
   if (source.platformTracklist.length > 0) {
     candidates.push({

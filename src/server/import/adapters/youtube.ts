@@ -174,7 +174,9 @@ export const youtubeAdapter: SourceAdapter = {
       return {
         author: comment.authorDisplayName ?? null,
         text: comment.textOriginal ?? comment.textDisplay ?? "",
-        byUploader: Boolean(metadata.uploaderId && comment.authorChannelId?.value === metadata.uploaderId),
+        byUploader: Boolean(
+          metadata.uploaderId && comment.authorChannelId?.value === metadata.uploaderId,
+        ),
       };
     });
   },

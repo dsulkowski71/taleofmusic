@@ -28,7 +28,10 @@ export function PasteTracklist({ currentCount, onApply }: PasteTracklistProps) {
   const [message, setMessage] = useState<{ tone: "hint" | "error"; text: string } | null>(null);
 
   const apply = (mode: "replace" | "append") => {
-    const proposals = parseTracklistFromText(text.slice(0, MAX_PASTE_LENGTH), { origin: "pasted", lenient: true });
+    const proposals = parseTracklistFromText(text.slice(0, MAX_PASTE_LENGTH), {
+      origin: "pasted",
+      lenient: true,
+    });
     if (proposals.length === 0) {
       setMessage({
         tone: "error",
@@ -71,8 +74,8 @@ export function PasteTracklist({ currentCount, onApply }: PasteTracklistProps) {
         Paste a tracklist
       </label>
       <p id={`${id}-hint`} className="mt-1 text-sm text-muted-foreground">
-        One track per line. Numbers, times like 00:20 or [00:20](link), and versions in brackets are recognised
-        automatically.
+        One track per line. Numbers, times like 00:20 or [00:20](link), and versions in brackets are
+        recognised automatically.
       </p>
       <textarea
         id={id}
@@ -81,7 +84,9 @@ export function PasteTracklist({ currentCount, onApply }: PasteTracklistProps) {
         maxLength={MAX_PASTE_LENGTH}
         onChange={(event) => setText(event.target.value)}
         aria-describedby={`${id}-hint`}
-        placeholder={"01. Intro | 00:00\n02. Artist - Title | 00:20\n03. Artist - Title (Someone Remix) | 01:28"}
+        placeholder={
+          "01. Intro | 00:00\n02. Artist - Title | 00:20\n03. Artist - Title (Someone Remix) | 01:28"
+        }
         className="mt-3 w-full rounded-md border border-input bg-card p-3 font-sans text-sm text-foreground placeholder:text-muted-foreground"
         spellCheck={false}
       />
@@ -90,7 +95,13 @@ export function PasteTracklist({ currentCount, onApply }: PasteTracklistProps) {
           {currentCount > 0 ? "Replace tracklist" : "Add tracks"}
         </Button>
         {currentCount > 0 ? (
-          <Button type="button" size="sm" variant="outline" disabled={!text.trim()} onClick={() => apply("append")}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!text.trim()}
+            onClick={() => apply("append")}
+          >
             Add to the end
           </Button>
         ) : null}
@@ -99,7 +110,11 @@ export function PasteTracklist({ currentCount, onApply }: PasteTracklistProps) {
         </Button>
       </div>
       {message ? (
-        <FormMessage tone={message.tone} className="mt-3" role={message.tone === "error" ? "alert" : "status"}>
+        <FormMessage
+          tone={message.tone}
+          className="mt-3"
+          role={message.tone === "error" ? "alert" : "status"}
+        >
           {message.text}
         </FormMessage>
       ) : null}

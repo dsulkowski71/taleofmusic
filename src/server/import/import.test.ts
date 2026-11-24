@@ -235,7 +235,11 @@ describe("tracklists from comments", () => {
     const comment = (text: string, author: string, channel: string) => ({
       snippet: {
         topLevelComment: {
-          snippet: { textOriginal: text, authorDisplayName: author, authorChannelId: { value: channel } },
+          snippet: {
+            textOriginal: text,
+            authorDisplayName: author,
+            authorChannelId: { value: channel },
+          },
         },
       },
     });
@@ -243,7 +247,16 @@ describe("tracklists from comments", () => {
       [videoUrl]: {
         status: 200,
         body: {
-          items: [{ id: "abcDEF12345", snippet: { title: "Test upload", description: "No tracklist here.", channelId: "UC_uploader" } }],
+          items: [
+            {
+              id: "abcDEF12345",
+              snippet: {
+                title: "Test upload",
+                description: "No tracklist here.",
+                channelId: "UC_uploader",
+              },
+            },
+          ],
         },
       },
       [commentsUrl]: {
@@ -257,7 +270,11 @@ describe("tracklists from comments", () => {
         },
       },
     });
-    const outcome = await importFromUrl("https://youtu.be/abcDEF12345", { fetchEnabled: true, transport, youtubeApiKey: key });
+    const outcome = await importFromUrl("https://youtu.be/abcDEF12345", {
+      fetchEnabled: true,
+      transport,
+      youtubeApiKey: key,
+    });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     expect(outcome.preview.proposalOrigin).toBe("comment");
@@ -278,7 +295,11 @@ describe("tracklists from comments", () => {
     const { transport } = transportFor({
       "https://api.mixcloud.com/test-dj/test-show/": {
         status: 200,
-        body: { key: "/test-dj/test-show/", name: "Test show", user: { name: "Test DJ", username: "test-dj" } },
+        body: {
+          key: "/test-dj/test-show/",
+          name: "Test show",
+          user: { name: "Test DJ", username: "test-dj" },
+        },
       },
       "https://api.mixcloud.com/test-dj/test-show/comments/?limit=100": {
         status: 200,
@@ -290,7 +311,10 @@ describe("tracklists from comments", () => {
         },
       },
     });
-    const outcome = await importFromUrl("https://www.mixcloud.com/test-dj/test-show/", { fetchEnabled: true, transport });
+    const outcome = await importFromUrl("https://www.mixcloud.com/test-dj/test-show/", {
+      fetchEnabled: true,
+      transport,
+    });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     expect(outcome.preview.proposalOrigin).toBe("comment");
@@ -305,7 +329,10 @@ describe("tracklists from comments", () => {
       },
       "https://api.mixcloud.com/test-dj/test-show/comments/?limit=100": { status: 500 },
     });
-    const outcome = await importFromUrl("https://www.mixcloud.com/test-dj/test-show/", { fetchEnabled: true, transport });
+    const outcome = await importFromUrl("https://www.mixcloud.com/test-dj/test-show/", {
+      fetchEnabled: true,
+      transport,
+    });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     expect(outcome.preview.proposalOrigin).toBe("description");

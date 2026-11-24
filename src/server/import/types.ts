@@ -62,5 +62,9 @@ export type SourceAdapter = {
   canonicalUrl(url: URL): string;
   fetchMetadata(url: URL, context: AdapterContext): Promise<SourceMetadata>;
   /** Public comments, when the platform offers them through an official API. */
-  fetchComments?(url: URL, context: AdapterContext, metadata: SourceMetadata): Promise<SourceComment[]>;
+  fetchComments?(
+    url: URL,
+    context: AdapterContext,
+    metadata: SourceMetadata,
+  ): Promise<SourceComment[]>;
 };

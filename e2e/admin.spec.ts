@@ -114,18 +114,22 @@ test.describe("signed in", () => {
 
   test("a whole tracklist can be pasted at once", async ({ page }) => {
     await page.goto("/admin/sets/new");
-    await page.getByLabel("Link to the set").fill(`https://www.mixcloud.com/e2e-dj/paste-${Date.now()}/`);
+    await page
+      .getByLabel("Link to the set")
+      .fill(`https://www.mixcloud.com/e2e-dj/paste-${Date.now()}/`);
     await page.getByRole("button", { name: "Load details" }).click();
 
-    await page.getByLabel("Paste a tracklist").fill(
-      [
-        "01. Intro | [00:00](https://www.youtube.com/watch?v=abcDEF12345)",
-        "02. Paste Artist - Paste Track | [00:20](https://www.youtube.com/watch?v=abcDEF12345&t=20s)",
-        "03. Duo A x Duo B - Second Paste (Someone Remix) | [01:28](https://www.youtube.com/watch?v=abcDEF12345&t=88s)",
-        "04. ID - ID | [02:20](https://www.youtube.com/watch?v=abcDEF12345&t=140s)",
-        "Thanks for listening!",
-      ].join("\n"),
-    );
+    await page
+      .getByLabel("Paste a tracklist")
+      .fill(
+        [
+          "01. Intro | [00:00](https://www.youtube.com/watch?v=abcDEF12345)",
+          "02. Paste Artist - Paste Track | [00:20](https://www.youtube.com/watch?v=abcDEF12345&t=20s)",
+          "03. Duo A x Duo B - Second Paste (Someone Remix) | [01:28](https://www.youtube.com/watch?v=abcDEF12345&t=88s)",
+          "04. ID - ID | [02:20](https://www.youtube.com/watch?v=abcDEF12345&t=140s)",
+          "Thanks for listening!",
+        ].join("\n"),
+      );
     await page.getByRole("button", { name: "Add tracks", exact: true }).click();
     await expect(page.getByText("4 tracks added, 1 line skipped")).toBeVisible();
 
