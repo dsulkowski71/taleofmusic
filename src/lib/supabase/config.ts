@@ -8,7 +8,9 @@ export type SupabasePublicConfig = {
 
 /** True when the public Supabase variables are set. */
 export function isSupabaseConfigured(): boolean {
-  return Boolean(publicEnv.NEXT_PUBLIC_SUPABASE_URL && publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  return Boolean(
+    publicEnv.NEXT_PUBLIC_SUPABASE_URL && publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  );
 }
 
 /**

@@ -29,7 +29,12 @@ describe("buildMetadata", () => {
   });
 
   it("supports noindex pages", () => {
-    const hidden = buildMetadata({ title: "Search", description: "x", path: "/search", noIndex: true });
+    const hidden = buildMetadata({
+      title: "Search",
+      description: "x",
+      path: "/search",
+      noIndex: true,
+    });
     expect(hidden.robots).toEqual({ index: false, follow: false });
   });
 });

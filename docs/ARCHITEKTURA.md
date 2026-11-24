@@ -37,19 +37,19 @@ src/features/dj-sets/
 
 Trasy w `src/app` tylko składają moduły w strony.
 
-| Moduł | Katalog | Opis |
-| --- | --- | --- |
-| DJ Sets | `features/dj-sets` | sety DJ-skie (nagrania, wydarzenie, data) |
-| Tracklists | `features/tracklists` | tracklisty setów z czasami |
-| Tracks | `features/tracks` | utwory, wytwórnie, gdzie grane |
-| Artists | `features/artists` | profile artystów |
-| Festivals | `features/festivals` | festiwale i ich edycje |
-| Events | `features/events` | wydarzenia klubowe i koncerty |
-| Mashups | `features/mashups` | mashupy i edity |
-| ID Hunter | `features/id-hunter` | identyfikacja nieznanych utworów („ID – ID”) przez społeczność |
-| Users | `features/users` | konta, profile, uprawnienia (Supabase Auth) |
-| Search | `features/search` | wyszukiwarka (najpierw pełnotekstowa w Postgresie Supabase) |
-| Submissions | `features/submissions` | zgłoszenia treści od użytkowników z moderacją |
+| Moduł       | Katalog                | Opis                                                           |
+| ----------- | ---------------------- | -------------------------------------------------------------- |
+| DJ Sets     | `features/dj-sets`     | sety DJ-skie (nagrania, wydarzenie, data)                      |
+| Tracklists  | `features/tracklists`  | tracklisty setów z czasami                                     |
+| Tracks      | `features/tracks`      | utwory, wytwórnie, gdzie grane                                 |
+| Artists     | `features/artists`     | profile artystów                                               |
+| Festivals   | `features/festivals`   | festiwale i ich edycje                                         |
+| Events      | `features/events`      | wydarzenia klubowe i koncerty                                  |
+| Mashups     | `features/mashups`     | mashupy i edity                                                |
+| ID Hunter   | `features/id-hunter`   | identyfikacja nieznanych utworów („ID – ID”) przez społeczność |
+| Users       | `features/users`       | konta, profile, uprawnienia (Supabase Auth)                    |
+| Search      | `features/search`      | wyszukiwarka (najpierw pełnotekstowa w Postgresie Supabase)    |
+| Submissions | `features/submissions` | zgłoszenia treści od użytkowników z moderacją                  |
 
 ## Co już działa
 

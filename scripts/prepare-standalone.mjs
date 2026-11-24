@@ -25,7 +25,9 @@ const copies = [
 for (const { from, to } of copies) {
   if (!existsSync(from)) continue;
   cpSync(from, to, { recursive: true, force: true });
-  console.info(`[prepare-standalone] copied ${path.relative(root, from)} -> ${path.relative(root, to)}`);
+  console.info(
+    `[prepare-standalone] copied ${path.relative(root, from)} -> ${path.relative(root, to)}`,
+  );
 }
 
 console.info("[prepare-standalone] standalone package ready in .next/standalone");
