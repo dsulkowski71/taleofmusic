@@ -11,7 +11,13 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens only.");
 
 /** Addresses used by fixed pages (e.g. /sets/new) — never used as record slugs. */
-export const RESERVED_SLUGS: ReadonlySet<string> = new Set(["new", "edit", "admin", "search", "api"]);
+export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  "new",
+  "edit",
+  "admin",
+  "search",
+  "api",
+]);
 
 /** Page number from a query string (?page=2). Invalid or missing values fall back to 1. */
 export const pageNumberSchema = z.coerce.number().int().min(1).max(10_000).catch(1);

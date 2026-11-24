@@ -23,7 +23,10 @@ export function SlugForm({ setId, slug }: { setId: string; slug: string }) {
         setMessage({ tone: "error", text: result.message });
         return;
       }
-      setMessage({ tone: "hint", text: `Address saved. /sets/${slug} now redirects to /sets/${result.slug}.` });
+      setMessage({
+        tone: "hint",
+        text: `Address saved. /sets/${slug} now redirects to /sets/${result.slug}.`,
+      });
       router.refresh();
     });
   };

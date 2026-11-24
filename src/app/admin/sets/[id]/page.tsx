@@ -48,23 +48,33 @@ export default async function AdminEditSetPage({ params }: Props) {
         actions={<PublishControls setId={set.id} isPublished={set.visibility === "published"} />}
       />
 
-      <section aria-labelledby="page-heading" className="mt-8 space-y-4 rounded-lg border border-border bg-card p-6">
+      <section
+        aria-labelledby="page-heading"
+        className="mt-8 space-y-4 rounded-lg border border-border bg-card p-6"
+      >
         <h2 id="page-heading" className="text-lg font-bold">
           Public page
         </h2>
         {isPublic ? (
           <p className="text-sm">
-            <Link href={`/sets/${set.slug}` as Route} className="font-semibold text-primary hover:underline">
+            <Link
+              href={`/sets/${set.slug}` as Route}
+              className="font-semibold text-primary hover:underline"
+            >
               Open /sets/{set.slug}
             </Link>
           </p>
         ) : (
-          <p className="text-sm text-muted-foreground">The page goes live when the set is published.</p>
+          <p className="text-sm text-muted-foreground">
+            The page goes live when the set is published.
+          </p>
         )}
         <div className="text-sm">
           <p>
             Search engines:{" "}
-            <strong>{indexing.indexable ? "indexed (in the sitemap)" : "not indexed (noindex)"}</strong>
+            <strong>
+              {indexing.indexable ? "indexed (in the sitemap)" : "not indexed (noindex)"}
+            </strong>
           </p>
           {!indexing.indexable ? (
             <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">

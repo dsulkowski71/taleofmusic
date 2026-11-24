@@ -17,16 +17,26 @@ const thinTitle = `Thin Performer ${run} – Thin Club`;
 
 const richTracklist = Array.from(
   { length: 6 },
-  (_, i) => `${String(i + 1).padStart(2, "0")}. Seo Artist ${i + 1} - Seo Track ${i + 1} | [0${i}:00](https://www.youtube.com/watch?v=abcDEF12345&t=${i * 60}s)`,
+  (_, i) =>
+    `${String(i + 1).padStart(2, "0")}. Seo Artist ${i + 1} - Seo Track ${i + 1} | [0${i}:00](https://www.youtube.com/watch?v=abcDEF12345&t=${i * 60}s)`,
 ).join("\n");
 
 let richSlug = "";
 let thinSlug = "";
 let draftSlug = "";
 
-async function createSet(page: Page, title: string, tracklist: string, publish: boolean): Promise<string> {
+async function createSet(
+  page: Page,
+  title: string,
+  tracklist: string,
+  publish: boolean,
+): Promise<string> {
   await page.goto("/admin/sets/new");
-  await page.getByLabel("Link to the set").fill(`https://www.mixcloud.com/seo-dj/${encodeURIComponent(title.toLowerCase().replace(/\W+/g, "-"))}/`);
+  await page
+    .getByLabel("Link to the set")
+    .fill(
+      `https://www.mixcloud.com/seo-dj/${encodeURIComponent(title.toLowerCase().replace(/\W+/g, "-"))}/`,
+    );
   await page.getByRole("button", { name: "Load details" }).click();
   await page.getByLabel("Paste a tracklist").fill(tracklist);
   await page.getByRole("button", { name: "Add tracks", exact: true }).click();
@@ -45,18 +55,31 @@ test("prepare sets in the editor", async ({ page }) => {
   richSlug = await createSet(page, richTitle, richTracklist, true);
   await expect(page.getByText("indexed (in the sitemap)")).toBeVisible();
 
-  thinSlug = await createSet(page, thinTitle, "01. Thin A - Thin B | 00:00\n02. Thin C - Thin D | 01:00", true);
+  thinSlug = await createSet(
+    page,
+    thinTitle,
+    "01. Thin A - Thin B | 00:00\n02. Thin C - Thin D | 01:00",
+    true,
+  );
   await expect(page.getByText("not indexed (noindex)")).toBeVisible();
   await expect(page.getByText(/Thin tracklist: 2 of at least 5/)).toBeVisible();
 
-  draftSlug = await createSet(page, `Draft Performer ${run} – Draft Club`, "01. X - Y | 00:00\n02. Z - W | 01:00", false);
+  draftSlug = await createSet(
+    page,
+    `Draft Performer ${run} – Draft Club`,
+    "01. X - Y | 00:00\n02. Z - W | 01:00",
+    false,
+  );
   expect(richSlug).toMatch(/^seo-performer-\d+-seo-club$/);
 });
 
 test.describe("public pages", () => {
   test.use({ httpCredentials: undefined });
 
-  test("a published set is rendered on the server with correct metadata", async ({ page, browser }) => {
+  test("a published set is rendered on the server with correct metadata", async ({
+    page,
+    browser,
+  }) => {
     // Server-rendered: the content is there without JavaScript.
     const noJs = await browser.newContext({ javaScriptEnabled: false });
     const plain = await noJs.newPage();
@@ -75,8 +98,14 @@ test.describe("public pages", () => {
     );
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /6 tracks/);
-    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "music.playlist");
-    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", /Tracklist$/);
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
+      "content",
+      "music.playlist",
+    );
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
+      "content",
+      /Tracklist$/,
+    );
   });
 
   test("JSON-LD holds confirmed data only", async ({ page }) => {
@@ -89,15 +118,23 @@ test.describe("public pages", () => {
     expect(data[0]).toMatchObject({ byArtist: [{ name: `Seo Performer ${run}` }] });
   });
 
-  test("the tracklist says it is not verified, and the player loads only on click", async ({ page }) => {
+  test("the tracklist says it is not verified, and the player loads only on click", async ({
+    page,
+  }) => {
     await page.goto(`/sets/${richSlug}`);
     await expect(page.getByText("This tracklist hasn't been verified yet")).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
     await page.getByRole("button", { name: "Play on Mixcloud" }).click();
-    await expect(page.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.mixcloud\.com\/widget\/iframe\//);
+    await expect(page.locator("iframe")).toHaveAttribute(
+      "src",
+      /^https:\/\/www\.mixcloud\.com\/widget\/iframe\//,
+    );
   });
 
-  test("thin sets are public but noindex and out of the sitemap; drafts are not found", async ({ page, request }) => {
+  test("thin sets are public but noindex and out of the sitemap; drafts are not found", async ({
+    page,
+    request,
+  }) => {
     await page.goto(`/sets/${thinSlug}`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /follow/);
@@ -121,15 +158,22 @@ test.describe("public pages", () => {
   });
 
   test("set pages have no serious accessibility issues", async ({ page }) => {
-      await page.goto(`/sets/${richSlug}`);
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    await page.goto(`/sets/${richSlug}`);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    const serious = results.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
     expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     await page.screenshot({ path: "test-results/screens/desktop-set-page.png", fullPage: true });
   });
 });
 
-test("changing the address keeps the old one as a permanent redirect", async ({ page, request }) => {
+test("changing the address keeps the old one as a permanent redirect", async ({
+  page,
+  request,
+}) => {
   await page.goto("/admin/sets");
   await page.getByRole("link", { name: richTitle }).click();
   const newSlug = `${richSlug}-renamed`;

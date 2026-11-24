@@ -57,9 +57,7 @@ export type PublicSet = {
 };
 
 export type PublicSetLookup =
-  | { kind: "found"; set: PublicSet }
-  | { kind: "redirect"; slug: string }
-  | { kind: "not_found" };
+  { kind: "found"; set: PublicSet } | { kind: "redirect"; slug: string } | { kind: "not_found" };
 
 /** Follows merges to the record that a duplicate now points to. */
 async function finalEntityId(db: DbExecutor, entityId: string): Promise<string> {
@@ -154,7 +152,9 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
         ? { name: row.festivalName, year: row.festivalYear, label: row.festivalLabel }
         : null,
     stage: row.stageName ? { name: row.stageName } : null,
-    venue: row.venueName ? { name: row.venueName, city: row.venueCity, countryCode: row.venueCountry } : null,
+    venue: row.venueName
+      ? { name: row.venueName, city: row.venueCity, countryCode: row.venueCountry }
+      : null,
     sources,
     entries,
   };
@@ -201,8 +201,14 @@ export async function computeSetIndexability(db: DbExecutor, setId: string) {
     .innerJoin(entities, eq(entities.id, djSets.id))
     .where(eq(djSets.id, setId));
   if (!set) throw new AppError("NOT_FOUND", "This set no longer exists.");
-  const [performers] = await db.select({ n: count() }).from(djSetArtists).where(eq(djSetArtists.djSetId, setId));
-  const [sources] = await db.select({ n: count() }).from(setSources).where(eq(setSources.djSetId, setId));
+  const [performers] = await db
+    .select({ n: count() })
+    .from(djSetArtists)
+    .where(eq(djSetArtists.djSetId, setId));
+  const [sources] = await db
+    .select({ n: count() })
+    .from(setSources)
+    .where(eq(setSources.djSetId, setId));
   const entries = await db
     .select({
       artist: tracklistEntries.rawArtist,
@@ -238,10 +244,14 @@ export async function changeSetSlug(
 ): Promise<{ ok: true; slug: string } | { ok: false; message: string }> {
   const parsed = slugSchema.safeParse(requested.trim().toLowerCase());
   if (!parsed.success) {
-    return { ok: false, message: "Use lowercase letters, numbers and single hyphens, e.g. artist-club-2025." };
+    return {
+      ok: false,
+      message: "Use lowercase letters, numbers and single hyphens, e.g. artist-club-2025.",
+    };
   }
   const slug = parsed.data;
-  if (RESERVED_SLUGS.has(slug)) return { ok: false, message: "This address is reserved. Choose another one." };
+  if (RESERVED_SLUGS.has(slug))
+    return { ok: false, message: "This address is reserved. Choose another one." };
   const [set] = await db.select({ slug: djSets.slug }).from(djSets).where(eq(djSets.id, setId));
   if (!set) return { ok: false, message: "This set no longer exists." };
   if (set.slug === slug) return { ok: true, slug };
@@ -253,7 +263,10 @@ export async function changeSetSlug(
     .from(slugRedirects)
     .where(and(eq(slugRedirects.kind, "dj_set"), eq(slugRedirects.oldSlug, slug)));
   if (takenByRedirect && takenByRedirect.entityId !== setId) {
-    return { ok: false, message: "This address used to belong to another set and still redirects there." };
+    return {
+      ok: false,
+      message: "This address used to belong to another set and still redirects there.",
+    };
   }
 
   // Taking back one of the set's own old addresses: that redirect is no longer needed.
@@ -263,7 +276,10 @@ export async function changeSetSlug(
   await db
     .insert(slugRedirects)
     .values({ kind: "dj_set", oldSlug: set.slug, entityId: setId })
-    .onConflictDoUpdate({ target: [slugRedirects.kind, slugRedirects.oldSlug], set: { entityId: setId } });
+    .onConflictDoUpdate({
+      target: [slugRedirects.kind, slugRedirects.oldSlug],
+      set: { entityId: setId },
+    });
   await db.update(djSets).set({ slug }).where(eq(djSets.id, setId));
   return { ok: true, slug };
 }
@@ -271,7 +287,12 @@ export async function changeSetSlug(
 /** Published (listed) sets for /sets, newest first. Unlisted sets are not listed. */
 export async function listPublishedSets(db: DbExecutor, limit = 50): Promise<DjSetSummary[]> {
   const sets = await db
-    .select({ id: djSets.id, slug: djSets.slug, displayTitle: djSets.displayTitle, performedOn: djSets.performedOn })
+    .select({
+      id: djSets.id,
+      slug: djSets.slug,
+      displayTitle: djSets.displayTitle,
+      performedOn: djSets.performedOn,
+    })
     .from(djSets)
     .innerJoin(entities, eq(entities.id, djSets.id))
     .where(and(eq(djSets.visibility, "published"), isNull(entities.mergedIntoId)))
@@ -310,13 +331,19 @@ export async function listPublishedSets(db: DbExecutor, limit = 50): Promise<DjS
 }
 
 /** Sets that belong in the sitemap: published, indexable and not merged. */
-export async function listIndexableSets(db: DbExecutor): Promise<{ slug: string; updatedAt: Date }[]> {
+export async function listIndexableSets(
+  db: DbExecutor,
+): Promise<{ slug: string; updatedAt: Date }[]> {
   return db
     .select({ slug: djSets.slug, updatedAt: djSets.updatedAt })
     .from(djSets)
     .innerJoin(entities, eq(entities.id, djSets.id))
     .where(
-      and(eq(djSets.visibility, "published"), eq(djSets.indexable, true), isNull(entities.mergedIntoId)),
+      and(
+        eq(djSets.visibility, "published"),
+        eq(djSets.indexable, true),
+        isNull(entities.mergedIntoId),
+      ),
     )
     .orderBy(desc(djSets.updatedAt))
     .limit(45_000);

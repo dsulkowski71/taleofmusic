@@ -12,7 +12,9 @@ export const dynamic = "force-dynamic";
  * Drafts, unlisted, thin, merged (duplicate) pages and empty sections are left out.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = [{ url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 }];
+  const entries: MetadataRoute.Sitemap = [
+    { url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 },
+  ];
   if (!isDatabaseConfigured()) return entries;
 
   try {
@@ -20,7 +22,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (sets.length > 0) {
       entries.push({ url: absoluteUrl("/sets"), changeFrequency: "daily", priority: 0.8 });
       for (const set of sets) {
-        entries.push({ url: absoluteUrl(`/sets/${set.slug}`), lastModified: set.updatedAt, priority: 0.7 });
+        entries.push({
+          url: absoluteUrl(`/sets/${set.slug}`),
+          lastModified: set.updatedAt,
+          priority: 0.7,
+        });
       }
     }
   } catch (error) {

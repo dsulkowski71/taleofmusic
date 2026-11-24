@@ -52,7 +52,10 @@ const form = (title: string, tracks: number): SetFormValues => ({
 async function createSet(title: string, tracks: number) {
   const result = await saveSet(db, { source: source(), form: form(title, tracks) });
   if (!result.ok) throw new Error(result.message);
-  const [row] = await db.select({ slug: djSets.slug }).from(djSets).where(eq(djSets.id, result.setId));
+  const [row] = await db
+    .select({ slug: djSets.slug })
+    .from(djSets)
+    .where(eq(djSets.id, result.setId));
   return { id: result.setId, slug: row!.slug };
 }
 
@@ -108,7 +111,10 @@ describe("public set pages", () => {
     const list = await listPublishedSets(db, 500);
     expect(list.some((s) => s.slug === published.slug)).toBe(true);
     expect(list.some((s) => s.slug === draft.slug)).toBe(false);
-    expect(list.find((s) => s.slug === published.slug)).toMatchObject({ trackCount: 6, sources: ["mixcloud"] });
+    expect(list.find((s) => s.slug === published.slug)).toMatchObject({
+      trackCount: 6,
+      sources: ["mixcloud"],
+    });
   });
 });
 
@@ -116,13 +122,21 @@ describe("addresses", () => {
   it("redirects an old address after a change and allows taking it back", async () => {
     const set = await createSet("Public Address Set", 6);
     await publishSet(db, set.id);
-    const changed = await db.transaction((tx) => changeSetSlug(tx, set.id, "public-address-renamed"));
+    const changed = await db.transaction((tx) =>
+      changeSetSlug(tx, set.id, "public-address-renamed"),
+    );
     expect(changed).toEqual({ ok: true, slug: "public-address-renamed" });
-    expect(await getPublicSetBySlug(db, set.slug)).toEqual({ kind: "redirect", slug: "public-address-renamed" });
+    expect(await getPublicSetBySlug(db, set.slug)).toEqual({
+      kind: "redirect",
+      slug: "public-address-renamed",
+    });
 
     const back = await db.transaction((tx) => changeSetSlug(tx, set.id, set.slug));
     expect(back).toEqual({ ok: true, slug: set.slug });
-    expect(await getPublicSetBySlug(db, "public-address-renamed")).toEqual({ kind: "redirect", slug: set.slug });
+    expect(await getPublicSetBySlug(db, "public-address-renamed")).toEqual({
+      kind: "redirect",
+      slug: set.slug,
+    });
     expect((await getPublicSetBySlug(db, set.slug)).kind).toBe("found");
   });
 
@@ -144,8 +158,16 @@ describe("addresses", () => {
     const duplicate = await createSet("Public Merge Duplicate", 6);
     await publishSet(db, target.id);
     await publishSet(db, duplicate.id);
-    await mergeEntities(db, { kind: "dj_set", sourceId: duplicate.id, targetId: target.id, reason: "Same performance (test)" });
-    expect(await getPublicSetBySlug(db, duplicate.slug)).toEqual({ kind: "redirect", slug: target.slug });
+    await mergeEntities(db, {
+      kind: "dj_set",
+      sourceId: duplicate.id,
+      targetId: target.id,
+      reason: "Same performance (test)",
+    });
+    expect(await getPublicSetBySlug(db, duplicate.slug)).toEqual({
+      kind: "redirect",
+      slug: target.slug,
+    });
   });
 
   it("returns not found for malformed slugs without querying", async () => {

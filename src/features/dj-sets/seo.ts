@@ -41,7 +41,9 @@ export function setDescription(input: {
   const name = baseTitle(input.displayTitle);
   if (input.trackCount > 0) {
     const ids = input.unidentifiedCount > 0 ? ` (${input.unidentifiedCount} ID)` : "";
-    parts.push(`Tracklist of ${name}: ${input.trackCount} ${input.trackCount === 1 ? "track" : "tracks"}${ids}.`);
+    parts.push(
+      `Tracklist of ${name}: ${input.trackCount} ${input.trackCount === 1 ? "track" : "tracks"}${ids}.`,
+    );
   } else {
     parts.push(`${name} DJ set.`);
   }
@@ -74,13 +76,18 @@ export type IndexabilityInput = {
  * Whether a published set page is good enough for search engines. Drafts, unlisted,
  * removed, merged (duplicate), empty and thin pages are not indexed.
  */
-export function evaluateSetIndexability(input: IndexabilityInput): { indexable: boolean; reasons: string[] } {
+export function evaluateSetIndexability(input: IndexabilityInput): {
+  indexable: boolean;
+  reasons: string[];
+} {
   const reasons: string[] = [];
   if (input.visibility !== "published") reasons.push("The set isn't published.");
   if (input.isMerged) reasons.push("The set was merged into another set (duplicate).");
   if (input.performerCount === 0) reasons.push("No performer.");
   if (input.sourceCount === 0) reasons.push("No source to listen to.");
-  const named = input.entries.filter((e) => e.identification !== "unidentified" && e.artist && e.title).length;
+  const named = input.entries.filter(
+    (e) => e.identification !== "unidentified" && e.artist && e.title,
+  ).length;
   if (named < MIN_TRACKS_FOR_INDEXING) {
     reasons.push(
       `Thin tracklist: ${named} of at least ${MIN_TRACKS_FOR_INDEXING} tracks have an artist and a title.`,
@@ -98,7 +105,11 @@ export function isAllowedThumbnail(url: string | null | undefined): url is strin
   if (!url) return false;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:" && !parsed.port && THUMBNAIL_HOSTS.some((host) => host.test(parsed.hostname));
+    return (
+      parsed.protocol === "https:" &&
+      !parsed.port &&
+      THUMBNAIL_HOSTS.some((host) => host.test(parsed.hostname))
+    );
   } catch {
     return false;
   }
@@ -112,7 +123,11 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
  * Official embed URL for a source, or null. Built from validated ids only —
  * never from free text — so it can't be turned into an arbitrary iframe.
  */
-export function embedUrlFor(platform: SetPlatformId, sourceUrl: string, externalId: string): string | null {
+export function embedUrlFor(
+  platform: SetPlatformId,
+  sourceUrl: string,
+  externalId: string,
+): string | null {
   let url: URL;
   try {
     url = new URL(sourceUrl);
@@ -199,7 +214,12 @@ export function buildSetJsonLd(input: SetJsonLdInput): Record<string, unknown>[]
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: input.siteUrl },
       { "@type": "ListItem", position: 2, name: "DJ Sets", item: `${input.siteUrl}/sets` },
-      { "@type": "ListItem", position: 3, name: setPageHeading(input.displayTitle), item: input.url },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: setPageHeading(input.displayTitle),
+        item: input.url,
+      },
     ],
   };
   return [playlist, breadcrumbs];

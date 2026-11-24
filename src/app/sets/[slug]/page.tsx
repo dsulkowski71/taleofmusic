@@ -18,7 +18,11 @@ import {
 } from "@/features/dj-sets/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { getDb } from "@/server/db/client";
-import { getPublicSetBySlug, type PublicSet, type PublicSetLookup } from "@/server/sets/public-sets";
+import {
+  getPublicSetBySlug,
+  type PublicSet,
+  type PublicSetLookup,
+} from "@/server/sets/public-sets";
 
 // Always rendered on the server from the database (no stale copies after edits).
 export const dynamic = "force-dynamic";
@@ -50,7 +54,8 @@ function isIndexable(set: PublicSet): boolean {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const result = await lookupSet(slug);
-  if (result.kind !== "found") return { title: "Set not found", robots: { index: false, follow: false } };
+  if (result.kind !== "found")
+    return { title: "Set not found", robots: { index: false, follow: false } };
   const { set } = result;
   const image = firstThumbnail(set);
   return buildMetadata({
@@ -115,7 +120,10 @@ export default async function SetPage({ params }: Props) {
   return (
     <article className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
       {jsonLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
       ) : null}
 
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
@@ -139,11 +147,15 @@ export default async function SetPage({ params }: Props) {
       </nav>
 
       <header className="mt-6 border-b border-border pb-8">
-        <h1 className="max-w-4xl font-display text-3xl leading-[1.05] text-balance sm:text-5xl">{heading}</h1>
+        <h1 className="font-display max-w-4xl text-3xl leading-[1.05] text-balance sm:text-5xl">
+          {heading}
+        </h1>
         <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {set.performers.length > 0 ? (
             <div>
-              <dt className="text-muted-foreground">{set.performers.length > 1 ? "Artists" : "Artist"}</dt>
+              <dt className="text-muted-foreground">
+                {set.performers.length > 1 ? "Artists" : "Artist"}
+              </dt>
               <dd className="font-semibold">{set.performers.map((p) => p.name).join(" b2b ")}</dd>
             </div>
           ) : null}

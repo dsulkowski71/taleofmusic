@@ -13,8 +13,12 @@ import {
 
 describe("titles (project rule example)", () => {
   it("builds H1 and SEO title from the display title, without the brand", () => {
-    expect(setPageHeading("Agents Of Time – AME Club Brazil")).toBe("Agents Of Time – AME Club Brazil Tracklist");
-    expect(setSeoTitle("Agents Of Time – AME Club Brazil")).toBe("Agents Of Time AME Club Brazil Tracklist");
+    expect(setPageHeading("Agents Of Time – AME Club Brazil")).toBe(
+      "Agents Of Time – AME Club Brazil Tracklist",
+    );
+    expect(setSeoTitle("Agents Of Time – AME Club Brazil")).toBe(
+      "Agents Of Time AME Club Brazil Tracklist",
+    );
     expect(setSeoTitle("Agents Of Time – AME Club Brazil")).not.toMatch(/taleofmusic/i);
   });
 
@@ -52,8 +56,18 @@ describe("setDescription", () => {
 });
 
 describe("evaluateSetIndexability", () => {
-  const named = Array.from({ length: 5 }, (_, i) => ({ artist: `A${i}`, title: `T${i}`, identification: "proposed" }));
-  const good = { visibility: "published" as const, isMerged: false, performerCount: 1, sourceCount: 1, entries: named };
+  const named = Array.from({ length: 5 }, (_, i) => ({
+    artist: `A${i}`,
+    title: `T${i}`,
+    identification: "proposed",
+  }));
+  const good = {
+    visibility: "published" as const,
+    isMerged: false,
+    performerCount: 1,
+    sourceCount: 1,
+    entries: named,
+  };
 
   it("indexes a published set with performer, source and at least 5 named tracks", () => {
     expect(evaluateSetIndexability(good)).toEqual({ indexable: true, reasons: [] });
@@ -67,7 +81,12 @@ describe("evaluateSetIndexability", () => {
     [{ sourceCount: 0 }, /No source/],
     [{ entries: named.slice(0, 4) }, /Thin tracklist: 4/],
     [
-      { entries: [...named.slice(0, 4), { artist: null, title: null, identification: "unidentified" }] },
+      {
+        entries: [
+          ...named.slice(0, 4),
+          { artist: null, title: null, identification: "unidentified" },
+        ],
+      },
       /Thin tracklist: 4/,
     ],
   ])("does not index %j", (override, reason) => {
@@ -78,10 +97,11 @@ describe("evaluateSetIndexability", () => {
 });
 
 describe("thumbnails", () => {
-  it.each(["https://i.ytimg.com/vi/x/maxresdefault.jpg", "https://i1.sndcdn.com/a.jpg", "https://thumbnailer.mixcloud.com/a.jpg"])(
-    "allows %s",
-    (url) => expect(isAllowedThumbnail(url)).toBe(true),
-  );
+  it.each([
+    "https://i.ytimg.com/vi/x/maxresdefault.jpg",
+    "https://i1.sndcdn.com/a.jpg",
+    "https://thumbnailer.mixcloud.com/a.jpg",
+  ])("allows %s", (url) => expect(isAllowedThumbnail(url)).toBe(true));
 
   it.each([
     "http://i.ytimg.com/a.jpg",
@@ -95,9 +115,9 @@ describe("thumbnails", () => {
 
 describe("embedUrlFor", () => {
   it("builds official embed URLs", () => {
-    expect(embedUrlFor("youtube", "https://www.youtube.com/watch?v=abcDEF12345", "abcDEF12345")).toBe(
-      "https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1",
-    );
+    expect(
+      embedUrlFor("youtube", "https://www.youtube.com/watch?v=abcDEF12345", "abcDEF12345"),
+    ).toBe("https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1");
     expect(embedUrlFor("soundcloud", "https://soundcloud.com/a/b", "track:1")).toBe(
       "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fa%2Fb&auto_play=true&visual=true",
     );
@@ -133,7 +153,11 @@ describe("JSON-LD", () => {
 
   it("contains MusicPlaylist and BreadcrumbList, without tracks when none are confirmed", () => {
     const [playlist, breadcrumbs] = buildSetJsonLd(base);
-    expect(playlist).toMatchObject({ "@type": "MusicPlaylist", name: "A – B Tracklist", url: base.url });
+    expect(playlist).toMatchObject({
+      "@type": "MusicPlaylist",
+      name: "A – B Tracklist",
+      url: base.url,
+    });
     expect(playlist).not.toHaveProperty("track");
     expect(playlist).not.toHaveProperty("numTracks");
     expect(playlist).not.toHaveProperty("image");
@@ -146,7 +170,10 @@ describe("JSON-LD", () => {
       image: "https://evil.example/x.jpg",
       confirmedTracks: [{ artist: "X", title: "Y" }],
     });
-    expect(playlist).toMatchObject({ numTracks: 1, track: [{ "@type": "MusicRecording", name: "Y" }] });
+    expect(playlist).toMatchObject({
+      numTracks: 1,
+      track: [{ "@type": "MusicRecording", name: "Y" }],
+    });
     expect(playlist).not.toHaveProperty("image");
   });
 

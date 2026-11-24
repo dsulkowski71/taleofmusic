@@ -27,17 +27,23 @@ export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
     <>
       {!allConfirmed ? (
         <p className="mt-3 max-w-[65ch] text-sm text-muted-foreground">
-          This tracklist hasn&apos;t been verified yet — tracks may be wrong or missing. Tracks marked ID are
-          unidentified.
+          This tracklist hasn&apos;t been verified yet — tracks may be wrong or missing. Tracks
+          marked ID are unidentified.
         </p>
       ) : null}
       <ol className="mt-6 divide-y divide-border border-y border-border">
         {entries.map((entry) => {
           const time = entry.startSeconds === null ? null : formatTimestamp(entry.startSeconds);
-          const timeLink = youtubeUrl && entry.startSeconds !== null ? youtubeTimeLink(youtubeUrl, entry.startSeconds) : null;
+          const timeLink =
+            youtubeUrl && entry.startSeconds !== null
+              ? youtubeTimeLink(youtubeUrl, entry.startSeconds)
+              : null;
           const isId = entry.identification === "unidentified";
           return (
-            <li key={entry.position} className="grid grid-cols-[2.5rem_4.5rem_1fr] items-baseline gap-3 py-3 sm:grid-cols-[3rem_5rem_1fr]">
+            <li
+              key={entry.position}
+              className="grid grid-cols-[2.5rem_4.5rem_1fr] items-baseline gap-3 py-3 sm:grid-cols-[3rem_5rem_1fr]"
+            >
               <span className="tabular text-sm text-muted-foreground">{entry.position}.</span>
               <span className="tabular text-sm">
                 {time ? (
@@ -73,7 +79,9 @@ export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
                     {entry.artist ? <span className="font-semibold">{entry.artist}</span> : null}
                     {entry.artist && entry.title ? " – " : null}
                     {entry.title ? <span>{entry.title}</span> : null}
-                    {entry.version ? <span className="text-muted-foreground"> ({entry.version})</span> : null}
+                    {entry.version ? (
+                      <span className="text-muted-foreground"> ({entry.version})</span>
+                    ) : null}
                   </span>
                 )}
                 {entry.officiallyConfirmed ? (
