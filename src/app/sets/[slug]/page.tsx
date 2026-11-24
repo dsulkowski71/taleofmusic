@@ -1,0 +1,203 @@
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+import { cache } from "react";
+import { isDatabaseConfigured } from "@/config/env.server";
+import { siteConfig } from "@/config/site";
+import { setPlatforms } from "@/features/dj-sets/platforms";
+import { SetPlayer, type PlayerSource } from "@/features/dj-sets/components/set-player";
+import { Tracklist } from "@/features/dj-sets/components/tracklist";
+import {
+  buildSetJsonLd,
+  embedUrlFor,
+  isAllowedThumbnail,
+  serializeJsonLd,
+  setDescription,
+  setPageHeading,
+  setSeoTitle,
+} from "@/features/dj-sets/seo";
+import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
+import { getDb } from "@/server/db/client";
+import { getPublicSetBySlug, type PublicSet, type PublicSetLookup } from "@/server/sets/public-sets";
+
+// Always rendered on the server from the database (no stale copies after edits).
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ slug: string }> };
+
+/** One lookup per request, shared by generateMetadata and the page. */
+const lookupSet = cache(async (slug: string): Promise<PublicSetLookup> => {
+  if (!isDatabaseConfigured()) return { kind: "not_found" };
+  return getPublicSetBySlug(getDb(), slug);
+});
+
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function firstThumbnail(set: PublicSet): string | null {
+  return set.sources.map((s) => s.thumbnailUrl).find((url) => isAllowedThumbnail(url)) ?? null;
+}
+
+/** Search engines may index a page only when it is published AND passed the quality checks. */
+function isIndexable(set: PublicSet): boolean {
+  return set.visibility === "published" && set.indexable;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await lookupSet(slug);
+  if (result.kind !== "found") return { title: "Set not found", robots: { index: false, follow: false } };
+  const { set } = result;
+  const image = firstThumbnail(set);
+  return buildMetadata({
+    title: setSeoTitle(set.displayTitle),
+    description: setDescription({
+      displayTitle: set.displayTitle,
+      trackCount: set.entries.length,
+      unidentifiedCount: set.entries.filter((e) => e.identification === "unidentified").length,
+      platforms: set.sources.map((s) => s.platform),
+    }),
+    path: `/sets/${set.slug}`,
+    noIndex: !isIndexable(set),
+    follow: true,
+    image: image ? { url: image, alt: setPageHeading(set.displayTitle) } : null,
+    ogType: "music.playlist",
+  });
+}
+
+export default async function SetPage({ params }: Props) {
+  const { slug } = await params;
+  const result = await lookupSet(slug);
+  if (result.kind === "redirect") permanentRedirect(`/sets/${result.slug}` as Route);
+  if (result.kind === "not_found") notFound();
+  const { set } = result;
+
+  const heading = setPageHeading(set.displayTitle);
+  const url = absoluteUrl(`/sets/${set.slug}`);
+  const youtube = set.sources.find((s) => s.platform === "youtube");
+  const players: PlayerSource[] = set.sources.map((source) => ({
+    platform: source.platform,
+    platformName: setPlatforms[source.platform].name,
+    url: source.url,
+    embedUrl: embedUrlFor(source.platform, source.url, source.externalId),
+    thumbnailUrl: isAllowedThumbnail(source.thumbnailUrl) ? source.thumbnailUrl : null,
+  }));
+
+  const context = [
+    set.festival
+      ? `${set.festival.name} ${set.festival.year}${set.festival.label ? ` ${set.festival.label}` : ""}`
+      : null,
+    set.event?.name ?? null,
+    set.stage?.name ?? null,
+    set.venue ? [set.venue.name, set.venue.city].filter(Boolean).join(", ") : null,
+  ].filter((part): part is string => Boolean(part));
+
+  // Structured data only for published (listed) pages, and only with confirmed facts.
+  const jsonLd =
+    set.visibility === "published"
+      ? buildSetJsonLd({
+          url,
+          siteUrl: siteConfig.url,
+          displayTitle: set.displayTitle,
+          performers: set.performers.map((p) => p.name),
+          publishedAt: set.publishedAt,
+          image: firstThumbnail(set),
+          confirmedTracks: set.entries
+            .filter((e) => (e.identification === "identified" || e.officiallyConfirmed) && e.title)
+            .map((e) => ({ artist: e.artist, title: e.title as string })),
+        })
+      : null;
+
+  return (
+    <article className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
+      {jsonLd ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      ) : null}
+
+      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+        <ol className="flex flex-wrap gap-2">
+          <li>
+            <Link href="/" className="hover:text-primary">
+              Home
+            </Link>
+            <span aria-hidden="true"> /</span>
+          </li>
+          <li>
+            <Link href="/sets" className="hover:text-primary">
+              DJ Sets
+            </Link>
+            <span aria-hidden="true"> /</span>
+          </li>
+          <li aria-current="page" className="text-foreground">
+            {set.displayTitle}
+          </li>
+        </ol>
+      </nav>
+
+      <header className="mt-6 border-b border-border pb-8">
+        <h1 className="max-w-4xl font-display text-3xl leading-[1.05] text-balance sm:text-5xl">{heading}</h1>
+        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          {set.performers.length > 0 ? (
+            <div>
+              <dt className="text-muted-foreground">{set.performers.length > 1 ? "Artists" : "Artist"}</dt>
+              <dd className="font-semibold">{set.performers.map((p) => p.name).join(" b2b ")}</dd>
+            </div>
+          ) : null}
+          {context.length > 0 ? (
+            <div>
+              <dt className="text-muted-foreground">Event</dt>
+              <dd className="font-semibold">{context.join(" · ")}</dd>
+            </div>
+          ) : null}
+          {set.performedOn ? (
+            <div>
+              <dt className="text-muted-foreground">Date</dt>
+              <dd className="font-semibold">
+                <time dateTime={set.performedOn}>
+                  {dateFormatter.format(new Date(`${set.performedOn}T00:00:00Z`))}
+                </time>
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="text-muted-foreground">Tracks</dt>
+            <dd className="tabular font-semibold">{set.entries.length}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <SetPlayer sources={players} title={set.displayTitle} />
+
+      <section aria-labelledby="tracklist-heading" className="mt-12">
+        <h2 id="tracklist-heading" className="font-display text-2xl sm:text-3xl">
+          Tracklist
+        </h2>
+        <Tracklist entries={set.entries} youtubeUrl={youtube?.url ?? null} />
+      </section>
+
+      <section aria-labelledby="sources-heading" className="mt-12">
+        <h2 id="sources-heading" className="text-lg font-bold">
+          Listen on
+        </h2>
+        <ul className="mt-3 flex flex-wrap gap-3">
+          {set.sources.map((source) => (
+            <li key={source.url}>
+              <a
+                href={source.url}
+                rel="nofollow noopener noreferrer"
+                target="_blank"
+                className="inline-flex h-10 items-center rounded-md border border-input px-4 text-sm font-semibold hover:border-primary hover:text-primary"
+              >
+                {setPlatforms[source.platform].name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </article>
+  );
+}

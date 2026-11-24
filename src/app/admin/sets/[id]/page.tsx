@@ -1,3 +1,5 @@
+import type { Route } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ErrorState } from "@/components/feedback/error-state";
@@ -6,7 +8,9 @@ import { isDatabaseConfigured } from "@/config/env.server";
 import { setPlatforms, type SetPlatformId } from "@/features/dj-sets/platforms";
 import { PublishControls } from "@/features/set-editor/components/publish-controls";
 import { SetEditor } from "@/features/set-editor/components/set-editor";
+import { SlugForm } from "@/features/set-editor/components/slug-form";
 import { getDb } from "@/server/db/client";
+import { computeSetIndexability } from "@/server/sets/public-sets";
 import { getSetForEditor } from "@/server/sets/set-service";
 
 type Props = { params: Promise<{ id: string }> };
@@ -25,8 +29,11 @@ export default async function AdminEditSetPage({ params }: Props) {
   const { id } = await params;
   const parsedId = z.uuid().safeParse(id);
   if (!parsedId.success) notFound();
-  const set = await getSetForEditor(getDb(), parsedId.data);
+  const db = getDb();
+  const set = await getSetForEditor(db, parsedId.data);
   if (!set) notFound();
+  const indexing = await computeSetIndexability(db, set.id);
+  const isPublic = set.visibility === "published" || set.visibility === "unlisted";
 
   return (
     <>
@@ -40,6 +47,35 @@ export default async function AdminEditSetPage({ params }: Props) {
         }
         actions={<PublishControls setId={set.id} isPublished={set.visibility === "published"} />}
       />
+
+      <section aria-labelledby="page-heading" className="mt-8 space-y-4 rounded-lg border border-border bg-card p-6">
+        <h2 id="page-heading" className="text-lg font-bold">
+          Public page
+        </h2>
+        {isPublic ? (
+          <p className="text-sm">
+            <Link href={`/sets/${set.slug}` as Route} className="font-semibold text-primary hover:underline">
+              Open /sets/{set.slug}
+            </Link>
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">The page goes live when the set is published.</p>
+        )}
+        <div className="text-sm">
+          <p>
+            Search engines:{" "}
+            <strong>{indexing.indexable ? "indexed (in the sitemap)" : "not indexed (noindex)"}</strong>
+          </p>
+          {!indexing.indexable ? (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+              {indexing.reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <SlugForm setId={set.id} slug={set.slug} />
+      </section>
 
       <section aria-labelledby="sources-heading" className="mt-8">
         <h2 id="sources-heading" className="text-lg font-bold">

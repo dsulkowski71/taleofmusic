@@ -9,6 +9,11 @@ type BuildMetadataInput = {
   path: string;
   /** Set to true for pages that must not appear in search results. */
   noIndex?: boolean;
+  /** Let crawlers follow links on a noindex page (default: false). */
+  follow?: boolean;
+  /** Absolute https image (only allowed thumbnails). */
+  image?: { url: string; alt: string } | null;
+  ogType?: "website" | "music.playlist";
 };
 
 /** Builds an absolute URL for a site path. */
@@ -23,26 +28,36 @@ export function buildMetadata({
   description,
   path,
   noIndex = false,
+  follow,
+  image,
+  ogType = "website",
 }: BuildMetadataInput): Metadata {
   const url = absoluteUrl(path);
+  const images = image ? [{ url: image.url, alt: image.alt }] : undefined;
+
+  const openGraphBase = {
+    url,
+    title,
+    description,
+    siteName: siteConfig.name,
+    locale: siteConfig.locale,
+    ...(images ? { images } : {}),
+  };
 
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: {
-      type: "website",
-      url,
-      title,
-      description,
-      siteName: siteConfig.name,
-      locale: siteConfig.locale,
-    },
+    openGraph:
+      ogType === "music.playlist"
+        ? { ...openGraphBase, type: "music.playlist" as const }
+        : { ...openGraphBase, type: "website" as const },
     twitter: {
-      card: "summary_large_image",
+      card: images ? "summary_large_image" : "summary",
       title,
       description,
+      ...(images ? { images: images.map((i) => i.url) } : {}),
     },
-    robots: noIndex ? { index: false, follow: false } : { index: true, follow: true },
+    robots: noIndex ? { index: false, follow: follow ?? false } : { index: true, follow: true },
   };
 }

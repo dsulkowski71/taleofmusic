@@ -1,0 +1,332 @@
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import type { SetPlatformId } from "@/features/dj-sets/platforms";
+import { evaluateSetIndexability } from "@/features/dj-sets/seo";
+import type { DjSetSummary } from "@/features/dj-sets/types";
+import { AppError } from "@/lib/errors";
+import { RESERVED_SLUGS, slugSchema } from "@/lib/validation/common";
+import {
+  artists,
+  djSetArtists,
+  djSets,
+  entities,
+  events,
+  festivalEditions,
+  festivals,
+  setSources,
+  slugRedirects,
+  stages,
+  tracklistEntries,
+  venues,
+} from "@/server/db/schema";
+import type { DbExecutor } from "@/server/db/types";
+
+/** Visibility values whose page can be opened by URL. Only "published" is listed and indexed. */
+const VIEWABLE = ["published", "unlisted"] as const;
+const MAX_MERGE_HOPS = 5;
+
+export type PublicSet = {
+  id: string;
+  slug: string;
+  displayTitle: string;
+  visibility: "published" | "unlisted";
+  indexable: boolean;
+  performedOn: string | null;
+  publishedAt: Date | null;
+  updatedAt: Date;
+  performers: { name: string; slug: string }[];
+  event: { name: string } | null;
+  festival: { name: string; year: number; label: string | null } | null;
+  stage: { name: string } | null;
+  venue: { name: string; city: string | null; countryCode: string | null } | null;
+  sources: {
+    platform: SetPlatformId;
+    url: string;
+    externalId: string;
+    thumbnailUrl: string | null;
+    durationSeconds: number | null;
+  }[];
+  entries: {
+    position: number;
+    startSeconds: number | null;
+    artist: string | null;
+    title: string | null;
+    version: string | null;
+    identification: "identified" | "proposed" | "unidentified";
+    officiallyConfirmed: boolean;
+  }[];
+};
+
+export type PublicSetLookup =
+  | { kind: "found"; set: PublicSet }
+  | { kind: "redirect"; slug: string }
+  | { kind: "not_found" };
+
+/** Follows merges to the record that a duplicate now points to. */
+async function finalEntityId(db: DbExecutor, entityId: string): Promise<string> {
+  let current = entityId;
+  for (let hop = 0; hop < MAX_MERGE_HOPS; hop += 1) {
+    const [row] = await db
+      .select({ mergedIntoId: entities.mergedIntoId })
+      .from(entities)
+      .where(eq(entities.id, current));
+    if (!row?.mergedIntoId) return current;
+    current = row.mergedIntoId;
+  }
+  return current;
+}
+
+async function viewableSlugOf(db: DbExecutor, setId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ slug: djSets.slug })
+    .from(djSets)
+    .where(and(eq(djSets.id, setId), inArray(djSets.visibility, [...VIEWABLE])));
+  return row?.slug ?? null;
+}
+
+async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null> {
+  const [row] = await db
+    .select({
+      set: djSets,
+      eventName: events.name,
+      festivalName: festivals.name,
+      festivalYear: festivalEditions.year,
+      festivalLabel: festivalEditions.label,
+      stageName: stages.name,
+      venueName: venues.name,
+      venueCity: venues.city,
+      venueCountry: venues.countryCode,
+    })
+    .from(djSets)
+    .leftJoin(events, eq(events.id, djSets.eventId))
+    .leftJoin(festivalEditions, eq(festivalEditions.id, djSets.festivalEditionId))
+    .leftJoin(festivals, eq(festivals.id, festivalEditions.festivalId))
+    .leftJoin(stages, eq(stages.id, djSets.stageId))
+    .leftJoin(venues, eq(venues.id, djSets.venueId))
+    .where(eq(djSets.id, setId));
+  if (!row) return null;
+  const { set } = row;
+  if (set.visibility !== "published" && set.visibility !== "unlisted") return null;
+
+  const performers = await db
+    .select({ name: artists.name, slug: artists.slug })
+    .from(djSetArtists)
+    .innerJoin(artists, eq(artists.id, djSetArtists.artistId))
+    .where(eq(djSetArtists.djSetId, setId))
+    .orderBy(asc(djSetArtists.position));
+  const sources = await db
+    .select({
+      platform: setSources.platform,
+      url: setSources.url,
+      externalId: setSources.externalId,
+      thumbnailUrl: setSources.thumbnailUrl,
+      durationSeconds: setSources.durationSeconds,
+    })
+    .from(setSources)
+    .where(eq(setSources.djSetId, setId))
+    .orderBy(asc(setSources.createdAt));
+  const entries = await db
+    .select({
+      position: tracklistEntries.position,
+      startSeconds: tracklistEntries.startSeconds,
+      artist: tracklistEntries.rawArtist,
+      title: tracklistEntries.rawTitle,
+      version: tracklistEntries.rawVersion,
+      identification: tracklistEntries.identification,
+      officiallyConfirmed: tracklistEntries.officiallyConfirmed,
+    })
+    .from(tracklistEntries)
+    .where(eq(tracklistEntries.djSetId, setId))
+    .orderBy(asc(tracklistEntries.position));
+
+  return {
+    id: set.id,
+    slug: set.slug,
+    displayTitle: set.displayTitle,
+    visibility: set.visibility,
+    indexable: set.indexable,
+    performedOn: set.performedOn,
+    publishedAt: set.publishedAt,
+    updatedAt: set.updatedAt,
+    performers,
+    event: row.eventName ? { name: row.eventName } : null,
+    festival:
+      row.festivalName && row.festivalYear
+        ? { name: row.festivalName, year: row.festivalYear, label: row.festivalLabel }
+        : null,
+    stage: row.stageName ? { name: row.stageName } : null,
+    venue: row.venueName ? { name: row.venueName, city: row.venueCity, countryCode: row.venueCountry } : null,
+    sources,
+    entries,
+  };
+}
+
+/**
+ * Finds the public page for a slug. Old slugs and merged duplicates answer with a
+ * redirect to the current page; drafts and removed sets are not found.
+ */
+export async function getPublicSetBySlug(db: DbExecutor, slug: string): Promise<PublicSetLookup> {
+  if (!slugSchema.safeParse(slug).success) return { kind: "not_found" };
+
+  const [current] = await db
+    .select({ id: djSets.id, mergedIntoId: entities.mergedIntoId })
+    .from(djSets)
+    .innerJoin(entities, eq(entities.id, djSets.id))
+    .where(eq(djSets.slug, slug));
+
+  let entityId: string | null = null;
+  if (current) {
+    if (!current.mergedIntoId) {
+      const set = await loadSet(db, current.id);
+      return set ? { kind: "found", set } : { kind: "not_found" };
+    }
+    entityId = current.id;
+  } else {
+    const [redirect] = await db
+      .select({ entityId: slugRedirects.entityId })
+      .from(slugRedirects)
+      .where(and(eq(slugRedirects.kind, "dj_set"), eq(slugRedirects.oldSlug, slug)));
+    entityId = redirect?.entityId ?? null;
+  }
+  if (!entityId) return { kind: "not_found" };
+
+  const target = await viewableSlugOf(db, await finalEntityId(db, entityId));
+  return target && target !== slug ? { kind: "redirect", slug: target } : { kind: "not_found" };
+}
+
+/** Evaluates (without saving) whether a set may be indexed, with the reasons when it may not. */
+export async function computeSetIndexability(db: DbExecutor, setId: string) {
+  const [set] = await db
+    .select({ visibility: djSets.visibility, mergedIntoId: entities.mergedIntoId })
+    .from(djSets)
+    .innerJoin(entities, eq(entities.id, djSets.id))
+    .where(eq(djSets.id, setId));
+  if (!set) throw new AppError("NOT_FOUND", "This set no longer exists.");
+  const [performers] = await db.select({ n: count() }).from(djSetArtists).where(eq(djSetArtists.djSetId, setId));
+  const [sources] = await db.select({ n: count() }).from(setSources).where(eq(setSources.djSetId, setId));
+  const entries = await db
+    .select({
+      artist: tracklistEntries.rawArtist,
+      title: tracklistEntries.rawTitle,
+      identification: tracklistEntries.identification,
+    })
+    .from(tracklistEntries)
+    .where(eq(tracklistEntries.djSetId, setId));
+
+  return evaluateSetIndexability({
+    visibility: set.visibility,
+    isMerged: Boolean(set.mergedIntoId),
+    performerCount: performers?.n ?? 0,
+    sourceCount: sources?.n ?? 0,
+    entries,
+  });
+}
+
+/** Recomputes and stores whether a set may be indexed. */
+export async function refreshSetIndexability(db: DbExecutor, setId: string) {
+  const result = await computeSetIndexability(db, setId);
+  await db.update(djSets).set({ indexable: result.indexable }).where(eq(djSets.id, setId));
+  return result;
+}
+
+/**
+ * Changes a set's address. The old address keeps working as a 301 redirect.
+ */
+export async function changeSetSlug(
+  db: DbExecutor,
+  setId: string,
+  requested: string,
+): Promise<{ ok: true; slug: string } | { ok: false; message: string }> {
+  const parsed = slugSchema.safeParse(requested.trim().toLowerCase());
+  if (!parsed.success) {
+    return { ok: false, message: "Use lowercase letters, numbers and single hyphens, e.g. artist-club-2025." };
+  }
+  const slug = parsed.data;
+  if (RESERVED_SLUGS.has(slug)) return { ok: false, message: "This address is reserved. Choose another one." };
+  const [set] = await db.select({ slug: djSets.slug }).from(djSets).where(eq(djSets.id, setId));
+  if (!set) return { ok: false, message: "This set no longer exists." };
+  if (set.slug === slug) return { ok: true, slug };
+
+  const [takenBySet] = await db.select({ id: djSets.id }).from(djSets).where(eq(djSets.slug, slug));
+  if (takenBySet) return { ok: false, message: "Another set already uses this address." };
+  const [takenByRedirect] = await db
+    .select({ entityId: slugRedirects.entityId })
+    .from(slugRedirects)
+    .where(and(eq(slugRedirects.kind, "dj_set"), eq(slugRedirects.oldSlug, slug)));
+  if (takenByRedirect && takenByRedirect.entityId !== setId) {
+    return { ok: false, message: "This address used to belong to another set and still redirects there." };
+  }
+
+  // Taking back one of the set's own old addresses: that redirect is no longer needed.
+  await db
+    .delete(slugRedirects)
+    .where(and(eq(slugRedirects.kind, "dj_set"), eq(slugRedirects.oldSlug, slug)));
+  await db
+    .insert(slugRedirects)
+    .values({ kind: "dj_set", oldSlug: set.slug, entityId: setId })
+    .onConflictDoUpdate({ target: [slugRedirects.kind, slugRedirects.oldSlug], set: { entityId: setId } });
+  await db.update(djSets).set({ slug }).where(eq(djSets.id, setId));
+  return { ok: true, slug };
+}
+
+/** Published (listed) sets for /sets, newest first. Unlisted sets are not listed. */
+export async function listPublishedSets(db: DbExecutor, limit = 50): Promise<DjSetSummary[]> {
+  const sets = await db
+    .select({ id: djSets.id, slug: djSets.slug, displayTitle: djSets.displayTitle, performedOn: djSets.performedOn })
+    .from(djSets)
+    .innerJoin(entities, eq(entities.id, djSets.id))
+    .where(and(eq(djSets.visibility, "published"), isNull(entities.mergedIntoId)))
+    .orderBy(desc(djSets.publishedAt))
+    .limit(limit);
+  if (sets.length === 0) return [];
+  const ids = sets.map((s) => s.id);
+
+  const performerRows = await db
+    .select({ djSetId: djSetArtists.djSetId, name: artists.name, position: djSetArtists.position })
+    .from(djSetArtists)
+    .innerJoin(artists, eq(artists.id, djSetArtists.artistId))
+    .where(inArray(djSetArtists.djSetId, ids))
+    .orderBy(asc(djSetArtists.position));
+  const sourceRows = await db
+    .select({ djSetId: setSources.djSetId, platform: setSources.platform })
+    .from(setSources)
+    .where(inArray(setSources.djSetId, ids));
+  const entryRows = await db
+    .select({ djSetId: tracklistEntries.djSetId, identification: tracklistEntries.identification })
+    .from(tracklistEntries)
+    .where(inArray(tracklistEntries.djSetId, ids));
+
+  return sets.map((set) => {
+    const entries = entryRows.filter((e) => e.djSetId === set.id);
+    return {
+      slug: set.slug,
+      displayTitle: set.displayTitle,
+      artistNames: performerRows.filter((p) => p.djSetId === set.id).map((p) => p.name),
+      performedOn: set.performedOn ?? undefined,
+      sources: [...new Set(sourceRows.filter((s) => s.djSetId === set.id).map((s) => s.platform))],
+      trackCount: entries.length,
+      unidentifiedCount: entries.filter((e) => e.identification === "unidentified").length,
+    };
+  });
+}
+
+/** Sets that belong in the sitemap: published, indexable and not merged. */
+export async function listIndexableSets(db: DbExecutor): Promise<{ slug: string; updatedAt: Date }[]> {
+  return db
+    .select({ slug: djSets.slug, updatedAt: djSets.updatedAt })
+    .from(djSets)
+    .innerJoin(entities, eq(entities.id, djSets.id))
+    .where(
+      and(eq(djSets.visibility, "published"), eq(djSets.indexable, true), isNull(entities.mergedIntoId)),
+    )
+    .orderBy(desc(djSets.updatedAt))
+    .limit(45_000);
+}
+
+/** True when at least one set page is indexable (decides whether /sets itself is indexed). */
+export async function hasIndexableSets(db: DbExecutor): Promise<boolean> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(djSets)
+    .where(and(eq(djSets.visibility, "published"), eq(djSets.indexable, true)));
+  return (row?.n ?? 0) > 0;
+}

@@ -8,7 +8,7 @@ import {
 import { formatTimestamp, parseTimestamp } from "@/features/set-editor/timestamps";
 import { AppError } from "@/lib/errors";
 import { normalizeName } from "@/lib/text/normalize";
-import { slugify } from "@/lib/validation/common";
+import { RESERVED_SLUGS, slugify } from "@/lib/validation/common";
 import {
   aliases,
   artists,
@@ -21,6 +21,7 @@ import type * as schema from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
 import { createEntity, queueMatchCandidates } from "@/server/entities/registry";
 import { resolveEntity, type ResolutionCandidate } from "@/server/entities/resolution";
+import { refreshSetIndexability } from "@/server/sets/public-sets";
 
 export type SaveResult =
   | { ok: true; setId: string; createdArtists: number; artistsToReview: number }
@@ -28,7 +29,8 @@ export type SaveResult =
 
 /** Finds a free slug: "base", then "base-2", "base-3"… */
 async function uniqueSlug(db: DbExecutor, kind: "set" | "artist", base: string): Promise<string> {
-  const root = (base || "untitled").slice(0, 150);
+  const cleaned = (base || "untitled").slice(0, 150);
+  const root = RESERVED_SLUGS.has(cleaned) ? `${cleaned}-set` : cleaned;
   const pattern = `${root}-%`;
   const rows =
     kind === "set"
@@ -179,6 +181,8 @@ export async function saveSet(
         .returning({ id: djSets.id });
       if (updated.length === 0) return { ok: false, message: "This set no longer exists." };
       const stats = await replacePerformersAndEntries(tx, input.setId, form);
+      // A published page may become thin (or rich enough) after an edit.
+      await refreshSetIndexability(tx, input.setId);
       return { ok: true, setId: input.setId, ...stats };
     }
 
@@ -251,8 +255,10 @@ export async function publishSet(
 
   await db
     .update(djSets)
-    .set({ visibility: "published", publishedAt: set.publishedAt ?? new Date(), indexable: false })
+    .set({ visibility: "published", publishedAt: set.publishedAt ?? new Date() })
     .where(eq(djSets.id, setId));
+  // Indexed only when the page is good enough (see evaluateSetIndexability).
+  await refreshSetIndexability(db, setId);
   return { ok: true };
 }
 

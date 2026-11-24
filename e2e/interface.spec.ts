@@ -141,12 +141,14 @@ test.describe("SEO of empty pages", () => {
     page,
     request,
   }) => {
-    for (const path of [...sections.map((s) => s.path), "/search", "/sets/new"]) {
+    // /sets is excluded here: it becomes indexable once a set page is (tested in sets.spec.ts).
+    const emptySections = sections.filter((s) => s.path !== "/sets");
+    for (const path of [...emptySections.map((s) => s.path), "/search", "/sets/new"]) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     }
     const sitemap = await (await request.get("/sitemap.xml")).text();
-    for (const section of sections) expect(sitemap).not.toContain(section.path);
+    for (const section of emptySections) expect(sitemap).not.toContain(`${section.path}<`);
   });
 });
 

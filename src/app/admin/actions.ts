@@ -8,6 +8,7 @@ import { isAppError, toAppError } from "@/lib/errors";
 import { requireAdmin } from "@/server/admin/require-admin";
 import { getDb } from "@/server/db/client";
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
+import { changeSetSlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet, type SaveResult } from "@/server/sets/set-service";
 
 /** Messages shown to the editor never include technical details. */
@@ -66,6 +67,23 @@ export async function unpublishSetAction(
     await unpublishSet(getDb(), setIdSchema.parse(setId));
     revalidatePath("/admin/sets");
     return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function changeSlugAction(
+  setId: string,
+  slug: string,
+): Promise<{ ok: true; slug: string } | { ok: false; message: string }> {
+  try {
+    await requireAdmin();
+    const id = setIdSchema.parse(setId);
+    const input = z.string().max(200).parse(slug);
+    const db = getDb();
+    const result = await db.transaction((tx) => changeSetSlug(tx, id, input));
+    if (result.ok) revalidatePath("/admin/sets");
+    return result;
   } catch (error) {
     return failure(error);
   }
