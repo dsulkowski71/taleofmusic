@@ -99,3 +99,29 @@ Publicznej strony seta jeszcze nie ma — powstanie w etapie 05.
 
 Etap 04 spełnia kryteria akceptacji: import obsługuje trzy platformy, dane można poprawić ręcznie,
 propozycje nie są automatycznie potwierdzane, ochrona SSRF jest przetestowana. Rekomenduję akceptację.
+
+## Uzupełnienie: pełne tracklisty z wklejonego tekstu i komentarzy (po uwagach właściciela)
+
+Zgłoszenie: tracklista musi się ładować w całości (np. `02. DJ Isaac - I want You | [00:20](https://www.youtube.com/watch?v=…&t=20s)`),
+a skrypt ma szukać tracklisty także w komentarzach.
+
+- **Nowy parser** (`src/features/set-editor/tracklist-parser.ts`, wspólny dla serwera i przeglądarki) rozpoznaje m.in.:
+  numerację `01.`, `1)`, `#12`; separator `|`; linki markdown z czasem `[00:20](…)`; zwykłe linki (usuwane);
+  czasy na początku i końcu linii; punktory; wiersze bez wykonawcy (`01. Intro | 00:00`); wersje w nawiasach
+  (`(Devin Wild Remix)`); nazwy z łącznikami (`D-Block & S-te-Fan`). Przykład właściciela: **8/8 linii z czasami** (przed zmianą: 0).
+  Zdania z komentarzy typu „Great set, 45:10 was insane” są pomijane.
+- **Edytor: „Paste a tracklist”** — wklejenie całego bloku tworzy wszystkie wiersze naraz (zastąp albo dopisz na końcu),
+  z informacją, ile linii pominięto.
+- **Komentarze**: YouTube (YouTube Data API — **wymaga klucza**), Mixcloud (publiczne API, bez klucza). SoundCloud nie
+  udostępnia komentarzy bez klucza aplikacji — pominięty. Z platformy, opisu i komentarzy wybierana jest **najpełniejsza**
+  tracklista (komentarz musi mieć min. 3 utwory; komentarz autora nagrania ma pierwszeństwo). Edytor pokazuje,
+  że lista pochodzi z komentarza i kto go napisał. Nadal są to wyłącznie propozycje.
+- Wiersz bez wykonawcy (np. „Intro”) jest dozwolony; tytuł jest wymagany, chyba że wiersz to ID.
+
+| Kontrola (przebieg `45463860779`, commit `28ecddc`) | Wynik |
+| --- | --- |
+| Testy jednostkowe | **VERIFIED** — 212/212 (m.in. format właściciela, komentarze YouTube i Mixcloud, wybór najlepszego źródła) |
+| Testy bazy | **VERIFIED** — 29/29 |
+| E2E (w tym wklejenie tracklisty w edytorze) | **VERIFIED** — 42/42 |
+| Pierwsze uruchomienie | **FAILED** — błąd typów (brakujące pole w jednej odpowiedzi), poprawione w następnym commicie |
+| Komentarze z prawdziwego YouTube | **NOT VERIFIED** — brak klucza YouTube Data API |
