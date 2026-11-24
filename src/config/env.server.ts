@@ -5,16 +5,28 @@ import { emptyToUndefined } from "@/config/env";
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   /**
-   * Connection string of the database on the SEOHOST server, e.g.
-   * postgresql://user:password@localhost:5432/dbname or mysql://user:password@localhost:3306/dbname.
+   * PostgreSQL on the SEOHOST server: postgresql://user:password@localhost:5432/dbname.
    * Optional until the database is connected.
    */
   DATABASE_URL: z.preprocess(
     emptyToUndefined,
     z
       .string()
-      .regex(/^(postgres(ql)?|mysql|mariadb):\/\/.+/, "Must be a postgresql:// or mysql:// URL.")
+      .regex(/^postgres(ql)?:\/\/.+/, "Must be a postgresql:// URL.")
       .optional(),
+  ),
+  /** Optional YouTube Data API key. Without it, imports get only the title and thumbnail. */
+  YOUTUBE_API_KEY: z.preprocess(emptyToUndefined, z.string().min(20).optional()),
+  /**
+   * Editor access (until user accounts exist). Both must be set, or the editor is switched off.
+   * The password must be long: the editor can publish to the site.
+   */
+  ADMIN_USERNAME: z.preprocess(emptyToUndefined, z.string().min(3).max(64).optional()),
+  ADMIN_PASSWORD: z.preprocess(emptyToUndefined, z.string().min(16).max(256).optional()),
+  /** "false" turns off fetching metadata from platforms (the editor then starts empty). */
+  SET_IMPORT_FETCH_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
   ),
 });
 
@@ -34,6 +46,10 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
 export const serverEnv = parseServerEnv({
   NODE_ENV: process.env.NODE_ENV,
   DATABASE_URL: process.env.DATABASE_URL,
+  YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,
+  ADMIN_USERNAME: process.env.ADMIN_USERNAME,
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
+  SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED,
 });
 
 /** True when the database connection string is set. */

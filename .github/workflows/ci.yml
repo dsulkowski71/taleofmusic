@@ -127,6 +127,11 @@ jobs:
 
       - name: End-to-end tests (standalone server)
         run: pnpm test:e2e
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          ADMIN_USERNAME: ci-editor
+          ADMIN_PASSWORD: ci-only-password-not-a-secret
+          SET_IMPORT_FETCH_ENABLED: "false"
 
       # Screenshots for visual review, kept on a separate branch (never merged into main).
       - name: Publish page screenshots to ci-screenshots branch

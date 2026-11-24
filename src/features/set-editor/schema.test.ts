@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import {
+  entrySchema,
+  isValidDate,
+  saveSetSchema,
+  setFormSchema,
+  splitPerformers,
+} from "@/features/set-editor/schema";
+
+const entry = { timestamp: "", artist: "A", title: "B", version: "", isId: false, raw: "" };
+const form = { displayTitle: "Test Performer – Test Venue", performers: "Test Performer", performedOn: "", entries: [entry] };
+
+describe("entrySchema", () => {
+  it("requires artist and title unless the row is an ID", () => {
+    expect(entrySchema.safeParse({ ...entry, title: "" }).success).toBe(false);
+    expect(entrySchema.safeParse({ ...entry, artist: "", title: "", isId: true }).success).toBe(true);
+  });
+
+  it("validates timestamps", () => {
+    expect(entrySchema.safeParse({ ...entry, timestamp: "4:35" }).success).toBe(true);
+    expect(entrySchema.safeParse({ ...entry, timestamp: "4:75" }).success).toBe(false);
+  });
+
+  it("limits field lengths", () => {
+    expect(entrySchema.safeParse({ ...entry, title: "x".repeat(301) }).success).toBe(false);
+  });
+});
+
+describe("setFormSchema", () => {
+  it("accepts a valid form", () => {
+    expect(setFormSchema.safeParse(form).success).toBe(true);
+  });
+
+  it("requires a public name and a performer", () => {
+    expect(setFormSchema.safeParse({ ...form, displayTitle: " " }).success).toBe(false);
+    expect(setFormSchema.safeParse({ ...form, performers: "" }).success).toBe(false);
+  });
+
+  it("only accepts real dates", () => {
+    expect(setFormSchema.safeParse({ ...form, performedOn: "2025-02-30" }).success).toBe(false);
+    expect(setFormSchema.safeParse({ ...form, performedOn: "2025-02-28" }).success).toBe(true);
+  });
+
+  it("limits the tracklist length", () => {
+    expect(setFormSchema.safeParse({ ...form, entries: Array(301).fill(entry) }).success).toBe(false);
+  });
+});
+
+describe("saveSetSchema", () => {
+  it("only accepts https source URLs and known platforms", () => {
+    const source = {
+      platform: "mixcloud",
+      externalId: "test-dj/test-show",
+      canonicalUrl: "https://www.mixcloud.com/test-dj/test-show/",
+      title: null,
+      description: null,
+      uploader: null,
+      durationSeconds: null,
+      uploadedAt: null,
+      thumbnailUrl: null,
+    };
+    expect(saveSetSchema.safeParse({ source, form }).success).toBe(true);
+    expect(saveSetSchema.safeParse({ source: { ...source, canonicalUrl: "javascript:alert(1)" }, form }).success).toBe(
+      false,
+    );
+    expect(saveSetSchema.safeParse({ source: { ...source, platform: "vimeo" }, form }).success).toBe(false);
+  });
+});
+
+describe("helpers", () => {
+  it("splits performers on commas and b2b but keeps duo names", () => {
+    expect(splitPerformers("A, B b2b C")).toEqual(["A", "B", "C"]);
+    expect(splitPerformers("Above & Beyond")).toEqual(["Above & Beyond"]);
+  });
+
+  it("checks calendar dates", () => {
+    expect(isValidDate("2024-02-29")).toBe(true);
+    expect(isValidDate("2023-02-29")).toBe(false);
+    expect(isValidDate("29-02-2024")).toBe(false);
+  });
+});

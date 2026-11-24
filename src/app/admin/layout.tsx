@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isAppError } from "@/lib/errors";
+import { requireAdmin } from "@/server/admin/require-admin";
+
+export const metadata: Metadata = {
+  title: "Editor",
+  robots: { index: false, follow: false },
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  try {
+    await requireAdmin();
+  } catch (error) {
+    if (isAppError(error)) notFound();
+    throw error;
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
+      <nav aria-label="Editor" className="mb-8 flex items-center gap-4 border-b border-border pb-4 text-sm">
+        <span className="rounded-sm bg-primary px-2 py-0.5 font-bold text-primary-foreground">Editor</span>
+        <Link href="/admin/sets" className="font-medium hover:text-primary">
+          DJ sets
+        </Link>
+        <Link href="/admin/sets/new" className="font-medium hover:text-primary">
+          Add a set
+        </Link>
+      </nav>
+      {children}
+    </div>
+  );
+}

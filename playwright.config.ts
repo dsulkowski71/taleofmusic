@@ -27,6 +27,11 @@ export default defineConfig({
       PORT: String(PORT),
       HOSTNAME: "127.0.0.1",
       NEXT_PUBLIC_SITE_URL: baseURL,
+      // Editor tests: test database and test credentials (never production values).
+      DATABASE_URL: process.env.DATABASE_URL ?? "",
+      ADMIN_USERNAME: process.env.ADMIN_USERNAME ?? "",
+      ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "",
+      SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED ?? "false",
     },
   },
 });
