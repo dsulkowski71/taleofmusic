@@ -108,7 +108,14 @@ export async function importFromUrl(input: string, deps: ImportDeps): Promise<Im
     if (!source) return { ok: false, message: LINK_ERRORS.not_a_set_page };
     return {
       ok: true,
-      preview: { source, proposals: [], proposalOrigin: "none", notes, metadataFetched: false },
+      preview: {
+        source,
+        proposals: [],
+        proposalOrigin: "none",
+        proposalAuthor: null,
+        notes,
+        metadataFetched: false,
+      },
     };
   }
 
