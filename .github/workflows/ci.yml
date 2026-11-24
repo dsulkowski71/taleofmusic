@@ -86,6 +86,20 @@ jobs:
       - name: End-to-end tests (standalone server)
         run: pnpm test:e2e
 
+      # Screenshots for visual review, kept on a separate branch (never merged into main).
+      - name: Publish page screenshots to ci-screenshots branch
+        if: github.event_name == 'push' && hashFiles('test-results/screens/*.png') != ''
+        run: |
+          tmp="$(mktemp -d)"
+          cp test-results/screens/*.png "$tmp"/
+          cd "$tmp"
+          git init -q -b ci-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots for ${GITHUB_SHA::7} [skip ci]"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
+
       - name: Upload page screenshots
         if: always()
         uses: actions/upload-artifact@v5
