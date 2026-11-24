@@ -67,7 +67,12 @@ export function SetPlayer({ sources, title }: { sources: PlayerSource[]; title: 
           loading="lazy"
         />
       ) : (
-        <div className="relative flex aspect-video w-full max-w-4xl flex-col items-center justify-center gap-4 overflow-hidden rounded-lg border border-border bg-card p-6 text-center">
+        <div
+          className={cn(
+            "relative flex w-full max-w-4xl flex-col items-center justify-center gap-4 overflow-hidden rounded-lg border border-border bg-card p-6 text-center",
+            active.platform === "youtube" ? "aspect-video" : "min-h-40",
+          )}
+        >
           {active.thumbnailUrl ? (
             <Image
               src={active.thumbnailUrl}
