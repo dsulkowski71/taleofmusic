@@ -148,7 +148,11 @@ describe("DJ sets and sources", () => {
     const externalId = testSlug("upload");
     const first = await createSet(db);
     const second = await createSet(db);
-    const upload = { platform: "mixcloud" as const, externalId, url: "https://www.mixcloud.com/a/b/" };
+    const upload = {
+      platform: "mixcloud" as const,
+      externalId,
+      url: "https://www.mixcloud.com/a/b/",
+    };
     await db.insert(setSources).values({ djSetId: first, ...upload });
     await expectConstraintError(
       db.insert(setSources).values({ djSetId: second, ...upload }),
