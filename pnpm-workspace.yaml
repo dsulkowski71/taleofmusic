@@ -1,0 +1,6 @@
+# Single-package project. This file only holds pnpm settings.
+# pnpm 10+ blocks dependency install scripts by default — allow only the ones we need.
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver
+  - esbuild
