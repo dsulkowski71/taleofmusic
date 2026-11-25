@@ -18,8 +18,19 @@ const done = () =>
 export async function POST(request: NextRequest) {
   // Only from our own pages.
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(siteConfig.url).origin && origin !== request.nextUrl.origin) {
-    return done();
+  if (origin) {
+    let originHost = "";
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      return done();
+    }
+    const allowed = [
+      new URL(siteConfig.url).host,
+      request.headers.get("x-forwarded-host"),
+      request.headers.get("host"),
+    ];
+    if (!allowed.includes(originHost)) return done();
   }
   const address = clientKey(request.headers);
   if (!isDatabaseConfigured() || !viewLimiter.take(address).ok) return done();
