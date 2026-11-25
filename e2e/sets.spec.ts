@@ -159,8 +159,8 @@ test.describe("public pages", () => {
 
   test("the set list shows published sets only", async ({ page }) => {
     await page.goto("/sets");
-    await expect(page.getByRole("link", { name: richTitle })).toBeVisible();
-    await expect(page.getByRole("link", { name: thinTitle })).toBeVisible();
+    await expect(page.getByRole("link", { name: richTitle, exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: thinTitle, exact: true })).toBeVisible();
     await expect(page.getByText(`Draft Performer ${run}`)).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
   });
@@ -183,7 +183,7 @@ test("changing the address keeps the old one as a permanent redirect", async ({
   request,
 }) => {
   await page.goto(`/admin/sets?q=${encodeURIComponent(richTitle)}`);
-  await page.getByRole("link", { name: richTitle }).click();
+  await page.getByRole("link", { name: richTitle, exact: true }).click();
   const newSlug = `${richSlug}-renamed`;
   await page.getByLabel("Page address").fill(newSlug);
   await page.getByRole("button", { name: "Save address" }).click();

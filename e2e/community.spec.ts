@@ -314,7 +314,7 @@ test("plays are counted once per visitor and members can save a set", async ({ b
   await page.locator("article header").getByRole("button", { name: /^Save/ }).click();
   await expect(page.getByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/account/saved");
-  await expect(page.getByRole("link", { name: setTitle })).toBeVisible();
+  await expect(page.getByRole("link", { name: setTitle, exact: true })).toBeVisible();
   await page.context().close();
 });
 

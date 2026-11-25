@@ -126,11 +126,13 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
     // remixes and mashups). Whether the row is verified is kept separately and shown as such.
     let trackId: string | null = null;
     const artist = cleanArtist(entry.artist);
-    if (!entry.isId && artist && entry.title) {
+    const title = smartCase(entry.title ?? "");
+    const version = smartCase(entry.version ?? "");
+    if (!entry.isId && artist && title) {
       const track = await resolveTrack(db, {
         artist,
-        title: entry.title,
-        version: entry.version || null,
+        title,
+        version: version || null,
       });
       trackId = track.trackId;
       stats.createdArtists += track.createdArtists;
@@ -144,8 +146,8 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
       startSeconds: entry.timestamp ? parseTimestamp(entry.timestamp) : null,
       trackId,
       rawArtist: artist || null,
-      rawTitle: entry.title || null,
-      rawVersion: entry.version || null,
+      rawTitle: title || null,
+      rawVersion: version || null,
       identification: entry.isId
         ? ("unidentified" as const)
         : trackId && entry.verified
@@ -167,7 +169,28 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
 /** Creates a draft set from an import, or updates an existing set. One transaction. */
 /** Bullets and marks some tracklists put before the artist ("= Artist", "• Artist"). */
 function cleanArtist(artist: string | undefined): string {
-  return (artist ?? "").replace(/^[=•*·>~+]+\s*/, "").trim();
+  return smartCase((artist ?? "").replace(/^[=•*·>~+]+\s*/, "").trim());
+}
+
+const LOWER_WORDS = new Set(["ft.", "feat.", "ft", "feat", "vs", "vs.", "x", "b2b", "&", "and"]);
+
+/**
+ * Text typed all in lower case gets capitals: "radical redemption" → "Radical Redemption",
+ * short words without vowels are abbreviations: "db & stf" → "DB & STF". Text with any capital
+ * letter is kept exactly as typed (stylised names); editors can still correct a row by hand.
+ */
+export function smartCase(value: string): string {
+  if (!value || value !== value.toLowerCase() || !/[a-z]/.test(value)) return value;
+  return value
+    .split(/(\s+)/)
+    .map((word, index) =>
+      index > 0 && LOWER_WORDS.has(word)
+        ? word
+        : /^[b-df-hj-np-tv-xz]{2,4}$/.test(word)
+          ? word.toUpperCase()
+          : word.replace(/^(\p{Ll})/u, (c) => c.toUpperCase()),
+    )
+    .join("");
 }
 
 export async function saveSet(

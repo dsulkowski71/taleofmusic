@@ -14,6 +14,7 @@ import {
   listSets,
   publishSet,
   saveSet,
+  smartCase,
   unpublishSet,
 } from "@/server/sets/set-service";
 import { createTestDb } from "../../../tests/db/helpers";
@@ -55,6 +56,16 @@ const form = (overrides: Partial<SetFormValues> = {}): SetFormValues => ({
     { timestamp: "4:35", artist: "", title: "", version: "", isId: true, verified: false, raw: "" },
   ],
   ...overrides,
+});
+
+describe("spelling of tracklist rows", () => {
+  it("capitalises text typed in lower case and keeps typed capitals", () => {
+    expect(smartCase("radical redemption")).toBe("Radical Redemption");
+    expect(smartCase("db & stf & radical redemption")).toBe("DB & STF & Radical Redemption");
+    expect(smartCase("movin on")).toBe("Movin On");
+    expect(smartCase("adriatique ft. sissa")).toBe("Adriatique ft. Sissa");
+    expect(smartCase("deadmau5 x Kaskade")).toBe("deadmau5 x Kaskade");
+  });
 });
 
 describe("saveSet (new)", () => {
