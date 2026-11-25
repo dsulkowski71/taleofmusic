@@ -17,9 +17,13 @@ async function databaseCheck(): Promise<string> {
     ]);
     return "ok";
   } catch (error) {
-    const code = (error as { code?: string }).code;
-    const message = error instanceof Error ? error.message : "";
-    return `error: ${code ?? message.replace(/\S+@\S+|postgres\S*/g, "…").slice(0, 80)}`;
+    // Drizzle wraps the driver error: the reason is in `cause` (e.g. ECONNREFUSED, 28P01).
+    const cause = (error as { cause?: unknown }).cause ?? error;
+    const code = (cause as { code?: string }).code;
+    const message = cause instanceof Error ? cause.message : String(cause);
+    const safe = message.replace(/\S+@\S+|postgres\S*/g, "…").slice(0, 120);
+    console.error("[health] database check failed:", code ?? "", safe);
+    return `error: ${code ? `${code} ` : ""}${safe}`;
   }
 }
 
