@@ -282,23 +282,40 @@ export default async function TrackPage({ params }: Props) {
           </ul>
         </section>
 
-        {track.otherVersions.length > 0 ? (
+        {track.versions.length > 0 ? (
           <section aria-labelledby="versions-heading">
             <h2 id="versions-heading" className="text-xl font-bold">
-              Other versions
+              Every version of {track.title}
             </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The original and every remix, edit or version played in published DJ sets.
+            </p>
             <ul className="mt-4 divide-y divide-border border-y border-border">
-              {track.otherVersions.map((version) => (
-                <li key={version.slug} className="py-3">
-                  <Link
-                    href={`/tracks/${version.slug}` as Route}
-                    className="font-semibold hover:text-primary"
-                  >
-                    {version.title}
-                  </Link>
-                  {version.version ? (
-                    <span className="text-muted-foreground"> ({version.version})</span>
-                  ) : null}
+              {track.versions.map((version) => (
+                <li key={version.slug} className="flex items-baseline justify-between gap-4 py-3">
+                  {version.current ? (
+                    <span aria-current="page" className="font-semibold">
+                      {version.version ?? "Original"}{" "}
+                      <span className="text-sm font-normal text-muted-foreground">(this page)</span>
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/tracks/${version.slug}` as Route}
+                      className="font-semibold hover:text-primary hover:underline"
+                    >
+                      {version.version ?? "Original"}
+                    </Link>
+                  )}
+                  <span className="tabular shrink-0 text-sm text-muted-foreground">
+                    {version.sets === 0
+                      ? "not played on its own yet"
+                      : `${version.sets} ${version.sets === 1 ? "set" : "sets"}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
                 </li>
               ))}
             </ul>

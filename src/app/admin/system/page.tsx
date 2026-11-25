@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { ApplyMigrations } from "@/features/catalog-admin/components/apply-migrations";
+import { RebuildTracks } from "@/features/catalog-admin/components/rebuild-tracks";
 import { getDb } from "@/server/db/client";
 import { migrationStatus, type MigrationStatus } from "@/server/maintenance/migrations";
 
@@ -68,6 +69,16 @@ export default async function SystemPage() {
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">Connect the database first.</p>
         )}
+      </section>
+      <section aria-labelledby="tracks-heading" className="mt-10 max-w-3xl">
+        <h2 id="tracks-heading" className="text-xl font-bold">
+          Track versions
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          New sets do this by themselves. For sets saved earlier: gives every remix or edit its
+          original track, so each original&apos;s page lists all its versions. Safe to run again.
+        </p>
+        {status ? <RebuildTracks /> : null}
       </section>
     </>
   );

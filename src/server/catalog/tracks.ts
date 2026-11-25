@@ -1,4 +1,4 @@
-import { and, asc, countDistinct, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { evaluateTrackPage } from "@/features/artists/seo";
 import { parseArtistCredits, parseRemixCredits, type CreditRole } from "@/features/tracks/credits";
 import { normalizeName } from "@/lib/text/normalize";
@@ -34,7 +34,27 @@ export type ResolvedTrack = {
  * Turns a verified tracklist row into a track. The same title, version and main artists → the
  * existing track. A similar title by the same artists → a new track plus a review item.
  */
+/**
+ * Finds or creates the track for a tracklist row. A remix or other version also gets its
+ * original ("Drowning" for "Drowning (Avicii Remix)"), so the original's page can list every
+ * version that was played.
+ */
 export async function resolveTrack(
+  db: DbExecutor,
+  input: { artist: string; title: string; version: string | null },
+): Promise<ResolvedTrack> {
+  const resolved = await resolveOneTrack(db, input);
+  if (input.version?.trim()) {
+    const original = await resolveOneTrack(db, { ...input, version: null });
+    return {
+      ...resolved,
+      createdArtists: resolved.createdArtists + original.createdArtists,
+    };
+  }
+  return resolved;
+}
+
+async function resolveOneTrack(
   db: DbExecutor,
   input: { artist: string; title: string; version: string | null },
 ): Promise<ResolvedTrack> {
@@ -150,32 +170,120 @@ export async function resolveTrack(
 }
 
 /** Recomputes a track's visibility and indexability from published sets. */
-export async function refreshTrackPublication(db: DbExecutor, trackId: string) {
-  const [entity] = await db
-    .select({ mergedIntoId: entities.mergedIntoId })
-    .from(entities)
-    .where(eq(entities.id, trackId));
-  if (!entity) return null;
+/**
+ * The track and every other version of it: same title and at least one main artist in
+ * common ("Drowning", "Drowning (Avicii Remix)", "Drowning (Tiësto Remix)").
+ */
+export async function trackFamily(
+  db: DbExecutor,
+  trackId: string,
+): Promise<{ id: string; version: string | null }[]> {
+  const [row] = await db
+    .select({ titleNormalized: tracks.titleNormalized })
+    .from(tracks)
+    .where(eq(tracks.id, trackId));
+  if (!row) return [];
+  const mainIds = (
+    await db
+      .select({ artistId: trackArtists.artistId })
+      .from(trackArtists)
+      .where(and(eq(trackArtists.trackId, trackId), eq(trackArtists.role, "main")))
+  ).map((r) => r.artistId);
+  if (mainIds.length === 0) return [{ id: trackId, version: null }];
+  return db
+    .selectDistinct({ id: tracks.id, version: tracks.version })
+    .from(tracks)
+    .innerJoin(entities, eq(entities.id, tracks.id))
+    .innerJoin(trackArtists, and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")))
+    .where(
+      and(
+        eq(tracks.titleNormalized, row.titleNormalized),
+        inArray(trackArtists.artistId, mainIds),
+        isNull(entities.mergedIntoId),
+      ),
+    );
+}
+
+async function publishedSetCount(db: DbExecutor, trackIds: string[]): Promise<number> {
+  if (trackIds.length === 0) return 0;
   const [row] = await db
     .select({ sets: countDistinct(djSets.id) })
     .from(tracklistEntries)
     .innerJoin(djSets, eq(djSets.id, tracklistEntries.djSetId))
     .where(
       and(
-        eq(tracklistEntries.trackId, trackId),
+        inArray(tracklistEntries.trackId, trackIds),
         ne(tracklistEntries.identification, "unidentified"),
         eq(djSets.visibility, "published"),
       ),
     );
+  return row?.sets ?? 0;
+}
+
+/**
+ * Public or hidden, indexable or not, from the published sets the track was played in.
+ * The original (no version) counts the sets of all its versions, so it has a page as soon
+ * as any remix or edit of it was played; refreshing a version refreshes its original too.
+ */
+export async function refreshTrackPublication(
+  db: DbExecutor,
+  trackId: string,
+  options: { withOriginal?: boolean } = { withOriginal: true },
+) {
+  const [entity] = await db
+    .select({ mergedIntoId: entities.mergedIntoId, version: tracks.version })
+    .from(entities)
+    .innerJoin(tracks, eq(tracks.id, entities.id))
+    .where(eq(entities.id, trackId));
+  if (!entity) return null;
+  const isOriginal = !entity.version;
+  const family = await trackFamily(db, trackId);
+  const counted = isOriginal ? family.map((t) => t.id) : [trackId];
   const result = evaluateTrackPage({
     isMerged: Boolean(entity.mergedIntoId),
-    publishedSets: row?.sets ?? 0,
+    publishedSets: await publishedSetCount(db, counted),
   });
   await db
     .update(tracks)
     .set({ visibility: result.visibility, indexable: result.indexable })
     .where(eq(tracks.id, trackId));
+  if (!isOriginal && options.withOriginal !== false) {
+    for (const original of family.filter((t) => !t.version)) {
+      await refreshTrackPublication(db, original.id, { withOriginal: false });
+    }
+  }
   return result;
+}
+
+/**
+ * For tracks saved before originals were created automatically: gives every remix or version
+ * its original and refreshes which track pages are public. Safe to run more than once.
+ */
+export async function rebuildTrackFamilies(
+  db: DbExecutor,
+): Promise<{ versions: number; originalsCreated: number }> {
+  const versionRows = await db
+    .select({ id: tracks.id, title: tracks.title })
+    .from(tracks)
+    .innerJoin(entities, eq(entities.id, tracks.id))
+    .where(and(isNotNull(tracks.version), ne(tracks.version, ""), isNull(entities.mergedIntoId)));
+  let originalsCreated = 0;
+  for (const track of versionRows) {
+    const credits = await db
+      .select({ name: artists.name, role: trackArtists.role })
+      .from(trackArtists)
+      .innerJoin(artists, eq(artists.id, trackArtists.artistId))
+      .where(eq(trackArtists.trackId, track.id))
+      .orderBy(asc(trackArtists.position));
+    const main = credits.filter((c) => c.role === "main").map((c) => c.name);
+    if (main.length === 0) continue;
+    const featured = credits.filter((c) => c.role === "featured").map((c) => c.name);
+    const artist = `${main.join(" & ")}${featured.length > 0 ? ` ft. ${featured.join(" & ")}` : ""}`;
+    const original = await resolveOneTrack(db, { artist, title: track.title, version: null });
+    if (original.created) originalsCreated += 1;
+    await refreshTrackPublication(db, track.id);
+  }
+  return { versions: versionRows.length, originalsCreated };
 }
 
 /* ---------- Public pages ---------- */
@@ -195,6 +303,8 @@ export type PublicTrack = {
     youtubeUrl: string | null;
   }[];
   otherVersions: { slug: string; title: string; version: string | null }[];
+  /** Every public version, original first, with the number of published sets it was in. */
+  versions: { slug: string; title: string; version: string | null; sets: number; current: boolean }[];
 };
 
 export type PublicTrackLookup =
@@ -283,31 +393,35 @@ export async function getPublicTrackBySlug(
           .where(and(inArray(setSources.djSetId, setIds), eq(setSources.platform, "youtube")))
       : [];
 
-  const mainIds = (
-    await db
-      .select({ artistId: trackArtists.artistId })
-      .from(trackArtists)
-      .where(and(eq(trackArtists.trackId, id), eq(trackArtists.role, "main")))
-  ).map((r) => r.artistId);
-  const otherVersions =
-    mainIds.length > 0
+  // Every version of this track that has a public page, original first, with its sets.
+  const familyIds = (await trackFamily(db, id)).map((t) => t.id);
+  const versionRows =
+    familyIds.length > 1
       ? await db
-          .selectDistinct({ slug: tracks.slug, title: tracks.title, version: tracks.version })
-          .from(tracks)
-          .innerJoin(
-            trackArtists,
-            and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")),
-          )
-          .where(
-            and(
-              eq(tracks.titleNormalized, row.track.titleNormalized),
-              ne(tracks.id, id),
-              eq(tracks.visibility, "published"),
-              inArray(trackArtists.artistId, mainIds),
+          .select({
+            id: tracks.id,
+            slug: tracks.slug,
+            title: tracks.title,
+            version: tracks.version,
+            sets: sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published' and ${tracklistEntries.identification} <> 'unidentified')`.mapWith(
+              Number,
             ),
-          )
-          .limit(20)
+          })
+          .from(tracks)
+          .leftJoin(tracklistEntries, eq(tracklistEntries.trackId, tracks.id))
+          .leftJoin(djSets, eq(djSets.id, tracklistEntries.djSetId))
+          .where(and(inArray(tracks.id, familyIds), eq(tracks.visibility, "published")))
+          .groupBy(tracks.id)
       : [];
+  const versions = versionRows
+    .map((v) => ({ slug: v.slug, title: v.title, version: v.version, sets: v.sets, current: v.id === id }))
+    .sort(
+      (x, y) =>
+        Number(Boolean(x.version)) - Number(Boolean(y.version)) ||
+        y.sets - x.sets ||
+        (x.version ?? "").localeCompare(y.version ?? ""),
+    );
+  const otherVersions = versions.filter((v) => !v.current);
 
   return {
     kind: "found",
@@ -331,6 +445,7 @@ export async function getPublicTrackBySlug(
         youtubeUrl: youtubeSources.find((s) => s.djSetId === a.setId)?.url ?? null,
       })),
       otherVersions,
+      versions: versions.length > 1 ? versions : [],
     },
   };
 }

@@ -23,6 +23,7 @@ import { importFromUrl, type ImportOutcome } from "@/server/import/import-servic
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
 import { decideMediaLink } from "@/server/community/media-links";
 import { applyMigrations, migrationStatus } from "@/server/maintenance/migrations";
+import { rebuildTrackFamilies } from "@/server/catalog/tracks";
 import { closeReport } from "@/server/community/reports";
 import { changeSetSlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet, type SaveResult } from "@/server/sets/set-service";
@@ -360,6 +361,28 @@ export async function applyMigrationsAction(): Promise<{ ok: boolean; message?: 
         after.pending.length === 0
           ? `Applied ${before.pending.length}. The schema is up to date.`
           : `Still waiting: ${after.pending.join(", ")}.`,
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Gives remixes their originals and refreshes which track pages are public. */
+export async function rebuildTrackFamiliesAction(): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const actor = await requireAdmin();
+    const db = getDb();
+    const result = await db.transaction((tx) => rebuildTrackFamilies(tx));
+    await recordAudit(db, actor, {
+      action: "system.rebuild_tracks",
+      entityKind: "system",
+      entityId: null,
+      summary: `Rebuilt track versions: ${result.versions} versions checked, ${result.originalsCreated} originals added`,
+    });
+    revalidatePath("/tracks");
+    return {
+      ok: true,
+      message: `Checked ${result.versions} versions, added ${result.originalsCreated} original${result.originalsCreated === 1 ? "" : "s"}.`,
     };
   } catch (error) {
     return failure(error);

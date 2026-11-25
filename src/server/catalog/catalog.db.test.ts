@@ -101,6 +101,28 @@ describe("verified tracklist rows", () => {
     expect((await artistByName(producer))?.visibility).toBe("published");
   });
 
+  it("give a remix its original, whose page lists every version played", async () => {
+    const dj = uniq("Family DJ");
+    const producer = uniq("Family Producer");
+    const title = uniq("Drowning");
+    await createPublishedSet(dj, [
+      row(`${producer} ft. ${uniq("Singer")}`, title, false, "Avicii Remix"),
+      row(producer, title, false, "Tiesto Remix"),
+    ]);
+    const originals = await db.select().from(tracks).where(eq(tracks.title, title));
+    const original = originals.find((t) => !t.version);
+    expect(original?.visibility).toBe("published");
+    const page = await getPublicTrackBySlug(db, original!.slug);
+    if (page.kind !== "found") throw new Error("original page missing");
+    expect(page.track.versions.map((v) => v.version)).toEqual([
+      null,
+      "Avicii Remix",
+      "Tiesto Remix",
+    ]);
+    expect(page.track.versions[0]).toMatchObject({ current: true, sets: 0 });
+    expect(page.track.versions[1]).toMatchObject({ sets: 1 });
+  });
+
   it("link the same track again instead of creating a duplicate", async () => {
     const producer = uniq("Linker");
     const title = uniq("Same Tune");
