@@ -201,7 +201,12 @@ export function playableSet(set: {
   slug: string;
   title: string;
   performers: string[];
-  sources: { platform: SetPlatformId; url: string; externalId: string; thumbnailUrl: string | null }[];
+  sources: {
+    platform: SetPlatformId;
+    url: string;
+    externalId: string;
+    thumbnailUrl: string | null;
+  }[];
 }): PlayableSet | null {
   const sources: PlayableSource[] = set.sources.flatMap((source) => {
     const embedUrl = embedUrlFor(source.platform, source.url, source.externalId, {

@@ -20,7 +20,7 @@ export function SetPlayer({ set }: { set: PlayableSet | null }) {
   return (
     <section
       aria-label="Player"
-      className="relative mt-8 flex max-w-4xl min-h-44 flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl bg-black p-6 text-center text-white"
+      className="relative mt-8 flex min-h-44 max-w-4xl flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl bg-black p-6 text-center text-white"
     >
       {set.thumbnailUrl ? (
         <Image

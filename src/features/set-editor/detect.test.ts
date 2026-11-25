@@ -47,7 +47,13 @@ describe("detectSetDetails", () => {
     expect(result).toMatchObject({
       performers: "Massano",
       displayTitle: "Massano - Live from Medellín 2026",
-      occasion: { kind: "event", event: "Medellín", city: "Medellín", country: "Colombia", venue: "" },
+      occasion: {
+        kind: "event",
+        event: "Medellín",
+        city: "Medellín",
+        country: "Colombia",
+        venue: "",
+      },
     });
     expect(detect("DJ Isaac - Live at Qlimax 2023").displayTitle).toBe(
       "DJ Isaac - Live at Qlimax 2023",

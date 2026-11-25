@@ -210,8 +210,18 @@ describe("embedUrlFor", () => {
       title: "A - B 2026",
       performers: ["A", "C"],
       sources: [
-        { platform: "mixcloud", url: "https://www.mixcloud.com/a/b/", externalId: "a/b", thumbnailUrl: "https://evil.example/x.jpg" },
-        { platform: "youtube", url: "https://www.youtube.com/watch?v=abcDEF12345", externalId: "abcDEF12345", thumbnailUrl: "https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg" },
+        {
+          platform: "mixcloud",
+          url: "https://www.mixcloud.com/a/b/",
+          externalId: "a/b",
+          thumbnailUrl: "https://evil.example/x.jpg",
+        },
+        {
+          platform: "youtube",
+          url: "https://www.youtube.com/watch?v=abcDEF12345",
+          externalId: "abcDEF12345",
+          thumbnailUrl: "https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg",
+        },
       ],
     });
     expect(set).toMatchObject({
@@ -225,7 +235,14 @@ describe("embedUrlFor", () => {
         slug: "x",
         title: "X",
         performers: [],
-        sources: [{ platform: "soundcloud", url: "https://evil.example/a", externalId: "x", thumbnailUrl: null }],
+        sources: [
+          {
+            platform: "soundcloud",
+            url: "https://evil.example/a",
+            externalId: "x",
+            thumbnailUrl: null,
+          },
+        ],
       }),
     ).toBeNull();
   });

@@ -138,7 +138,10 @@ test.describe("public pages", () => {
     await expect(bar).toContainText(richTitle);
     await expect(bar.locator("iframe")).toHaveAttribute("src", /autoplay=1/);
     // Moving to another page (client navigation) keeps the same player going.
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "DJ Sets" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "DJ Sets" })
+      .click();
     await expect(page).toHaveURL(/\/sets$/);
     await expect(bar.locator("iframe")).toHaveCount(1);
     await expect(page.getByRole("button", { name: `Now playing: ${richTitle}` })).toBeVisible();
