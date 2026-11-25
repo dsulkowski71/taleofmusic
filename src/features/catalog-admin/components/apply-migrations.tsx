@@ -22,15 +22,16 @@ export function ApplyMigrations({ count }: { count: number }) {
         onConfirm={() =>
           startTransition(async () => {
             const result = await applyMigrationsAction();
-            setMessage({ ok: result.ok, text: result.message ?? (result.ok ? "Done." : "Failed.") });
+            setMessage({
+              ok: result.ok,
+              text: result.message ?? (result.ok ? "Done." : "Failed."),
+            });
             router.refresh();
           })
         }
       />
       {message ? (
-        <FormMessage tone={message.ok ? "hint" : "error"}>
-          {message.text}
-        </FormMessage>
+        <FormMessage tone={message.ok ? "hint" : "error"}>{message.text}</FormMessage>
       ) : null}
     </div>
   );

@@ -32,7 +32,12 @@ export function getDb(): Database {
     const pool = new Pool({
       connectionString: serverEnv.DATABASE_URL,
       ...(caFile
-        ? { ssl: { ca: readFileSync(path.resolve(process.cwd(), caFile), "utf8"), rejectUnauthorized: true } }
+        ? {
+            ssl: {
+              ca: readFileSync(path.resolve(process.cwd(), caFile), "utf8"),
+              rejectUnauthorized: true,
+            },
+          }
         : {}),
       max: POOL_MAX_CONNECTIONS,
       idleTimeoutMillis: 30_000,

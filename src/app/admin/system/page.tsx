@@ -12,7 +12,8 @@ async function load(): Promise<{ status: MigrationStatus | null; error: string |
     return { status: await migrationStatus(getDb()), error: null };
   } catch (error) {
     // Show the reason (no connection details, no password) so setup problems are visible.
-    const message = error instanceof Error ? error.message.replace(/postgres(ql)?:\/\/\S+/g, "…") : "";
+    const message =
+      error instanceof Error ? error.message.replace(/postgres(ql)?:\/\/\S+/g, "…") : "";
     return { status: null, error: `Can't reach the database: ${message.slice(0, 300)}` };
   }
 }
@@ -22,7 +23,10 @@ export default async function SystemPage() {
   const { status, error } = await load();
   const rows: [string, string][] = [
     ["Database", error ?? "Connected"],
-    ["Database certificate check", serverEnv.DATABASE_SSL_ROOT_CERT ? "On" : "Off (no CA file set)"],
+    [
+      "Database certificate check",
+      serverEnv.DATABASE_SSL_ROOT_CERT ? "On" : "Off (no CA file set)",
+    ],
     [
       "Search engines",
       serverEnv.SITE_INDEXABLE ? "Allowed" : "Blocked for the whole site (SITE_INDEXABLE=false)",
@@ -34,7 +38,10 @@ export default async function SystemPage() {
   ];
   return (
     <>
-      <PageHeader title="System" description="Setup checks for this server. Values are never shown." />
+      <PageHeader
+        title="System"
+        description="Setup checks for this server. Values are never shown."
+      />
       <dl className="mt-6 max-w-3xl divide-y divide-border border-y border-border text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr]">
