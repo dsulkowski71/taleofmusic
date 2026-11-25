@@ -11,6 +11,7 @@ import {
   entityConfig,
   type EntityKind,
   type FieldChange,
+  type FieldConfig,
 } from "@/features/admin/entity-config";
 
 /** Edit form with a "review changes" step: nothing is saved before the changes are shown. */
@@ -105,7 +106,7 @@ export function EntityEditForm({
 
   return (
     <form onSubmit={onPreview} className="max-w-2xl space-y-4" noValidate>
-      {config.fields.map((field) => (
+      {(config.fields as readonly FieldConfig[]).map((field) => (
         <div key={field.name} className="flex flex-col gap-2">
           <label htmlFor={`${id}-${field.name}`} className="text-sm font-semibold">
             {field.label}
@@ -115,13 +116,13 @@ export function EntityEditForm({
             type={field.type === "date" ? "date" : "text"}
             inputMode={field.type === "number" ? "numeric" : undefined}
             value={draft[field.name] ?? ""}
-            maxLength={"maxLength" in field ? field.maxLength : undefined}
+            maxLength={field.maxLength}
             onChange={(event) => setDraft((d) => ({ ...d, [field.name]: event.target.value }))}
             aria-invalid={message?.field === field.name ? true : undefined}
           />
           {message?.field === field.name ? (
             <FormMessage tone="error">{message.text}</FormMessage>
-          ) : "hint" in field && field.hint ? (
+          ) : field.hint ? (
             <FormMessage>{field.hint}</FormMessage>
           ) : null}
         </div>
