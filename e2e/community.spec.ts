@@ -70,7 +70,7 @@ test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) =
   await expect(page).toHaveURL(/\/sets\/.+suggest=2/);
   await expect(page.getByRole("radio", { name: /Identify an ID/ })).toBeChecked();
   await expect(page.getByLabel("Track in the tracklist")).toHaveValue("2");
-  await page.getByLabel("Artist").fill("Secret Artist");
+  await page.getByLabel("Artist", { exact: true }).fill("Secret Artist");
   await page.getByLabel("Title", { exact: true }).fill(idTitle);
   await page.getByRole("button", { name: "Send suggestion" }).click();
   await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
