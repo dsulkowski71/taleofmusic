@@ -6,6 +6,7 @@ import {
   isAllowedThumbnail,
   serializeJsonLd,
   setDescription,
+  setOccasionSentence,
   setPageHeading,
   setSeoTitle,
   youtubeTimeLink,
@@ -52,6 +53,60 @@ describe("setDescription", () => {
     });
     expect(description.length).toBeLessThanOrEqual(160);
     expect(description.endsWith(".")).toBe(true);
+  });
+});
+
+describe("set facts in the description and structured data", () => {
+  it("adds where and when it was played, unless the title already says it", () => {
+    expect(
+      setDescription({
+        displayTitle: "Test Artist – Main Stage",
+        trackCount: 10,
+        unidentifiedCount: 0,
+        platforms: ["youtube"],
+        occasion: "Tomorrowland 2025",
+        place: "De Schorre, Boom",
+        performedOn: "2025-07-20",
+      }),
+    ).toBe(
+      "Tracklist of Test Artist – Main Stage: 10 tracks. Played at Tomorrowland 2025, De Schorre, Boom on 20 July 2025. Listen on YouTube.",
+    );
+    expect(
+      setOccasionSentence({ displayTitle: "Test Artist @ Tomorrowland 2025", occasion: "Tomorrowland 2025" }),
+    ).toBeNull();
+    expect(setOccasionSentence({ displayTitle: "X", performedOn: "not a date" })).toBeNull();
+  });
+
+  it("adds recordedAt only with known facts", () => {
+    const base = {
+      url: "https://taleofmusic.com/sets/x",
+      siteUrl: "https://taleofmusic.com",
+      displayTitle: "X – Y",
+      performers: ["X"],
+      publishedAt: null,
+      image: null,
+      confirmedTracks: [],
+    };
+    const [without] = buildSetJsonLd(base);
+    expect(without).not.toHaveProperty("recordedAt");
+    const [withShow] = buildSetJsonLd({
+      ...base,
+      performance: {
+        name: "Awakenings 2025",
+        startDate: "2025-06-28",
+        place: { name: "Spaarnwoude", city: null, countryCode: "NL" },
+      },
+    });
+    expect(withShow?.recordedAt).toEqual({
+      "@type": "MusicEvent",
+      name: "Awakenings 2025",
+      startDate: "2025-06-28",
+      location: {
+        "@type": "Place",
+        name: "Spaarnwoude",
+        address: { "@type": "PostalAddress", addressCountry: "NL" },
+      },
+    });
   });
 });
 

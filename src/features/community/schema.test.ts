@@ -11,7 +11,7 @@ const base = {
   artist: "DJ Isaac",
   title: "I Want You",
   version: "",
-  details: "",
+  details: "Played on the label's radio show.",
   evidenceUrl: "",
 };
 
@@ -26,6 +26,17 @@ describe("submissionSchema", () => {
     expect(submissionSchema.safeParse({ ...base, title: " " }).success).toBe(false);
   });
 
+  it("needs an explanation of at least 10 characters", () => {
+    expect(submissionSchema.safeParse({ ...base, details: "" }).success).toBe(false);
+    expect(submissionSchema.safeParse({ ...base, details: "trust me" }).success).toBe(false);
+  });
+
+  it("lets an edit leave artist and title empty (keeps the current ones)", () => {
+    const edit = { ...base, kind: "correction" as const, artist: "", title: "", timestamp: "4:10" };
+    expect(submissionSchema.safeParse(edit).success).toBe(true);
+    expect(submissionSchema.safeParse({ ...edit, position: undefined }).success).toBe(false);
+  });
+
   it("needs a time for a missing track", () => {
     const missing = { ...base, kind: "missing_track" as const, position: undefined };
     expect(submissionSchema.safeParse(missing).success).toBe(false);
@@ -38,7 +49,10 @@ describe("submissionSchema", () => {
       false,
     );
     expect(
-      submissionSchema.safeParse({ ...base, details: "https://a.x https://b.x https://c.x" })
+      submissionSchema.safeParse({
+        ...base,
+        details: "Links: https://a.x https://b.x https://c.x",
+      })
         .success,
     ).toBe(false);
     expect(
