@@ -2,3 +2,4 @@ export * from "./enums";
 export * from "./entities";
 export * from "./catalog";
 export * from "./dj-sets";
+export * from "./community";

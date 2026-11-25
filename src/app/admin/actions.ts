@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { saveSetSchema, type SaveSetInput } from "@/features/set-editor/schema";
@@ -9,6 +10,7 @@ import { requireAdmin } from "@/server/admin/require-admin";
 import { addArtistAlias, removeArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
+import { sessions, users } from "@/server/db/schema";
 import {
   autofillPreview,
   splitPastedInput,
@@ -163,6 +165,32 @@ export async function rejectReviewAction(candidateId: string): Promise<ActionRes
     await requireAdmin();
     await rejectReview(getDb(), uuid.parse(candidateId));
     revalidatePath("/admin/review");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Roles and blocking of community accounts (editor password only). */
+export async function setUserAccessAction(
+  userId: string,
+  change: { role?: "user" | "moderator" | "admin"; status?: "active" | "banned" },
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await requireAdmin();
+    const id = z.uuid().parse(userId);
+    const parsed = z
+      .object({
+        role: z.enum(["user", "moderator", "admin"]).optional(),
+        status: z.enum(["active", "banned"]).optional(),
+      })
+      .parse(change);
+    await getDb().transaction(async (tx) => {
+      await tx.update(users).set(parsed).where(eq(users.id, id));
+      // Blocking signs the person out everywhere.
+      if (parsed.status === "banned") await tx.delete(sessions).where(eq(sessions.userId, id));
+    });
+    revalidatePath("/admin/users");
     return { ok: true };
   } catch (error) {
     return failure(error);

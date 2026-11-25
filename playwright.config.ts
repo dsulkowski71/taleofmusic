@@ -32,6 +32,7 @@ export default defineConfig({
       ADMIN_USERNAME: process.env.ADMIN_USERNAME ?? "",
       ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "",
       SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED ?? "false",
+      RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE ?? "50",
     },
   },
 });

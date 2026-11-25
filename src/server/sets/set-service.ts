@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
   splitPerformers,
@@ -357,4 +357,106 @@ export async function listSets(db: DbExecutor, limit = 100): Promise<SetListItem
     .orderBy(desc(djSets.updatedAt))
     .limit(limit);
   return rows.map((row) => ({ ...row, entryCount: Number(row.n ?? 0) }));
+}
+
+/* ---------- Changes accepted by a moderator ---------- */
+
+export type EntryChange = {
+  kind: "correction" | "missing_track" | "identification";
+  /** Current id of the row; rows are rewritten on save, so position + snapshot are the fallback. */
+  entryId: string | null;
+  position: number | null;
+  snapshot: string | null;
+  startSeconds: number | null;
+  artist: string;
+  title: string;
+  version: string | null;
+};
+
+/** "artist|title|version|seconds" — how a row looked when a submission was made. */
+export function entrySnapshot(entry: {
+  rawArtist: string | null;
+  rawTitle: string | null;
+  rawVersion: string | null;
+  startSeconds: number | null;
+}): string {
+  return [entry.rawArtist ?? "", entry.rawTitle ?? "", entry.rawVersion ?? "", entry.startSeconds ?? ""]
+    .join("|")
+    .slice(0, 700);
+}
+
+/**
+ * Applies an accepted community submission: the row gets the checked artist and title and is
+ * linked to its track (verified by the moderator). Official confirmation is never set here.
+ */
+export async function applyEntryChange(
+  db: DbExecutor,
+  setId: string,
+  change: EntryChange,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const before = await dependants(db, setId);
+  const track = await resolveTrack(db, {
+    artist: change.artist,
+    title: change.title,
+    version: change.version,
+  });
+  const values = {
+    rawArtist: change.artist,
+    rawTitle: change.title,
+    rawVersion: change.version,
+    trackId: track.trackId,
+    identification: "identified" as const,
+  };
+
+  if (change.kind === "missing_track") {
+    const rows = await db
+      .select({ position: tracklistEntries.position, startSeconds: tracklistEntries.startSeconds })
+      .from(tracklistEntries)
+      .where(eq(tracklistEntries.djSetId, setId))
+      .orderBy(asc(tracklistEntries.position));
+    const after =
+      change.startSeconds === null
+        ? undefined
+        : rows.find((row) => row.startSeconds !== null && row.startSeconds > (change.startSeconds ?? 0));
+    const position = after?.position ?? rows.length + 1;
+    // Make room without breaking the (set, position) uniqueness: move up out of range, then back.
+    await db
+      .update(tracklistEntries)
+      .set({ position: sql`${tracklistEntries.position} + 100000` })
+      .where(and(eq(tracklistEntries.djSetId, setId), gte(tracklistEntries.position, position)));
+    await db
+      .update(tracklistEntries)
+      .set({ position: sql`${tracklistEntries.position} - 99999` })
+      .where(and(eq(tracklistEntries.djSetId, setId), gte(tracklistEntries.position, 100000)));
+    await db.insert(tracklistEntries).values({
+      djSetId: setId,
+      position,
+      startSeconds: change.startSeconds,
+      ...values,
+    });
+  } else {
+    let entryId = change.entryId;
+    if (!entryId && change.position !== null) {
+      const [row] = await db
+        .select()
+        .from(tracklistEntries)
+        .where(and(eq(tracklistEntries.djSetId, setId), eq(tracklistEntries.position, change.position)));
+      if (row && entrySnapshot(row) === change.snapshot) entryId = row.id;
+    }
+    if (!entryId) {
+      return {
+        ok: false,
+        message: "The tracklist has changed since this was submitted. Edit the set by hand instead.",
+      };
+    }
+    await db
+      .update(tracklistEntries)
+      .set({
+        ...values,
+        ...(change.startSeconds !== null ? { startSeconds: change.startSeconds } : {}),
+      })
+      .where(and(eq(tracklistEntries.id, entryId), eq(tracklistEntries.djSetId, setId)));
+  }
+  await refreshCatalog(db, setId, before);
+  return { ok: true };
 }

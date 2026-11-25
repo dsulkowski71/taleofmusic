@@ -132,6 +132,7 @@ jobs:
           ADMIN_USERNAME: ci-editor
           ADMIN_PASSWORD: ci-only-password-not-a-secret
           SET_IMPORT_FETCH_ENABLED: "false"
+          RATE_LIMIT_SCALE: "50"
 
       # Screenshots for visual review, kept on a separate branch (never merged into main).
       - name: Publish page screenshots to ci-screenshots branch

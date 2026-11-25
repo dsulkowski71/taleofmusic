@@ -39,7 +39,10 @@ export function createRateLimiter(options: { limit: number; windowMs: number; ma
 }
 
 /** 60 searches a minute per client: generous for people, tight for scripts. */
-export const searchRateLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
+export const searchRateLimiter = createRateLimiter({
+  limit: 60 * Math.max(1, Number(process.env.RATE_LIMIT_SCALE) || 1),
+  windowMs: 60_000,
+});
 
 /** Client key from proxy headers (the hosting sits behind a reverse proxy). */
 export function clientKey(headers: Headers): string {

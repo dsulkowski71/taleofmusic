@@ -31,6 +31,11 @@ const serverEnvSchema = z.object({
       .default("true")
       .transform((value) => value === "true"),
   ),
+  /**
+   * Multiplies the per-client form and search limits. Keep 1 in production; automated tests
+   * (all requests from one address) use a higher value.
+   */
+  RATE_LIMIT_SCALE: z.preprocess(emptyToUndefined, z.coerce.number().min(1).max(1000).default(1)),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -53,6 +58,7 @@ export const serverEnv = parseServerEnv({
   ADMIN_USERNAME: process.env.ADMIN_USERNAME,
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
   SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED,
+  RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE,
 });
 
 /** True when the database connection string is set. */

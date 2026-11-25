@@ -40,6 +40,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin/review" className="font-medium hover:text-primary">
           Review
         </Link>
+        <Link href="/admin/moderation" className="font-medium hover:text-primary">
+          Moderation
+        </Link>
+        <Link href="/admin/users" className="font-medium hover:text-primary">
+          Members
+        </Link>
       </nav>
       {children}
     </div>

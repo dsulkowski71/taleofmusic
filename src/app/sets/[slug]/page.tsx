@@ -16,6 +16,7 @@ import {
   setPageHeading,
   setSeoTitle,
 } from "@/features/dj-sets/seo";
+import { CommunitySection } from "@/features/community/components/community-section";
 import { editionName } from "@/features/occasions/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { getDb } from "@/server/db/client";
@@ -28,7 +29,10 @@ import {
 // Always rendered on the server from the database (no stale copies after edits).
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ suggest?: string | string[] }>;
+};
 
 /** One lookup per request, shared by generateMetadata and the page. */
 const lookupSet = cache(async (slug: string): Promise<PublicSetLookup> => {
@@ -75,8 +79,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function SetPage({ params }: Props) {
+export default async function SetPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const suggestParam = (await searchParams)?.suggest;
+  const suggestPosition = Number(typeof suggestParam === "string" ? suggestParam : NaN);
   const result = await lookupSet(slug);
   if (result.kind === "redirect") permanentRedirect(`/sets/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
@@ -242,6 +248,13 @@ export default async function SetPage({ params }: Props) {
         </h2>
         <Tracklist entries={set.entries} youtubeUrl={youtube?.url ?? null} />
       </section>
+
+      {set.visibility === "published" ? (
+        <CommunitySection
+          set={set}
+          initialPosition={Number.isInteger(suggestPosition) ? suggestPosition : undefined}
+        />
+      ) : null}
 
       <section aria-labelledby="sources-heading" className="mt-12">
         <h2 id="sources-heading" className="text-lg font-bold">

@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { MainNav } from "@/components/layout/main-nav";
@@ -27,6 +27,11 @@ export function SiteHeader() {
         <Button asChild variant="ghost" size="icon">
           <Link href="/search" aria-label="Search">
             <Search className="size-5" aria-hidden="true" />
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="icon">
+          <Link href="/account" aria-label="Your account">
+            <UserRound className="size-5" aria-hidden="true" />
           </Link>
         </Button>
 

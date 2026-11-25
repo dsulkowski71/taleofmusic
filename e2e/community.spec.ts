@@ -1,0 +1,135 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+/** Accounts, ID Hunter, suggestions and moderation. Disposable test database; synthetic data. */
+const username = process.env.ADMIN_USERNAME ?? "";
+const password = process.env.ADMIN_PASSWORD ?? "";
+test.skip(!username || !password || !process.env.DATABASE_URL, "Needs ADMIN_* and DATABASE_URL");
+test.describe.configure({ mode: "serial" });
+
+const run = Date.now().toString(36);
+const member = { name: `Hunter ${run}`, email: `hunter-${run}@example.com`, password: "a-long-member-password" };
+const setTitle = `Community Night ${run} – Warehouse`;
+const idTitle = `Found It ${run}`;
+
+async function editorPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ httpCredentials: { username, password } });
+  return context.newPage();
+}
+
+let memberState: Awaited<ReturnType<ReturnType<Page["context"]>["storageState"]>> | undefined;
+
+async function memberPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ storageState: memberState });
+  return context.newPage();
+}
+
+test("the editor publishes a set with an unidentified track", async ({ browser }) => {
+  const page = await editorPage(browser);
+  await page.goto("/admin/sets/new");
+  await page.getByLabel("Link to the set").fill(`https://www.mixcloud.com/community-dj/${run}/`);
+  await page.getByRole("button", { name: "Load details" }).click();
+  await page.getByLabel("Paste a tracklist").fill(
+    ["01. Opener - First Tune | 00:00", "02. ID - ID | 04:30", "03. Closer - Last Tune | 09:00"].join("\n"),
+  );
+  await page.getByRole("button", { name: "Add tracks", exact: true }).click();
+  // Make sure row 2 is an ID.
+  const idBoxes = page.getByLabel("Unidentified (ID)");
+  if (!(await idBoxes.nth(1).isChecked())) await idBoxes.nth(1).check();
+  await page.getByLabel("Public name").fill(setTitle);
+  await page.getByLabel("Performers").fill(`Community DJ ${run}`);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page).toHaveURL(/\/admin\/sets\/[0-9a-f-]{36}$/);
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByRole("button", { name: "Move back to draft" })).toBeVisible();
+  await page.context().close();
+});
+
+test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) => {
+  await page.goto("/id-hunter");
+  const item = page.getByRole("listitem").filter({ hasText: setTitle });
+  await item.getByRole("link", { name: "I know this track" }).click();
+  await expect(page).toHaveURL(/suggest=2/);
+  await page.getByRole("link", { name: "Sign in to suggest" }).click();
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.getByLabel("Name shown with your suggestions").fill(member.name);
+  await page.getByLabel("Email").fill(member.email);
+  await page.getByLabel("Password").fill(member.password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  // Back on the set, at the form, with the ID row chosen.
+  await expect(page).toHaveURL(/\/sets\/.+suggest=2/);
+  await expect(page.getByRole("radio", { name: /Identify an ID/ })).toBeChecked();
+  await expect(page.getByLabel("Track in the tracklist")).toHaveValue("2");
+  await page.getByLabel("Artist").fill("Secret Artist");
+  await page.getByLabel("Title", { exact: true }).fill(idTitle);
+  await page.getByRole("button", { name: "Send suggestion" }).click();
+  await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
+  memberState = await page.context().storageState();
+
+  // Shown on the set as an unconfirmed community suggestion.
+  await page.reload();
+  await expect(page.getByText("Community suggestions — not confirmed")).toBeVisible();
+  const results = await new AxeBuilder({ page }).include("#suggest").analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("moderation is closed to members and visitors", async ({ browser, page }) => {
+  expect((await page.goto("/moderation"))?.status()).toBe(404);
+  const memberView = await memberPage(browser);
+  expect((await memberView.goto("/moderation"))?.status()).toBe(404);
+  await memberView.context().close();
+});
+
+test("the editor asks for evidence; the member sees the note and adds it", async ({ browser }) => {
+  const editor = await editorPage(browser);
+  await editor.goto("/admin/moderation");
+  await editor.getByRole("link", { name: `Secret Artist – ${idTitle}` }).click();
+  await editor.getByRole("radio", { name: "Ask for evidence" }).check();
+  await editor.getByLabel(/Note to the submitter/).fill("Where did you hear it?");
+  await editor.getByRole("button", { name: "Save decision" }).click();
+  await expect(editor.getByText(/Saved\. The submitter can see/)).toBeVisible();
+
+  const page = await memberPage(browser);
+  await page.goto("/account");
+  await expect(page.getByText("Evidence requested")).toBeVisible();
+  await page.getByRole("link", { name: `Secret Artist – ${idTitle}` }).click();
+  await expect(page.getByText("Where did you hear it?")).toBeVisible();
+  await page.getByLabel("Note (optional)").fill("Played on the label's radio show.");
+  await page.getByRole("button", { name: "Add evidence" }).click();
+  await expect(page.getByText("Evidence added.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Under review").first()).toBeVisible();
+  await page.context().close();
+
+  // Accept: the row becomes a verified track (never "officially confirmed").
+  await editor.reload();
+  await editor.getByRole("radio", { name: "Accept" }).check();
+  await editor.getByRole("button", { name: "Save decision" }).click();
+  await expect(editor.getByText(/Saved\./)).toBeVisible();
+  await editor.screenshot({ path: "test-results/screens/stage09-moderation.png", fullPage: true });
+  await editor.context().close();
+});
+
+test("the accepted ID shows in the tracklist as verified", async ({ page }) => {
+  await page.goto("/id-hunter");
+  await page.goto(`/search?q=${encodeURIComponent(`community night ${run}`)}`);
+  await page.getByRole("link", { name: setTitle }).first().click();
+  const row = page.getByRole("listitem").filter({ hasText: idTitle });
+  await expect(row.getByText("Verified")).toBeVisible();
+  await expect(row.getByText("Confirmed")).toHaveCount(0);
+});
+
+test("the editor can make a member a moderator", async ({ browser }) => {
+  const editor = await editorPage(browser);
+  await editor.goto("/admin/users");
+  await editor.getByLabel(`Role of ${member.name}`).selectOption("moderator");
+  await expect(editor.getByLabel(`Role of ${member.name}`)).toHaveValue("moderator");
+  await editor.context().close();
+
+  const page = await memberPage(browser);
+  await page.goto("/account");
+  await page.getByRole("link", { name: "Moderation queue" }).click();
+  await expect(page.getByRole("heading", { name: "Moderation", level: 1 })).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/stage09-queue.png", fullPage: true });
+  await page.context().close();
+});
