@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { Transporter } from "nodemailer";
 import { serverEnv } from "@/config/env.server";
 
 export type Mail = { to: string; subject: string; text: string };
@@ -14,7 +15,7 @@ export function isMailEnabled(): boolean {
   return transport === "file" || transport === "log";
 }
 
-let smtp: Promise<import("nodemailer").Transporter> | null = null;
+let smtp: Promise<Transporter> | null = null;
 
 async function smtpTransport() {
   smtp ??= import("nodemailer").then((nodemailer) =>
