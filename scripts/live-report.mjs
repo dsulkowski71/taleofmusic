@@ -73,4 +73,4 @@ for (const r of rows) {
     `| ${cell(r.area)} | ${cell(r.name)} | ${r.project} | ${r.outcome} | ${(r.ms / 1000).toFixed(1)} s | ${cell(r.notes)} |`,
   );
 }
-console.log(out.join("\n"));
+process.stdout.write(`${out.join("\n")}\n`);
