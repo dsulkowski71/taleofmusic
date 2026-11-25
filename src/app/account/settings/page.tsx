@@ -31,7 +31,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="border-t border-border pt-8">
+    <section aria-labelledby={id} className="border-t border-border pt-8 first:border-t-0 first:pt-0">
       <h2 id={id} className="mb-4 text-lg font-bold">
         {title}
       </h2>
