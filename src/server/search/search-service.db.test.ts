@@ -120,7 +120,7 @@ describe("searchGrouped", () => {
     expect(result.groups).toEqual([]);
   });
 
-  it("labels unverified tracklists and lists only verified tracks", async () => {
+  it("labels unverified tracklists and lists every named track", async () => {
     const result = await searchGrouped(db, q(`summer ${word}`));
     const set = result.groups.find((g) => g.kind === "set")?.hits[0];
     expect(set?.set).toMatchObject({
@@ -128,10 +128,10 @@ describe("searchGrouped", () => {
       verifiedCount: 0,
       eventLabel: `Coastline ${word} 2025`,
     });
-    // Unverified rows ("Plain Tune") never become track results.
+    // Unverified rows ("Plain Tune") have their own track page too (owner's rule).
     expect(
-      (await searchGrouped(db, q(`plain tune ${word}`))).groups.map((g) => g.kind),
-    ).not.toContain("track");
+      (await searchGrouped(db, q("plain tune"))).groups.map((g) => g.kind),
+    ).toContain("track");
     const track = (await searchGrouped(db, q(`signal fire ${word}`))).groups.find(
       (g) => g.kind === "track",
     );

@@ -73,7 +73,7 @@ async function artistByName(name: string) {
 }
 
 describe("verified tracklist rows", () => {
-  it("become tracks; proposals stay proposals", async () => {
+  it("every named row becomes a track; unverified rows stay proposals", async () => {
     const dj = uniq("Verified DJ");
     const producer = uniq("Producer");
     const title = uniq("Anthem");
@@ -81,7 +81,8 @@ describe("verified tracklist rows", () => {
       row(producer, title, true),
       row(uniq("Someone"), uniq("Guess"), false),
     ]);
-    expect(result).toMatchObject({ createdTracks: 1 });
+    // Owner's rule: every named track gets its own page.
+    expect(result).toMatchObject({ createdTracks: 2 });
 
     const entries = await db
       .select()
@@ -90,7 +91,8 @@ describe("verified tracklist rows", () => {
       .orderBy(tracklistEntries.position);
     expect(entries[0]).toMatchObject({ identification: "identified" });
     expect(entries[0]?.trackId).toBeTruthy();
-    expect(entries[1]).toMatchObject({ identification: "proposed", trackId: null });
+    expect(entries[1]).toMatchObject({ identification: "proposed" });
+    expect(entries[1]?.trackId).toBeTruthy();
 
     const [track] = await db.select().from(tracks).where(eq(tracks.title, title));
     expect(track?.visibility).toBe("published");
