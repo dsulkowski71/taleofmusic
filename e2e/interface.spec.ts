@@ -164,7 +164,15 @@ test.describe("accessibility", () => {
       const serious = results.violations.filter(
         (v) => v.impact === "serious" || v.impact === "critical",
       );
-      expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      expect(
+        serious.map(
+          (v) =>
+            `${v.id}: ${v.help} — ${v.nodes
+              .slice(0, 3)
+              .map((n) => `${n.target.join(" ")} (${n.failureSummary?.split("\n")[1]?.trim() ?? ""})`)
+              .join("; ")}`,
+        ),
+      ).toEqual([]);
     });
   }
 });

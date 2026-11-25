@@ -140,7 +140,7 @@ jobs:
 
       # Screenshots for visual review, kept on a separate branch (never merged into main).
       - name: Publish page screenshots to ci-screenshots branch
-        if: github.event_name == 'push' && hashFiles('test-results/screens/*.png') != ''
+        if: always() && github.event_name == 'push' && hashFiles('test-results/screens/*.png') != ''
         run: |
           tmp="$(mktemp -d)"
           cp test-results/screens/*.png "$tmp"/
