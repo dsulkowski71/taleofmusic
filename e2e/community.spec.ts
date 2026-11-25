@@ -64,6 +64,9 @@ test("beside the tracklist: listen to an ID from its moment, then name it", asyn
     .getByRole("link", { name: "I know this track" })
     .click();
   await expect(page).toHaveURL(/suggest=2/);
+  // A time in the tracklist plays the set here, from that moment.
+  await page.getByRole("button", { name: "Play track 3 from 9:00" }).click();
+  await expect(page.getByRole("region", { name: "Now playing" }).locator("iframe")).toHaveCount(1);
   const panel = page.getByRole("complementary", { name: "Know this ID?" });
   await expect(panel).toContainText("Track 2");
   await panel.getByRole("button", { name: "Listen to track 2 at 4:30" }).click();

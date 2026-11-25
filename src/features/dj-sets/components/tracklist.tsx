@@ -6,6 +6,8 @@ import { playStyleBadges } from "@/features/dj-sets/play-styles";
 import { youtubeTimeLink } from "@/features/dj-sets/seo";
 import { mediaPlatformNames, searchLinks } from "@/features/tracks/media-links";
 import type { AcceptedMediaLink } from "@/server/community/media-links";
+import { TimeButton } from "@/features/player/time-button";
+import type { PlayableSet } from "@/features/player/types";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import type { PublicSet } from "@/server/sets/public-sets";
 
@@ -19,6 +21,8 @@ type TracklistProps = {
   actions?: { setId: string; signedIn: boolean };
   /** Accepted media links per track slug. */
   mediaLinks?: Record<string, AcceptedMediaLink[]>;
+  /** When the set can be played here, times play it from that moment in the player bar. */
+  playable?: PlayableSet | null;
 };
 
 /**
@@ -31,6 +35,7 @@ export function Tracklist({
   suggestPath,
   actions,
   mediaLinks = {},
+  playable = null,
 }: TracklistProps) {
   if (entries.length === 0) {
     return (
@@ -81,7 +86,14 @@ export function Tracklist({
               </span>
               <span className="tabular text-sm">
                 {time ? (
-                  timeLink ? (
+                  playable && entry.startSeconds !== null ? (
+                    <TimeButton
+                      set={playable}
+                      seconds={entry.startSeconds}
+                      time={time}
+                      track={`track ${entry.position}`}
+                    />
+                  ) : timeLink ? (
                     <a
                       href={timeLink}
                       rel="nofollow noopener noreferrer"
