@@ -72,7 +72,10 @@ describe("set facts in the description and structured data", () => {
       "Tracklist of Test Artist – Main Stage: 10 tracks. Played at Tomorrowland 2025, De Schorre, Boom on 20 July 2025. Listen on YouTube.",
     );
     expect(
-      setOccasionSentence({ displayTitle: "Test Artist @ Tomorrowland 2025", occasion: "Tomorrowland 2025" }),
+      setOccasionSentence({
+        displayTitle: "Test Artist @ Tomorrowland 2025",
+        occasion: "Tomorrowland 2025",
+      }),
     ).toBeNull();
     expect(setOccasionSentence({ displayTitle: "X", performedOn: "not a date" })).toBeNull();
   });

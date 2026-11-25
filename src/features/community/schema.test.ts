@@ -52,8 +52,7 @@ describe("submissionSchema", () => {
       submissionSchema.safeParse({
         ...base,
         details: "Links: https://a.x https://b.x https://c.x",
-      })
-        .success,
+      }).success,
     ).toBe(false);
     expect(
       submissionSchema.safeParse({ ...base, evidenceUrl: "javascript:alert(1)" }).success,
