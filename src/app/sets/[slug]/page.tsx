@@ -19,7 +19,10 @@ import {
 import { CommunitySection } from "@/features/community/components/community-section";
 import { editionName } from "@/features/occasions/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
+import { LikeButton } from "@/features/engagement/like-button";
+import { ViewBeacon } from "@/features/engagement/view-beacon";
 import { getCurrentUser } from "@/server/auth/session";
+import { hasLiked, likeCount, setViews } from "@/server/engagement/engagement";
 import { acceptedLinksBySlug } from "@/server/community/media-links";
 import { getDb } from "@/server/db/client";
 import {
@@ -103,13 +106,18 @@ export default async function SetPage({ params, searchParams }: Props) {
   if (result.kind === "redirect") permanentRedirect(`/sets/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
   const { set } = result;
-  const [user, mediaLinks] = await Promise.all([
-    getCurrentUser(),
+  const db = getDb();
+  const user = await getCurrentUser();
+  const [mediaLinks, plays, likes, liked] = await Promise.all([
     acceptedLinksBySlug(
-      getDb(),
+      db,
       set.entries.map((e) => e.trackSlug).filter((slug): slug is string => Boolean(slug)),
     ),
+    setViews(db, set.id, 30),
+    likeCount(db, "set", set.id),
+    user ? hasLiked(db, user.id, "set", set.id) : Promise.resolve(false),
   ]);
+  const published = set.visibility === "published";
 
   const heading = setPageHeading(set.displayTitle);
   const url = absoluteUrl(`/sets/${set.slug}`);
@@ -267,9 +275,28 @@ export default async function SetPage({ params, searchParams }: Props) {
             <dt className="text-muted-foreground">Tracks</dt>
             <dd className="tabular font-semibold">{set.entries.length}</dd>
           </div>
+          {published ? (
+            <div>
+              <dt className="text-muted-foreground">Plays, last 30 days</dt>
+              <dd className="tabular font-semibold">{plays}</dd>
+            </div>
+          ) : null}
         </dl>
+        {published ? (
+          <div className="mt-5">
+            <LikeButton
+              kind="set"
+              targetId={set.id}
+              initialLiked={liked}
+              initialCount={likes}
+              signedIn={Boolean(user)}
+              returnTo={`/sets/${set.slug}`}
+            />
+          </div>
+        ) : null}
       </header>
 
+      {published ? <ViewBeacon setId={set.id} /> : null}
       <SetPlayer sources={players} title={set.displayTitle} />
 
       <section aria-labelledby="tracklist-heading" className="mt-12">

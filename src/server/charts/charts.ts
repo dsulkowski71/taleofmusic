@@ -4,7 +4,7 @@ import type { DbExecutor } from "@/server/db/types";
 /**
  * Charts computed from published data only: what appears in published sets, what the
  * community identified. Nothing here is estimated — every number is a count of real rows.
- * (Views and likes are not collected, so there are no "most viewed" charts.)
+ * Plays are counted without cookies; likes need an account and at least three members.
  */
 
 export type ChartTrack = {
@@ -132,6 +132,68 @@ export async function topContributors(
   return result.rows;
 }
 
+export type ChartSet = { slug: string; title: string; count: number };
+
+/** Likes must come from at least this many members before something is ranked. */
+export const MIN_LIKES_FOR_CHART = 3;
+
+/** Sets with the most plays (counted without cookies) in the last `days` days. */
+export async function mostViewedSets(
+  db: DbExecutor,
+  options: { days?: number; limit?: number } = {},
+): Promise<ChartSet[]> {
+  const days = Math.min(Math.max(options.days ?? 30, 1), 365);
+  const result = await db.execute<ChartSet>(sql`
+    SELECT s.slug, s.display_title AS title, SUM(v.views)::int AS count
+    FROM set_daily_views v
+    JOIN dj_sets s ON s.id = v.dj_set_id
+    WHERE v.day >= (now() at time zone 'utc')::date - ${days - 1}::int AND ${LIVE_SET}
+    GROUP BY s.id
+    ORDER BY count DESC, s.published_at DESC
+    LIMIT ${Math.min(Math.max(options.limit ?? 10, 1), 100)}`);
+  return result.rows;
+}
+
+/** Sets saved by the most members in the last `days` days (at least MIN_LIKES_FOR_CHART). */
+export async function mostLikedSets(
+  db: DbExecutor,
+  options: { days?: number; limit?: number } = {},
+): Promise<ChartSet[]> {
+  const days = Math.min(Math.max(options.days ?? 30, 1), 365);
+  const result = await db.execute<ChartSet>(sql`
+    SELECT s.slug, s.display_title AS title, COUNT(*)::int AS count
+    FROM set_likes l
+    JOIN dj_sets s ON s.id = l.dj_set_id
+    WHERE l.created_at >= now() - make_interval(days => ${days}) AND ${LIVE_SET}
+    GROUP BY s.id
+    HAVING COUNT(*) >= ${MIN_LIKES_FOR_CHART}
+    ORDER BY count DESC, s.published_at DESC
+    LIMIT ${Math.min(Math.max(options.limit ?? 10, 1), 100)}`);
+  return result.rows;
+}
+
+/** Tracks saved by the most members in the last `days` days (at least MIN_LIKES_FOR_CHART). */
+export async function mostLikedTracks(
+  db: DbExecutor,
+  options: { days?: number; limit?: number } = {},
+): Promise<ChartTrack[]> {
+  const days = Math.min(Math.max(options.days ?? 30, 1), 365);
+  const result = await db.execute<ChartTrack>(sql`
+    SELECT t.slug, t.title, t.version,
+      (SELECT string_agg(a.name, ', ' ORDER BY ta.position)
+         FROM track_artists ta JOIN artists a ON a.id = ta.artist_id
+        WHERE ta.track_id = t.id AND ta.role = 'main') AS artists,
+      COUNT(*)::int AS sets
+    FROM track_likes l
+    JOIN tracks t ON t.id = l.track_id
+    WHERE l.created_at >= now() - make_interval(days => ${days}) AND t.visibility = 'published'
+    GROUP BY t.id
+    HAVING COUNT(*) >= ${MIN_LIKES_FOR_CHART}
+    ORDER BY sets DESC, t.title_normalized ASC
+    LIMIT ${Math.min(Math.max(options.limit ?? 10, 1), 100)}`);
+  return result.rows;
+}
+
 export type Charts = {
   topTracks: ChartTrack[];
   trendingTracks: ChartTrack[];
@@ -139,17 +201,24 @@ export type Charts = {
   wantedIds: ChartId[];
   recentlyIdentified: ChartIdentified[];
   contributors: ChartContributor[];
+  viewedSets: ChartSet[];
+  likedSets: ChartSet[];
+  likedTracks: ChartTrack[];
 };
 
 export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts> {
-  const [top, trending, artists, wanted, recent, contributors] = await Promise.all([
-    topTracks(db, { limit }),
-    topTracks(db, { limit, sinceDays: 30 }),
-    topArtists(db, limit),
-    mostWantedIds(db, limit),
-    recentlyIdentified(db, limit),
-    topContributors(db, { limit }),
-  ]);
+  const [top, trending, artists, wanted, recent, contributors, viewed, likedSets, likedTracks] =
+    await Promise.all([
+      topTracks(db, { limit }),
+      topTracks(db, { limit, sinceDays: 30 }),
+      topArtists(db, limit),
+      mostWantedIds(db, limit),
+      recentlyIdentified(db, limit),
+      topContributors(db, { limit }),
+      mostViewedSets(db, { limit }),
+      mostLikedSets(db, { limit }),
+      mostLikedTracks(db, { limit }),
+    ]);
   return {
     topTracks: top,
     trendingTracks: trending,
@@ -157,5 +226,8 @@ export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts>
     wantedIds: wanted,
     recentlyIdentified: recent,
     contributors,
+    viewedSets: viewed,
+    likedSets,
+    likedTracks,
   };
 }

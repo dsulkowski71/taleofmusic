@@ -81,6 +81,9 @@ export default async function AccountPage({ searchParams }: Props) {
         <Button asChild variant="outline">
           <Link href="/account/settings">Settings</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href="/account/saved">Saved</Link>
+        </Button>
         {user.profilePublic && user.profileSlug ? (
           <Button asChild variant="outline">
             <Link href={`/members/${user.profileSlug}` as Route}>Public profile</Link>

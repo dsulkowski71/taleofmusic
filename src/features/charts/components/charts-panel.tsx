@@ -13,6 +13,30 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function chartList(charts: Charts): Chart[] {
   return [
     {
+      id: "most-viewed-sets",
+      title: "Most played sets",
+      note: "Most plays in the last 30 days (one per visitor a day, no cookies).",
+      empty: "Plays are counted from now on — check back soon.",
+      rows: charts.viewedSets.map((set) => ({
+        key: set.slug,
+        href: `/sets/${set.slug}` as Route,
+        primary: set.title,
+        value: plural(set.count, "play", "plays"),
+      })),
+    },
+    {
+      id: "most-liked-sets",
+      title: "Most saved sets",
+      note: "Saved by the most members in the last 30 days (3 or more).",
+      empty: "Sets appear here once three members save them.",
+      rows: charts.likedSets.map((set) => ({
+        key: set.slug,
+        href: `/sets/${set.slug}` as Route,
+        primary: set.title,
+        value: plural(set.count, "save", "saves"),
+      })),
+    },
+    {
       id: "top-tracks",
       title: "Top tracks",
       note: "Played in the most published sets.",
@@ -48,6 +72,19 @@ export function chartList(charts: Charts): Chart[] {
         href: `/artists/${a.slug}` as Route,
         primary: a.name,
         value: plural(a.sets, "set", "sets"),
+      })),
+    },
+    {
+      id: "most-liked-tracks",
+      title: "Most saved tracks",
+      note: "Saved by the most members in the last 30 days (3 or more).",
+      empty: "Tracks appear here once three members save them.",
+      rows: charts.likedTracks.map((t) => ({
+        key: t.slug,
+        href: `/tracks/${t.slug}` as Route,
+        primary: t.version ? `${t.title} (${t.version})` : t.title,
+        secondary: t.artists ?? undefined,
+        value: plural(t.sets, "save", "saves"),
       })),
     },
     {

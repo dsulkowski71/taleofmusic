@@ -31,6 +31,7 @@ import {
 import { getDb } from "@/server/db/client";
 import { clientKey } from "@/server/search/rate-limit";
 import {
+  likeLimiter,
   signInLimiter,
   signUpLimiter,
   submitLimiter,
@@ -43,6 +44,7 @@ import {
   withdrawSubmission,
 } from "@/server/community/submissions";
 import { submitMediaLink } from "@/server/community/media-links";
+import { setLike } from "@/server/engagement/engagement";
 import { createReport } from "@/server/community/reports";
 
 export type FormState = { ok: boolean; message: string; field?: string } | null;
@@ -188,6 +190,28 @@ export async function addMediaLinkAction(_: FormState, form: FormData): Promise<
     const result = await submitMediaLink(getDb(), user, fields(form, ["setId", "position", "url"]));
     if (!result.ok) return result;
     return { ok: true, message: "Thanks! The link shows after a moderator checks it." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Like (and save) or unlike a set or track. Returns the new total. */
+export async function setLikeAction(
+  kind: "set" | "track",
+  targetId: string,
+  liked: boolean,
+): Promise<{ ok: boolean; message?: string; likes?: number }> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, message: "Sign in to save and like." };
+    if (kind !== "set" && kind !== "track") return { ok: false, message: "Not found." };
+    if (!likeLimiter.take(clientKey(await headers())).ok) {
+      return { ok: false, message: "Too many changes. Try again later." };
+    }
+    const result = await setLike(getDb(), user.id, kind, String(targetId), liked === true);
+    if (!result.ok) return result;
+    revalidatePath("/account/saved");
+    return { ok: true, likes: result.likes };
   } catch (error) {
     return fail(error);
   }

@@ -252,6 +252,33 @@ test("row menu: copy a link, find the track, add a media link that shows after a
   await visitor.close();
 });
 
+test("plays are counted once per visitor and members can save a set", async ({ browser }) => {
+  const realBrowser =
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+  const visitorContext = await browser.newContext({ userAgent: realBrowser });
+  const visitor = await visitorContext.newPage();
+  await visitor.goto(`/search?q=${encodeURIComponent(`community night ${run}`)}`);
+  await visitor.getByRole("link", { name: setTitle }).first().click();
+  const setUrl = visitor.url();
+  // Signed out: the heart leads to sign-in.
+  await expect(visitor.getByRole("link", { name: /Save/ })).toHaveAttribute("href", /\/sign-in\?next=/);
+  const counted = visitor.waitForRequest((r) => r.url().endsWith("/api/views"), { timeout: 15_000 });
+  await counted;
+  await visitor.waitForTimeout(500);
+  await visitor.reload();
+  const plays = visitor.locator("dt", { hasText: "Plays, last 30 days" }).locator("xpath=following-sibling::dd");
+  await expect(plays).toHaveText("1");
+  await visitorContext.close();
+
+  const page = await memberPage(browser);
+  await page.goto(setUrl);
+  await page.getByRole("button", { name: /Save/ }).click();
+  await expect(page.getByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/account/saved");
+  await expect(page.getByRole("link", { name: setTitle })).toBeVisible();
+  await page.context().close();
+});
+
 test("the editor can make a member a moderator", async ({ browser }) => {
   const editor = await editorPage(browser);
   await editor.goto("/admin/users");

@@ -16,7 +16,10 @@ import {
   type PublicTrackLookup,
 } from "@/server/catalog/tracks";
 import { mediaPlatformNames, searchLinks } from "@/features/tracks/media-links";
+import { LikeButton } from "@/features/engagement/like-button";
+import { getCurrentUser } from "@/server/auth/session";
 import { acceptedLinksBySlug } from "@/server/community/media-links";
+import { hasLiked, likeCount } from "@/server/engagement/engagement";
 import { getDb } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
@@ -98,7 +101,14 @@ export default async function TrackPage({ params }: Props) {
   if (result.kind === "redirect") permanentRedirect(`/tracks/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
   const { track } = result;
-  const links = (await acceptedLinksBySlug(getDb(), [track.slug]))[track.slug] ?? [];
+  const db = getDb();
+  const user = await getCurrentUser();
+  const [linkMap, likes, liked] = await Promise.all([
+    acceptedLinksBySlug(db, [track.slug]),
+    likeCount(db, "track", track.id),
+    user ? hasLiked(db, user.id, "track", track.id) : Promise.resolve(false),
+  ]);
+  const links = linkMap[track.slug] ?? [];
 
   const url = absoluteUrl(`/tracks/${track.slug}`);
   const main = mainArtists(track);
@@ -172,6 +182,14 @@ export default async function TrackPage({ params }: Props) {
             "inline-flex rounded-full border border-input bg-card px-3 py-1 text-sm font-semibold hover:border-primary hover:text-primary";
           return (
             <div className="mt-6 space-y-3 text-sm">
+              <LikeButton
+                kind="track"
+                targetId={track.id}
+                initialLiked={liked}
+                initialCount={likes}
+                signedIn={Boolean(user)}
+                returnTo={`/tracks/${track.slug}`}
+              />
               {links.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-muted-foreground">Listen or buy</span>
