@@ -160,6 +160,8 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
 
   await page.goto(page.url().replace(/\?.*$/, ""));
   await page.getByRole("link", { name: "Missing a track", exact: true }).click();
+  // Wait for the navigation: the form opens fresh for the new choice.
+  await expect(page).toHaveURL(/suggest=missing/);
   await expect(page.getByRole("radio", { name: /Missing a track/ })).toBeChecked();
   await page.getByLabel("Time", { exact: true }).fill("6:00");
   await page.getByLabel("Artist", { exact: true }).fill("Gap Artist");
