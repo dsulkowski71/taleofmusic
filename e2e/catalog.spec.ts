@@ -125,7 +125,7 @@ test("a similar name waits in review and merges only on request", async ({ page 
   typoSlug = new URL(page.url()).pathname.split("/").pop() ?? "";
   expect(typoSlug).not.toBe(artistSlug);
 
-  await page.goto("/admin/review");
+  await page.goto(`/admin/review?q=${encodeURIComponent(djTypo)}`);
   const item = page
     .getByRole("listitem")
     .filter({ hasText: `${djTypo} (new) may be the same as ${dj} (existing)` });

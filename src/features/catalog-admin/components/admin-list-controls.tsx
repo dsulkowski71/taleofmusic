@@ -10,12 +10,14 @@ export function AdminSearchForm({
   status,
   statuses,
   statusLabel = "Status",
+  statusName = "status",
 }: {
   action: string;
   q: string;
   status?: string;
   statuses?: { value: string; label: string }[];
   statusLabel?: string;
+  statusName?: string;
 }) {
   return (
     <form
@@ -32,7 +34,7 @@ export function AdminSearchForm({
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {statusLabel}
           <select
-            name="status"
+            name={statusName}
             defaultValue={status}
             className="h-10 rounded-md border border-input bg-card px-3 text-sm"
           >

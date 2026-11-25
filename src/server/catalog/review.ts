@@ -60,17 +60,34 @@ async function namesOf(db: DbExecutor, kind: ReviewKind, ids: string[]) {
   return new Map(rows.map((row) => [row.id, { name: row.name, slug: row.slug }]));
 }
 
-export async function listPendingReviews(db: DbExecutor, limit = 100): Promise<ReviewItem[]> {
+export const REVIEW_PAGE_SIZE = 50;
+
+export type ReviewListOptions = {
+  /** Matches either name, ignoring case and accents. */
+  q?: string;
+  kind?: ReviewKind;
+  page?: number;
+};
+
+/**
+ * Open review items, oldest first, with search, kind filter and pages. Names live in a
+ * different table per kind, so the filter runs after names are resolved (bounded scan).
+ */
+export async function listPendingReviews(
+  db: DbExecutor,
+  options: ReviewListOptions = {},
+): Promise<ReviewItem[] & { hasMore: boolean }> {
+  const kinds = options.kind ? [options.kind] : [...REVIEW_KINDS];
+  const page = Math.max(1, Math.floor(options.page ?? 1));
+  const query = normalizeName(options.q ?? "");
   const rows = await db
     .select()
     .from(matchCandidates)
-    .where(
-      and(eq(matchCandidates.status, "pending"), inArray(matchCandidates.kind, [...REVIEW_KINDS])),
-    )
-    .orderBy(matchCandidates.createdAt)
-    .limit(limit);
+    .where(and(eq(matchCandidates.status, "pending"), inArray(matchCandidates.kind, kinds)))
+    .orderBy(matchCandidates.createdAt, matchCandidates.id)
+    .limit(5000);
   const items: ReviewItem[] = [];
-  for (const kind of REVIEW_KINDS) {
+  for (const kind of kinds) {
     const ofKind = rows.filter((r) => r.kind === kind);
     const names = await namesOf(db, kind, [
       ...new Set(ofKind.flatMap((r) => [r.subjectId, r.candidateId])),
@@ -79,6 +96,13 @@ export async function listPendingReviews(db: DbExecutor, limit = 100): Promise<R
       const subject = names.get(row.subjectId);
       const candidate = names.get(row.candidateId);
       if (!subject || !candidate) continue;
+      if (
+        query &&
+        !normalizeName(subject.name).includes(query) &&
+        !normalizeName(candidate.name).includes(query)
+      ) {
+        continue;
+      }
       const evidence = row.evidence as { reason?: string } | null;
       items.push({
         id: row.id,
@@ -90,7 +114,11 @@ export async function listPendingReviews(db: DbExecutor, limit = 100): Promise<R
       });
     }
   }
-  return items;
+  const order = new Map(rows.map((r, i) => [r.id, i]));
+  items.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const from = (page - 1) * REVIEW_PAGE_SIZE;
+  const slice = items.slice(from, from + REVIEW_PAGE_SIZE);
+  return Object.assign(slice, { hasMore: items.length > from + REVIEW_PAGE_SIZE });
 }
 
 export async function pendingReviewCount(db: DbExecutor, entityId?: string): Promise<number> {

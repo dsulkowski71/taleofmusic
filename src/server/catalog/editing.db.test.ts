@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emptyOccasion, type EditorSource, type SetFormValues } from "@/features/set-editor/schema";
@@ -168,10 +169,10 @@ describe("listEntities", () => {
     expect(found.rows.map((r) => r.name)).toEqual([`Édited DJ ${tag}`]);
     const publicOnly = await listEntities(db, "artist", { q: tag, status: "public" });
     expect(publicOnly.rows.every((r) => r.visibility === "published")).toBe(true);
-    for (let i = 0; i < 52; i += 1)
-      await resolveArtistName(db, `Pager ${tag} ${String(i).padStart(2, "0")}`);
-    const first = await listEntities(db, "artist", { q: `pager ${tag}` });
-    const second = await listEntities(db, "artist", { q: `pager ${tag}`, page: 2 });
+    // Distinct names, so they don't land in the duplicate-review queue.
+    for (let i = 0; i < 52; i += 1) await resolveArtistName(db, `${randomUUID()} pgr${tag}`);
+    const first = await listEntities(db, "artist", { q: `pgr${tag}` });
+    const second = await listEntities(db, "artist", { q: `pgr${tag}`, page: 2 });
     expect(first).toMatchObject({ hasMore: true });
     expect(first.rows).toHaveLength(50);
     expect(second.rows).toHaveLength(2);

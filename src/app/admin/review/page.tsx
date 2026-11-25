@@ -6,7 +6,11 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { ReviewActions } from "@/features/catalog-admin/components/review-actions";
-import { listPendingReviews, type ReviewKind } from "@/server/catalog/review";
+import {
+  AdminPagination,
+  AdminSearchForm,
+} from "@/features/catalog-admin/components/admin-list-controls";
+import { listPendingReviews, REVIEW_KINDS, type ReviewKind } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
 
 const kindLabels: Record<ReviewKind, string> = {
@@ -56,7 +60,13 @@ function RecordName({
   );
 }
 
-export default async function AdminReviewPage() {
+type Props = { searchParams: Promise<{ q?: string; kind?: string; page?: string }> };
+
+export default async function AdminReviewPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const q = (params.q ?? "").slice(0, 100);
+  const kind = REVIEW_KINDS.find((k) => k === params.kind);
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   if (!isDatabaseConfigured()) {
     return (
       <ErrorState
@@ -67,7 +77,7 @@ export default async function AdminReviewPage() {
     );
   }
 
-  const items = await listPendingReviews(getDb());
+  const items = await listPendingReviews(getDb(), { q, kind, page });
 
   return (
     <>
@@ -75,11 +85,22 @@ export default async function AdminReviewPage() {
         title="Possible duplicates"
         description="Names that look alike are never merged automatically. Merge only when you are sure both are the same — the newer record moves into the existing one and its address redirects."
       />
+      <AdminSearchForm
+        action="/admin/review"
+        q={q}
+        status={kind ?? "all"}
+        statusLabel="Kind"
+        statusName="kind"
+        statuses={[
+          { value: "all", label: "All kinds" },
+          ...REVIEW_KINDS.map((k) => ({ value: k, label: kindLabels[k] })),
+        ]}
+      />
       {items.length === 0 ? (
         <EmptyState
           className="mt-10"
           icon={GitMerge}
-          title="Nothing to review"
+          title={q || kind ? "No matching items" : "Nothing to review"}
           description="When a new artist, track, festival, event or venue looks like an existing one, it appears here for a decision."
         />
       ) : (
@@ -113,6 +134,12 @@ export default async function AdminReviewPage() {
           ))}
         </ul>
       )}
+      <AdminPagination
+        base="/admin/review"
+        params={{ q: q || undefined, kind }}
+        page={page}
+        hasMore={items.hasMore}
+      />
     </>
   );
 }

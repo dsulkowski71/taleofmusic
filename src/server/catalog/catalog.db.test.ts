@@ -205,7 +205,9 @@ describe("review queue", () => {
     expect(item?.status).toBe("pending");
     // Not merged yet.
     expect((await getPublicArtistBySlug(db, typo.slug)).kind).toBe("found");
-    expect((await listPendingReviews(db)).some((r) => r.id === item?.id)).toBe(true);
+    expect(
+      (await listPendingReviews(db, { q: typoName, kind: "artist" })).some((r) => r.id === item?.id),
+    ).toBe(true);
 
     const result = await db.transaction((tx) => acceptReview(tx, item?.id ?? ""));
     expect(result.ok).toBe(true);
