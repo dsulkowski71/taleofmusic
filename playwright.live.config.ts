@@ -11,6 +11,7 @@ const baseURL = (process.env.LIVE_URL ?? "https://taleofmusic.com").replace(/\/$
 
 export default defineConfig({
   testDir: "./e2e-live",
+  globalSetup: "./e2e-live/warm-up.ts",
   fullyParallel: true,
   workers: 4,
   retries: 1,

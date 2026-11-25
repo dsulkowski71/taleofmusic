@@ -13,6 +13,19 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+/** The one public address. "www." and other spellings redirect to it (one URL per page for search engines). */
+const siteHost = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://taleofmusic.com").host;
+const wwwRedirects = siteHost.startsWith("www.")
+  ? []
+  : [
+      {
+        source: "/:path*",
+        has: [{ type: "host" as const, value: `www.${siteHost}` }],
+        destination: `https://${siteHost}/:path*`,
+        permanent: true,
+      },
+    ];
+
 const nextConfig: NextConfig = {
   // Self-contained Node.js server in .next/standalone — runs on SEOHOST (DirectAdmin + Node.js)
   // without Vercel, Docker or root access.
@@ -24,6 +37,9 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     // Remote image hosts (artist photos, event posters) will be whitelisted here when needed.
     remotePatterns: [],
+  },
+  async redirects() {
+    return wwwRedirects;
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

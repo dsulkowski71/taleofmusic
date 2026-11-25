@@ -1,6 +1,6 @@
 // Turns the Playwright JSON report of the live-site check into a short Markdown report.
 // Usage: node scripts/live-report.mjs test-results/live.json
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const rows = [];
@@ -55,6 +55,14 @@ if (process.env.GITHUB_RUN_ID) {
 out.push(
   `- Result: **${failed.length === 0 ? "all checks passed" : `${failed.length} failed`}** — ${count("passed")} passed, ${count("passed on retry")} passed on retry, ${count("skipped")} skipped`,
 );
+const warmPath = "test-results/live-warmup.json";
+if (existsSync(warmPath)) {
+  const w = JSON.parse(readFileSync(warmPath, "utf8"));
+  const s = (m) => `${(m.ms / 1000).toFixed(1)} s (status ${m.status || m.error})`;
+  out.push(
+    `- First request after a quiet spell: ${s(w.first)}; app running for ${w.uptimeSeconds ?? "?"} s; home page ${s(w.home)}, then ${s(w.again)}`,
+  );
+}
 out.push("");
 if (failed.length > 0) {
   out.push("## Failed");

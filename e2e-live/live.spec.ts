@@ -176,11 +176,13 @@ test.describe("addresses and security", () => {
     expect(wrong.status()).toBe(401);
   });
 
-  test("member pages send visitors to sign in", async ({ page }) => {
-    for (const path of ["/account", "/account/saved", "/account/settings", "/moderation"]) {
+  test("member pages send visitors to sign in; moderation stays hidden", async ({ page }) => {
+    for (const path of ["/account", "/account/saved", "/account/settings"]) {
       await page.goto(path);
       await expect(page, path).toHaveURL(/\/sign-in/);
     }
+    const moderation = await page.goto("/moderation");
+    expect(moderation?.status()).toBe(404);
   });
 
   test("maintenance cannot be started without the token", async ({ request }) => {
@@ -208,7 +210,8 @@ test.describe("addresses and security", () => {
       "/.git/config",
       "/server.js",
     ]) {
-      const response = await request.get(path, { maxRedirects: 0 });
+      // Followed to the end: a redirect (e.g. trailing slash) must not lead to the file.
+      const response = await request.get(path);
       expect(response.status(), path).toBeGreaterThanOrEqual(400);
     }
   });
