@@ -22,7 +22,16 @@ const hit = `Chart Hit ${tag}`;
 let firstSet = "";
 
 const row = (artist: string, title: string, timestamp: string, extra: Partial<EditorEntry> = {}) =>
-  ({ timestamp, artist, title, version: "", isId: false, verified: true, raw: "", ...extra }) as EditorEntry;
+  ({
+    timestamp,
+    artist,
+    title,
+    version: "",
+    isId: false,
+    verified: true,
+    raw: "",
+    ...extra,
+  }) as EditorEntry;
 
 const source = (n: number): EditorSource => ({
   platform: "mixcloud",
@@ -115,11 +124,12 @@ describe("charts", () => {
 
     // Private profile: not listed.
     expect((await topContributors(db, { limit: 100 })).some((c) => c.name === name)).toBe(false);
-    await db.update(users).set({ profilePublic: true, profileSlug: `charter-${tag}` }).where(eq(users.id, signed.userId));
+    await db
+      .update(users)
+      .set({ profilePublic: true, profileSlug: `charter-${tag}` })
+      .where(eq(users.id, signed.userId));
     expect((await topContributors(db, { limit: 100 })).find((c) => c.name === name)).toMatchObject({
       accepted: 1,
     });
   });
 });
-
-
