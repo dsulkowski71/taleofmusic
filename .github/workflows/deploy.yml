@@ -24,9 +24,8 @@ permissions:
   actions: read
 
 env:
-  SSH_HOST: 188.210.222.6
-  SSH_USER: srv83988
-  APP_ROOT: /home/srv83988/taleofmusic
+  FTP_HOST: 188.210.222.6
+  FTP_USER: deploy@taleofmusic.com
   SITE: https://taleofmusic.com
 
 jobs:
@@ -35,12 +34,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check that the deploy key is set
+      - name: Check that the FTP password is set
         env:
-          KEY: ${{ secrets.SEOHOST_SSH_KEY }}
+          FTP_PASSWORD: ${{ secrets.SEOHOST_FTP_PASSWORD }}
         run: |
-          if [ -z "$KEY" ]; then
-            echo "::error::Secret SEOHOST_SSH_KEY is missing (Settings → Secrets and variables → Actions)."
+          if [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Secret SEOHOST_FTP_PASSWORD is missing (Settings → Secrets and variables → Actions)."
             exit 1
           fi
 
@@ -72,34 +71,38 @@ jobs:
           openssl x509 -in build/certs/supabase-ca.crt -noout -subject -enddate
           test -f build/server.js
 
-      - name: Prepare SSH (find the port, pin the host key)
+      # SEOHOST accepts SSH only from Poland, so the build goes over FTP with TLS. The FTP account
+      # "deploy" is limited to the app folder. The new build is uploaded next to the running one
+      # and swapped in with two renames, then Passenger restarts the app.
+      - name: Upload and swap the build (FTPS)
         env:
-          KEY: ${{ secrets.SEOHOST_SSH_KEY }}
+          # lftp reads the password from LFTP_PASSWORD (--env-password): never on a command line.
+          LFTP_PASSWORD: ${{ secrets.SEOHOST_FTP_PASSWORD }}
         run: |
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
-          for port in 22 222 2022 2200 2210 7822 64321; do
-            if ssh-keyscan -T 5 -p "$port" "$SSH_HOST" > /tmp/known 2>/dev/null && [ -s /tmp/known ]; then
-              echo "SSH_PORT=$port" >> "$GITHUB_ENV"
-              cat /tmp/known >> ~/.ssh/known_hosts
-              echo "SSH answers on port $port"
-              exit 0
-            fi
-          done
-          echo "::error::No SSH port answered on $SSH_HOST"
-          exit 1
-
-      - name: Upload and swap the build
-        run: |
-          ssh_cmd() { ssh -i ~/.ssh/deploy -p "$SSH_PORT" -o BatchMode=yes "$SSH_USER@$SSH_HOST" "$@"; }
-          ssh_cmd "echo connected as \$(whoami); node --version 2>/dev/null || true; df -h \$HOME | tail -1"
-          tar -C build -czf - . | ssh_cmd "set -e; cd '$APP_ROOT'; rm -rf app.new; mkdir app.new; tar -xzf - -C app.new; rm -rf app.old; if [ -d app ]; then mv app app.old; fi; mv app.new app; mkdir -p tmp; touch tmp/restart.txt; echo swapped"
-
-      - name: Can the server reach the database?
-        continue-on-error: true
-        run: |
-          ssh -i ~/.ssh/deploy -p "$SSH_PORT" -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
-            "timeout 6 bash -c '</dev/tcp/aws-1-eu-west-1.pooler.supabase.com/5432' && echo 'database port reachable' || echo 'database port NOT reachable'"
+          sudo apt-get install -y -qq lftp > /dev/null
+          date -u +%s > build/.deployed-at
+          mkdir -p restart && date -u > restart/restart.txt
+          cat > /tmp/deploy.lftp <<SCRIPT
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate false
+          set net:max-retries 3
+          set net:timeout 30
+          open --env-password -u "$FTP_USER" "$FTP_HOST"
+          rm -rf app.new
+          mkdir -p app.new
+          mirror -R --parallel=8 --no-perms build app.new
+          rm -rf app.old
+          mv app app.old
+          mv app.new app
+          mkdir -p tmp
+          put restart/restart.txt -o tmp/restart.txt
+          bye
+          SCRIPT
+          lftp -f /tmp/deploy.lftp || echo "lftp reported an error; checking the result below"
+          # Verify that the swap happened.
+          lftp -e "set ftp:ssl-force true; set ssl:verify-certificate false; open --env-password -u $FTP_USER $FTP_HOST; cat app/.deployed-at; bye" > /tmp/remote-stamp
+          diff -q /tmp/remote-stamp build/.deployed-at && echo "swapped: app is the new build"
 
       - name: Health check
         run: |
