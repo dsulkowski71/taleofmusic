@@ -31,7 +31,9 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_SITE_URL: https://taleofmusic.com
       TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/taleofmusic_test
-      REPORT: ${{ github.workspace }}/verification-report.md
+      # Outside the checkout, so the report itself never affects formatting checks.
+      REPORT: ${{ runner.temp }}/verification-report.md
+      LOGS: ${{ runner.temp }}/logs
     steps:
       - uses: actions/checkout@v5
 
@@ -46,7 +48,7 @@ jobs:
       - name: Run all checks and record exit codes
         run: |
           set +e
-          mkdir -p logs
+          mkdir -p "$LOGS"
           {
             echo "# Verification report"
             echo
@@ -73,7 +75,7 @@ jobs:
           run() {
             n=$((n + 1))
             name="$1"; shift
-            log="logs/$(printf '%02d' $n).log"
+            log="$LOGS/$(printf '%02d' $n).log"
             env "$@" > "$log" 2>&1
             code=$?
             result=$([ $code -eq 0 ] && echo VERIFIED || echo FAILED)
@@ -85,7 +87,7 @@ jobs:
               echo '```'
               tail -n 25 "$log" | sed 's/\x1b\[[0-9;]*m//g'
               echo '```'
-            } >> logs/details.md
+            } >> "$LOGS/details.md"
             return 0
           }
 
@@ -103,15 +105,30 @@ jobs:
           run "standalone package complete (server.js, static, public)" sh -c 'test -f .next/standalone/server.js && test -d .next/standalone/.next/static && test -d .next/standalone/public && du -sh .next/standalone'
           run "no .env files in the standalone package" sh -c '! find .next/standalone -maxdepth 3 -name ".env*" | grep -q .'
           run "server secret not in browser files (.next/static)" sh -c '! grep -rl CI_SECRET_SENTINEL_7f3a .next/static'
-          run "standalone server starts and answers /api/health" sh -c 'PORT=3100 DATABASE_URL="$TEST_DATABASE_URL" node .next/standalone/server.js > logs/server.log 2>&1 & pid=$!; code=1; for i in $(seq 1 30); do if curl -fsS http://localhost:3100/api/health; then code=0; break; fi; sleep 1; done; kill $pid; exit $code'
+          run "standalone server starts and answers /api/health" sh -c 'PORT=3100 DATABASE_URL="$TEST_DATABASE_URL" node .next/standalone/server.js > "$LOGS/server.log" 2>&1 & pid=$!; code=1; for i in $(seq 1 30); do if curl -fsS http://localhost:3100/api/health; then code=0; break; fi; sleep 1; done; kill $pid; exit $code'
           run "playwright install chromium" pnpm exec playwright install --with-deps chromium
           run "pnpm test:e2e" DATABASE_URL="$TEST_DATABASE_URL" ADMIN_USERNAME=ci-editor ADMIN_PASSWORD=ci-only-password-not-a-secret SET_IMPORT_FETCH_ENABLED=false RATE_LIMIT_SCALE=50 MAIL_TRANSPORT=file MAIL_OUTBOX_DIR="$GITHUB_WORKSPACE/test-results/outbox" pnpm test:e2e
           run "pnpm audit --prod (known vulnerabilities)" pnpm audit --prod
+          {
+            echo
+            echo "## Vulnerable packages (pnpm audit --prod)"
+            echo
+            echo "| Severity | Package | Vulnerable | Patched | Via | Advisory |"
+            echo "| --- | --- | --- | --- | --- | --- |"
+            pnpm audit --prod --json 2>/dev/null | node -e '
+              let d = ""; process.stdin.on("data", c => d += c).on("end", () => {
+                const a = JSON.parse(d).advisories || {};
+                for (const v of Object.values(a)) {
+                  const via = [...new Set((v.findings || []).flatMap(f => f.paths || []))].slice(0, 2).join(" ; ");
+                  console.log(`| ${v.severity} | ${v.module_name} | ${v.vulnerable_versions} | ${v.patched_versions} | ${via} | ${v.github_advisory_id || v.url} |`);
+                }
+              });'
+          } >> "$REPORT"
 
           {
             echo
             echo "## Output (last 25 lines of each command)"
-            cat logs/details.md
+            cat "$LOGS/details.md"
           } >> "$REPORT"
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
