@@ -15,24 +15,28 @@
 :root {
   --radius: 0.375rem;
 
-  --background: #000000;
-  --foreground: #f2f2ee;
-  --card: #151515;
-  --card-foreground: #f2f2ee;
-  --popover: #151515;
-  --popover-foreground: #f2f2ee;
-  --primary: #ffd400;
-  --primary-foreground: #000000;
-  --secondary: #222222;
-  --secondary-foreground: #f2f2ee;
-  --muted: #1c1c1c;
-  --muted-foreground: #8c8c8c;
-  --accent: #262200;
-  --accent-foreground: #ffd400;
-  --destructive: #ff5a4f;
-  --border: #2a2a2a;
-  --input: #3a3a3a;
-  --ring: #ffd400;
+  /* Light "cue sheet" palette: cool paper, black ink, ultraviolet action colour,
+     lilac for highlights, signal orange reserved for unidentified tracks (ID). */
+  --background: #edeef2;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #5b3df5;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e3ea;
+  --secondary-foreground: #000000;
+  --muted: #e4e5eb;
+  --muted-foreground: #565868;
+  --accent: #e4deff;
+  --accent-foreground: #3a22c9;
+  --lilac: #c9c0ff;
+  --signal: #ff4f12;
+  --destructive: #c0261c;
+  --border: #d3d4dc;
+  --input: #7e8090;
+  --ring: #5b3df5;
 }
 
 @theme inline {
@@ -56,6 +60,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-lilac: var(--lilac);
+  --color-signal: var(--signal);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -69,7 +75,7 @@
   }
 
   html {
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -109,8 +115,28 @@
     letter-spacing: -0.02em;
   }
 
+  /* Narrow cut of the same family — tall poster lines (home "cue sheet"). */
+  .font-cue {
+    font-stretch: 62%;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+
+  /* Slow turn of the home page sticker (stopped by the reduced-motion rule above). */
+  .badge-spin {
+    animation: badge-spin 24s linear infinite;
+    transform-origin: center;
+  }
+
   /* Timestamps and counters line up in columns. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes badge-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

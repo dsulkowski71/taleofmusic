@@ -5,7 +5,8 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
-// One family, two widths: normal for reading, wide (125%) for display headlines.
+// One family, three widths: normal for reading, wide (125%) for headlines, narrow (62%) for
+// the tall poster lines on the home page.
 const archivo = Archivo({
   subsets: ["latin", "latin-ext"],
   axes: ["wdth"],
@@ -27,8 +28,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
-  colorScheme: "dark",
+  themeColor: "#edeef2",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

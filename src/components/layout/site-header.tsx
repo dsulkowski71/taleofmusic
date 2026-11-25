@@ -12,7 +12,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link href="/" className="mr-auto rounded-sm" aria-label={`${siteConfig.name} home`}>
           <Image
-            src="/brand/taleofmusic-logo-light.png"
+            src="/brand/taleofmusic-logo-dark.png"
             alt=""
             width={141}
             height={84}

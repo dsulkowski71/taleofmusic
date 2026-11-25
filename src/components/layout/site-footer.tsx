@@ -11,7 +11,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div>
           <Image
-            src="/brand/taleofmusic-logo-light.png"
+            src="/brand/taleofmusic-logo-dark.png"
             alt={siteConfig.name}
             width={141}
             height={84}
