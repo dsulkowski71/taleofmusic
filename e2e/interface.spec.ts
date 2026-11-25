@@ -142,7 +142,9 @@ test.describe("SEO of empty pages", () => {
     request,
   }) => {
     // /sets is excluded here: it becomes indexable once a set page is (tested in sets.spec.ts).
-    const emptySections = sections.filter((s) => s.path !== "/sets");
+    // Sets, artists and tracks get content from other specs; their indexing is tested there.
+    const contentSections = new Set(["/sets", "/artists", "/tracks"]);
+    const emptySections = sections.filter((s) => !contentSections.has(s.path));
     for (const path of [...emptySections.map((s) => s.path), "/search", "/sets/new"]) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);

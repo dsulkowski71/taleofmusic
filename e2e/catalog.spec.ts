@@ -127,7 +127,7 @@ test("a similar name waits in review and merges only on request", async ({ page 
   await page.goto("/admin/review");
   const item = page.getByRole("listitem").filter({ hasText: djTypo });
   await expect(item).toContainText(dj);
-  await item.getByRole("button", { name: "Same — merge" }).click();
+  await item.getByRole("button", { name: /^Same: merge/ }).click();
   await expect(page.getByRole("listitem").filter({ hasText: djTypo })).toHaveCount(0);
 
   const response = await page.goto(`/artists/${typoSlug}`);
