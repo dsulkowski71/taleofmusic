@@ -115,7 +115,9 @@ test("the editor asks for evidence; the member sees the note and adds it", async
   await editor.reload();
   await editor.getByRole("radio", { name: "Accept" }).check();
   await editor.getByRole("button", { name: "Save decision" }).click();
-  const outcome = editor.getByText(/Saved\./).or(editor.getByRole("alert").filter({ hasText: /\w/ }));
+  const outcome = editor
+    .getByText(/Saved\./)
+    .or(editor.getByRole("alert").filter({ hasText: /\w/ }));
   await expect(outcome.first()).toBeVisible();
   // Print the message if it isn't the success one (helps diagnose CI failures).
   const text = (await outcome.first().textContent()) ?? "";
