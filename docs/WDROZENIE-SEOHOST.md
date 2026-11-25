@@ -32,7 +32,26 @@ GitHub (kod) ──► GitHub Actions (Linux): instalacja, lint, testy, build
 Żadne z tych ograniczeń nie blokuje projektu — wszystkie funkcje Next.js używane w projekcie
 działają na zwykłym serwerze Node.js.
 
-## Kroki przed pierwszym wdrożeniem (kolejny etap)
+## Jak to działa teraz (stan po wdrożeniu 25.11.2026)
+
+- **Baza:** PostgreSQL w Supabase (projekt „taleofmusic”, eu-west-1), bo hosting SEOHOST ma tylko
+  MySQL. Połączenie przez Session pooler (IPv4), szyfrowane i weryfikowane certyfikatem Supabase
+  (`DATABASE_SSL_ROOT_CERT=certs/supabase-ca.crt`, plik dokładany do paczki przy wdrożeniu).
+  Data API Supabase nie ma dostępu do tabel (uprawnienia `anon`/`authenticated` odebrane).
+- **Aplikacja:** DirectAdmin → Setup Node.js App → taleofmusic.com, katalog `/home/srv83988/taleofmusic`,
+  Node.js 22, plik startowy `launcher.js`.
+- **Wdrożenie:** po zielonym CI na `main` workflow „Deploy to SEOHOST” wysyła **jedną paczkę**
+  `releases/<czas>.tar.gz` przez FTPS (konto `deploy@taleofmusic.com`, tylko folder aplikacji;
+  hasło w sekrecie GitHub `SEOHOST_FTP_PASSWORD`) i dotyka `tmp/restart.txt`. Przy restarcie
+  `launcher.js` rozpakowuje najnowszą paczkę i ją uruchamia; trzyma dwie ostatnie wersje.
+  SSH z GitHuba nie działa (SEOHOST wpuszcza SSH tylko z Polski).
+- **Migracje bazy:** nigdy automatycznie. Admin w `/admin/system` widzi oczekujące migracje
+  i stosuje je przyciskiem (wpis w dzienniku).
+- **Sprawdzenie:** `https://taleofmusic.com/api/health?check=db` → `"databaseConnection":"ok"`.
+- **Przed otwarciem dla Google:** `SITE_INDEXABLE=false` (robots.txt blokuje wszystko, strony mają
+  noindex). Po uzupełnieniu danych operatora zmienić na `true` w ustawieniach aplikacji.
+
+## Kroki przed pierwszym wdrożeniem (historyczne)
 
 1. Domena taleofmusic.com podpięta do konta SEOHOST, SSL (Let's Encrypt) włączony.
 2. W DirectAdmin: „Setup Node.js App” → nowa aplikacja: wersja Node.js (najnowsza dostępna),
