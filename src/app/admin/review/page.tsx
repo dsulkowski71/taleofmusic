@@ -10,6 +10,12 @@ import { listPendingReviews } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
 
 const kindLabels = { artist: "Artist", track: "Track" } as const;
+const reasonLabels: Record<string, string> = {
+  exact_name: "same name",
+  exact_alias: "same as an alias",
+  similar_name: "similar name",
+  similar_alias: "similar to an alias",
+};
 
 function recordLink(kind: "artist" | "track", record: { id: string; slug: string }): Route {
   return (kind === "artist" ? `/admin/artists/${record.id}` : `/tracks/${record.slug}`) as Route;
@@ -44,7 +50,7 @@ export default async function AdminReviewPage() {
       ) : (
         <ul
           aria-label="Possible duplicates"
-          className="mt-8 divide-y divide-border border-y border-border"
+          className="mt-2 divide-y divide-border border-b border-border"
         >
           {items.map((item) => (
             <li
@@ -53,8 +59,8 @@ export default async function AdminReviewPage() {
             >
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-muted-foreground">
-                  {kindLabels[item.kind]} · similarity {Math.round(item.score * 100)}%
-                  {item.reason ? ` · ${item.reason}` : null}
+                  {kindLabels[item.kind]}: similarity {Math.round(item.score * 100)}%
+                  {item.reason ? `, ${reasonLabels[item.reason] ?? item.reason}` : null}
                 </p>
                 <p className="mt-1">
                   <Link
