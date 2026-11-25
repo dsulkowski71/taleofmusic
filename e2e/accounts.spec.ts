@@ -78,7 +78,9 @@ test("settings: public profile and password change", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
 
+  await page.screenshot({ path: "test-results/screens/stage10-account.png", fullPage: true });
   await page.getByRole("link", { name: "Settings" }).click();
+  await page.screenshot({ path: "test-results/screens/stage10-settings.png", fullPage: true });
   await page.getByLabel("Show my public profile").check();
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.")).toBeVisible();
