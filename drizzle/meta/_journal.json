@@ -71,6 +71,13 @@
       "when": 1795632864571,
       "tag": "0009_flaky_dracula",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795648889590,
+      "tag": "0010_fantastic_oracle",
+      "breakpoints": true
     }
   ]
 }

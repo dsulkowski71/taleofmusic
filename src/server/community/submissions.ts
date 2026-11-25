@@ -62,14 +62,14 @@ export async function createSubmission(
   const [recent] = !user
     ? [{ n: 0 }]
     : await db
-    .select({ n: count() })
-    .from(submissions)
-    .where(
-      and(
-        eq(submissions.userId, user.id),
-        gt(submissions.createdAt, sql`now() - interval '1 hour'`),
-      ),
-    );
+        .select({ n: count() })
+        .from(submissions)
+        .where(
+          and(
+            eq(submissions.userId, user.id),
+            gt(submissions.createdAt, sql`now() - interval '1 hour'`),
+          ),
+        );
   if ((recent?.n ?? 0) >= SUBMISSIONS_PER_HOUR) {
     return {
       ok: false,

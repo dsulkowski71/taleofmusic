@@ -142,7 +142,13 @@ describe("submission life cycle", () => {
     const result = await createSubmission(
       db,
       null,
-      suggestion({ kind: "correction", position: 1, artist: "", title: `Guest Fix ${tag}`, details: "" }),
+      suggestion({
+        kind: "correction",
+        position: 1,
+        artist: "",
+        title: `Guest Fix ${tag}`,
+        details: "",
+      }),
     );
     if (!result.ok) throw new Error(result.message);
     const detail = await getSubmissionDetail(db, result.submissionId);
