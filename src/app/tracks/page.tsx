@@ -55,12 +55,18 @@ export default async function TracksPage() {
           }
         />
       ) : (
-        <ul aria-label="Tracks" className="mt-8 max-w-4xl divide-y divide-border border-y border-border">
+        <ul
+          aria-label="Tracks"
+          className="mt-8 max-w-4xl divide-y divide-border border-y border-border"
+        >
           {tracks.map((track) => (
             <li key={track.slug} className="flex items-baseline justify-between gap-4 py-3">
               <span className="min-w-0">
                 {track.artists ? <span className="font-semibold">{track.artists} – </span> : null}
-                <Link href={`/tracks/${track.slug}` as Route} className="hover:text-primary hover:underline">
+                <Link
+                  href={`/tracks/${track.slug}` as Route}
+                  className="hover:text-primary hover:underline"
+                >
                   {track.title}
                 </Link>
                 {track.version ? (

@@ -95,8 +95,7 @@ export default async function ArtistPage({ params }: Props) {
         </h1>
         {artist.aliases.length > 0 ? (
           <p className="mt-4 text-muted-foreground">
-            Also known as{" "}
-            <span className="text-foreground">{artist.aliases.join(", ")}</span>
+            Also known as <span className="text-foreground">{artist.aliases.join(", ")}</span>
           </p>
         ) : null}
       </header>
@@ -113,7 +112,10 @@ export default async function ArtistPage({ params }: Props) {
           ) : (
             <ul className="mt-4 divide-y divide-border border-y border-border">
               {artist.sets.map((set) => (
-                <li key={set.slug} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                <li
+                  key={set.slug}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
+                >
                   <Link
                     href={`/sets/${set.slug}` as Route}
                     className="font-semibold hover:text-primary"
@@ -121,7 +123,10 @@ export default async function ArtistPage({ params }: Props) {
                     {set.displayTitle}
                   </Link>
                   {set.performedOn ? (
-                    <time dateTime={set.performedOn} className="tabular text-sm text-muted-foreground">
+                    <time
+                      dateTime={set.performedOn}
+                      className="tabular text-sm text-muted-foreground"
+                    >
                       {dateFormatter.format(new Date(`${set.performedOn}T00:00:00Z`))}
                     </time>
                   ) : null}
@@ -136,9 +141,7 @@ export default async function ArtistPage({ params }: Props) {
             Tracks
           </h2>
           {artist.tracks.length === 0 ? (
-            <p className="mt-4 text-muted-foreground">
-              No verified tracks by {artist.name} yet.
-            </p>
+            <p className="mt-4 text-muted-foreground">No verified tracks by {artist.name} yet.</p>
           ) : (
             <ul className="mt-4 divide-y divide-border border-y border-border">
               {artist.tracks.map((track) => (
@@ -157,7 +160,9 @@ export default async function ArtistPage({ params }: Props) {
                       <span className="text-muted-foreground"> ({track.version})</span>
                     ) : null}
                     {roleLabels[track.role] ? (
-                      <span className="ml-2 text-xs text-muted-foreground">{roleLabels[track.role]}</span>
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {roleLabels[track.role]}
+                      </span>
                     ) : null}
                   </span>
                   <span className="tabular shrink-0 text-sm text-muted-foreground">

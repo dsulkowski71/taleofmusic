@@ -151,7 +151,11 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
     performedOn: set.performedOn,
     publishedAt: set.publishedAt,
     updatedAt: set.updatedAt,
-    performers: performerRows.map((p) => ({ name: p.name, slug: p.slug, isPublic: p.visibility === "published" })),
+    performers: performerRows.map((p) => ({
+      name: p.name,
+      slug: p.slug,
+      isPublic: p.visibility === "published",
+    })),
     event: row.eventName ? { name: row.eventName } : null,
     festival:
       row.festivalName && row.festivalYear
@@ -164,7 +168,8 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
     sources,
     entries: entries.map(({ trackSlug, trackVisibility, ...entry }) => ({
       ...entry,
-      trackSlug: entry.identification === "identified" && trackVisibility === "published" ? trackSlug : null,
+      trackSlug:
+        entry.identification === "identified" && trackVisibility === "published" ? trackSlug : null,
     })),
   };
 }

@@ -57,8 +57,8 @@ export default async function AdminArtistPage({ params }: Props) {
 
       {artist.pendingReviews > 0 ? (
         <p className="mt-4 text-sm">
-          {artist.pendingReviews} possible {artist.pendingReviews === 1 ? "duplicate" : "duplicates"}{" "}
-          waiting —{" "}
+          {artist.pendingReviews} possible{" "}
+          {artist.pendingReviews === 1 ? "duplicate" : "duplicates"} waiting —{" "}
           <Link href="/admin/review" className="font-semibold text-primary hover:underline">
             review them
           </Link>

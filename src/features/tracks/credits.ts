@@ -13,7 +13,8 @@ export type Credit = { name: string; role: CreditRole };
 
 const FEATURING = /\s+(?:feat\.?|ft\.?|featuring)\s+/i;
 const MAIN_SEPARATORS = /\s+(?:x|vs\.?|versus)\s+|\s*,\s*/i;
-const REMIX_KIND = /\s+(remix|edit|re-?edit|rework|bootleg|flip|vip mix|vip|remake|refix|mashup|dub)$/i;
+const REMIX_KIND =
+  /\s+(remix|edit|re-?edit|rework|bootleg|flip|vip mix|vip|remake|refix|mashup|dub)$/i;
 /** Version names that are not people ("Extended Mix", "Radio Edit"…). */
 const GENERIC_VERSION_WORDS = new Set([
   "extended",
@@ -40,13 +41,14 @@ const GENERIC_VERSION_WORDS = new Set([
   "",
 ]);
 
-const tidy = (value: string) => value.replace(/\s+/g, " ").replace(/^[\s,;]+|[\s,;]+$/g, "").trim();
+const tidy = (value: string) =>
+  value
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,;]+|[\s,;]+$/g, "")
+    .trim();
 
 function splitMain(text: string): string[] {
-  return text
-    .split(MAIN_SEPARATORS)
-    .map(tidy)
-    .filter(Boolean);
+  return text.split(MAIN_SEPARATORS).map(tidy).filter(Boolean);
 }
 
 /**
@@ -78,7 +80,9 @@ export function parseRemixCredits(version: string | null | undefined): Credit[] 
   const who = tidy(text.slice(0, match.index));
   if (GENERIC_VERSION_WORDS.has(who.toLowerCase())) return [];
   // "Someone's Remix" → "Someone"
-  const names = splitMain(who.replace(/['’]s$/i, "")).filter((name) => !GENERIC_VERSION_WORDS.has(name.toLowerCase()));
+  const names = splitMain(who.replace(/['’]s$/i, "")).filter(
+    (name) => !GENERIC_VERSION_WORDS.has(name.toLowerCase()),
+  );
   return dedupe(names.map((name) => ({ name, role: "remixer" as const })));
 }
 

@@ -31,8 +31,8 @@ export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
     <>
       {!allChecked ? (
         <p className="mt-3 max-w-[65ch] text-sm text-muted-foreground">
-          This tracklist hasn&apos;t been fully verified yet — tracks may be wrong or missing. Verified
-          tracks are marked; tracks marked ID are unidentified.
+          This tracklist hasn&apos;t been fully verified yet — tracks may be wrong or missing.
+          Verified tracks are marked; tracks marked ID are unidentified.
         </p>
       ) : null}
       <ol className="mt-6 divide-y divide-border border-y border-border">

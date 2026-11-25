@@ -24,7 +24,9 @@ describe("evaluateArtistPage", () => {
   });
 
   it("indexes artists with an indexed set or enough verified plays", () => {
-    expect(evaluateArtistPage({ ...base, publishedSets: 1, indexableSets: 1 }).indexable).toBe(true);
+    expect(evaluateArtistPage({ ...base, publishedSets: 1, indexableSets: 1 }).indexable).toBe(
+      true,
+    );
     expect(evaluateArtistPage({ ...base, trackAppearances: 3 }).indexable).toBe(true);
     expect(evaluateArtistPage({ ...base, trackAppearances: 2 }).indexable).toBe(false);
   });
@@ -60,16 +62,28 @@ describe("SEO text", () => {
   });
 
   it("keeps descriptions within 160 characters", () => {
-    expect(artistDescription({ name: "A".repeat(200), sets: 3, tracks: 4 }).length).toBeLessThanOrEqual(160);
+    expect(
+      artistDescription({ name: "A".repeat(200), sets: 3, tracks: 4 }).length,
+    ).toBeLessThanOrEqual(160);
     expect(artistDescription({ name: "Agents Of Time", sets: 1, tracks: 0 })).toContain("1 DJ set");
   });
 });
 
 describe("JSON-LD", () => {
   it("adds alternate names only when there are aliases", () => {
-    const withAlias = buildArtistJsonLd({ url: "https://x.test/artists/a", name: "A", aliases: ["B"], sets: [] });
+    const withAlias = buildArtistJsonLd({
+      url: "https://x.test/artists/a",
+      name: "A",
+      aliases: ["B"],
+      sets: [],
+    });
     expect(withAlias).toMatchObject({ "@type": "MusicGroup", alternateName: ["B"] });
-    const without = buildArtistJsonLd({ url: "https://x.test/artists/a", name: "A", aliases: [], sets: [] });
+    const without = buildArtistJsonLd({
+      url: "https://x.test/artists/a",
+      name: "A",
+      aliases: [],
+      sets: [],
+    });
     expect(without).not.toHaveProperty("alternateName");
   });
 

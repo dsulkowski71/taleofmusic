@@ -55,7 +55,9 @@ export async function resolveTrack(
       resolvedCredits.push({ artistId: resolved.artistId, role: credit.role, position });
     }
   }
-  const mainIds = [...new Set(resolvedCredits.filter((c) => c.role === "main").map((c) => c.artistId))].sort();
+  const mainIds = [
+    ...new Set(resolvedCredits.filter((c) => c.role === "main").map((c) => c.artistId)),
+  ].sort();
   const titleNormalized = normalizeName(input.title).slice(0, 300);
   const versionNormalized = normalizeName(input.version ?? "");
 
@@ -63,10 +65,18 @@ export async function resolveTrack(
   const byArtists =
     mainIds.length > 0
       ? await db
-          .select({ id: tracks.id, title: tracks.title, titleNormalized: tracks.titleNormalized, version: tracks.version })
+          .select({
+            id: tracks.id,
+            title: tracks.title,
+            titleNormalized: tracks.titleNormalized,
+            version: tracks.version,
+          })
           .from(tracks)
           .innerJoin(entities, eq(entities.id, tracks.id))
-          .innerJoin(trackArtists, and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")))
+          .innerJoin(
+            trackArtists,
+            and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")),
+          )
           .where(and(inArray(trackArtists.artistId, mainIds), isNull(entities.mergedIntoId)))
       : [];
   const candidateIds = [...new Set(byArtists.map((t) => t.id))];
@@ -78,19 +88,39 @@ export async function resolveTrack(
           .where(and(inArray(trackArtists.trackId, candidateIds), eq(trackArtists.role, "main")))
       : [];
 
-  const suggestions: { id: string; score: number; reason: "exact_name" | "similar_name"; matchedText: string }[] = [];
+  const suggestions: {
+    id: string;
+    score: number;
+    reason: "exact_name" | "similar_name";
+    matchedText: string;
+  }[] = [];
   for (const id of candidateIds) {
     const track = byArtists.find((t) => t.id === id);
     if (!track) continue;
-    const theirMain = [...new Set(mainCredits.filter((c) => c.trackId === id).map((c) => c.artistId))].sort();
-    const sameArtists = theirMain.length === mainIds.length && theirMain.every((a, i) => a === mainIds[i]);
+    const theirMain = [
+      ...new Set(mainCredits.filter((c) => c.trackId === id).map((c) => c.artistId)),
+    ].sort();
+    const sameArtists =
+      theirMain.length === mainIds.length && theirMain.every((a, i) => a === mainIds[i]);
     const sameVersion = normalizeName(track.version ?? "") === versionNormalized;
     if (sameArtists && sameVersion && track.titleNormalized === titleNormalized) {
-      return { trackId: id, created: false, needsReview: false, artistIds: resolvedCredits.map((c) => c.artistId), createdArtists, artistsToReview };
+      return {
+        trackId: id,
+        created: false,
+        needsReview: false,
+        artistIds: resolvedCredits.map((c) => c.artistId),
+        createdArtists,
+        artistsToReview,
+      };
     }
     const score = nameSimilarity(track.title, input.title);
     if (sameVersion && score >= SIMILAR_TITLE) {
-      suggestions.push({ id, score: Math.round(score * 1000) / 1000, reason: "similar_name", matchedText: track.title });
+      suggestions.push({
+        id,
+        score: Math.round(score * 1000) / 1000,
+        reason: "similar_name",
+        matchedText: track.title,
+      });
     }
   }
 
@@ -121,7 +151,10 @@ export async function resolveTrack(
 
 /** Recomputes a track's visibility and indexability from published sets. */
 export async function refreshTrackPublication(db: DbExecutor, trackId: string) {
-  const [entity] = await db.select({ mergedIntoId: entities.mergedIntoId }).from(entities).where(eq(entities.id, trackId));
+  const [entity] = await db
+    .select({ mergedIntoId: entities.mergedIntoId })
+    .from(entities)
+    .where(eq(entities.id, trackId));
   if (!entity) return null;
   const [row] = await db
     .select({ sets: countDistinct(djSets.id) })
@@ -134,8 +167,14 @@ export async function refreshTrackPublication(db: DbExecutor, trackId: string) {
         eq(djSets.visibility, "published"),
       ),
     );
-  const result = evaluateTrackPage({ isMerged: Boolean(entity.mergedIntoId), publishedSets: row?.sets ?? 0 });
-  await db.update(tracks).set({ visibility: result.visibility, indexable: result.indexable }).where(eq(tracks.id, trackId));
+  const result = evaluateTrackPage({
+    isMerged: Boolean(entity.mergedIntoId),
+    publishedSets: row?.sets ?? 0,
+  });
+  await db
+    .update(tracks)
+    .set({ visibility: result.visibility, indexable: result.indexable })
+    .where(eq(tracks.id, trackId));
   return result;
 }
 
@@ -166,7 +205,10 @@ export type PublicTrackLookup =
 async function finalTrackSlug(db: DbExecutor, entityId: string): Promise<string | null> {
   let current = entityId;
   for (let hop = 0; hop < 5; hop += 1) {
-    const [row] = await db.select({ mergedIntoId: entities.mergedIntoId }).from(entities).where(eq(entities.id, current));
+    const [row] = await db
+      .select({ mergedIntoId: entities.mergedIntoId })
+      .from(entities)
+      .where(eq(entities.id, current));
     if (!row?.mergedIntoId) break;
     current = row.mergedIntoId;
   }
@@ -177,7 +219,10 @@ async function finalTrackSlug(db: DbExecutor, entityId: string): Promise<string 
   return track?.slug ?? null;
 }
 
-export async function getPublicTrackBySlug(db: DbExecutor, slug: string): Promise<PublicTrackLookup> {
+export async function getPublicTrackBySlug(
+  db: DbExecutor,
+  slug: string,
+): Promise<PublicTrackLookup> {
   if (!slugSchema.safeParse(slug).success) return { kind: "not_found" };
   const [row] = await db
     .select({ track: tracks, mergedIntoId: entities.mergedIntoId })
@@ -200,7 +245,12 @@ export async function getPublicTrackBySlug(db: DbExecutor, slug: string): Promis
   const id = row.track.id;
 
   const credits = await db
-    .select({ name: artists.name, slug: artists.slug, role: trackArtists.role, visibility: artists.visibility })
+    .select({
+      name: artists.name,
+      slug: artists.slug,
+      role: trackArtists.role,
+      visibility: artists.visibility,
+    })
     .from(trackArtists)
     .innerJoin(artists, eq(artists.id, trackArtists.artistId))
     .where(eq(trackArtists.trackId, id))
@@ -244,7 +294,10 @@ export async function getPublicTrackBySlug(db: DbExecutor, slug: string): Promis
       ? await db
           .selectDistinct({ slug: tracks.slug, title: tracks.title, version: tracks.version })
           .from(tracks)
-          .innerJoin(trackArtists, and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")))
+          .innerJoin(
+            trackArtists,
+            and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")),
+          )
           .where(
             and(
               eq(tracks.titleNormalized, row.track.titleNormalized),
@@ -264,7 +317,12 @@ export async function getPublicTrackBySlug(db: DbExecutor, slug: string): Promis
       title: row.track.title,
       version: row.track.version,
       indexable: row.track.indexable,
-      credits: credits.map((c) => ({ name: c.name, slug: c.slug, role: c.role, isPublic: c.visibility === "published" })),
+      credits: credits.map((c) => ({
+        name: c.name,
+        slug: c.slug,
+        role: c.role,
+        isPublic: c.visibility === "published",
+      })),
       appearances: appearanceRows.map((a) => ({
         setSlug: a.setSlug,
         setTitle: a.setTitle,
@@ -277,7 +335,13 @@ export async function getPublicTrackBySlug(db: DbExecutor, slug: string): Promis
   };
 }
 
-export type TrackListItem = { slug: string; title: string; version: string | null; artists: string; plays: number };
+export type TrackListItem = {
+  slug: string;
+  title: string;
+  version: string | null;
+  artists: string;
+  plays: number;
+};
 
 export async function listPublicTracks(db: DbExecutor, limit = 200): Promise<TrackListItem[]> {
   const rows = await db
@@ -286,7 +350,10 @@ export async function listPublicTracks(db: DbExecutor, limit = 200): Promise<Tra
       slug: tracks.slug,
       title: tracks.title,
       version: tracks.version,
-      plays: sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published' and ${tracklistEntries.identification} = 'identified')`.mapWith(Number),
+      plays:
+        sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published' and ${tracklistEntries.identification} = 'identified')`.mapWith(
+          Number,
+        ),
     })
     .from(tracks)
     .leftJoin(tracklistEntries, eq(tracklistEntries.trackId, tracks.id))
@@ -300,18 +367,31 @@ export async function listPublicTracks(db: DbExecutor, limit = 200): Promise<Tra
     .select({ trackId: trackArtists.trackId, name: artists.name })
     .from(trackArtists)
     .innerJoin(artists, eq(artists.id, trackArtists.artistId))
-    .where(and(inArray(trackArtists.trackId, rows.map((r) => r.id)), eq(trackArtists.role, "main")))
+    .where(
+      and(
+        inArray(
+          trackArtists.trackId,
+          rows.map((r) => r.id),
+        ),
+        eq(trackArtists.role, "main"),
+      ),
+    )
     .orderBy(asc(trackArtists.position));
   return rows.map((row) => ({
     slug: row.slug,
     title: row.title,
     version: row.version,
     plays: row.plays,
-    artists: credits.filter((c) => c.trackId === row.id).map((c) => c.name).join(", "),
+    artists: credits
+      .filter((c) => c.trackId === row.id)
+      .map((c) => c.name)
+      .join(", "),
   }));
 }
 
-export async function listIndexableTracks(db: DbExecutor): Promise<{ slug: string; updatedAt: Date }[]> {
+export async function listIndexableTracks(
+  db: DbExecutor,
+): Promise<{ slug: string; updatedAt: Date }[]> {
   return db
     .select({ slug: tracks.slug, updatedAt: tracks.updatedAt })
     .from(tracks)

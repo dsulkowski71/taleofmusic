@@ -22,11 +22,17 @@ import { uniqueSlug } from "@/server/catalog/slugs";
 /* ---------- Resolution ---------- */
 
 /** Artists that could be meant by `name`: exact normalised name/alias, or sharing its first word. */
-export async function artistCandidates(db: DbExecutor, name: string): Promise<ResolutionCandidate[]> {
+export async function artistCandidates(
+  db: DbExecutor,
+  name: string,
+): Promise<ResolutionCandidate[]> {
   const normalized = normalizeName(name);
   if (!normalized) return [];
   const firstWord = normalized.split(" ")[0] ?? normalized;
-  const aliasMatches = db.select({ id: aliases.entityId }).from(aliases).where(eq(aliases.nameNormalized, normalized));
+  const aliasMatches = db
+    .select({ id: aliases.entityId })
+    .from(aliases)
+    .where(eq(aliases.nameNormalized, normalized));
   const rows = await db
     .select({ id: artists.id, name: artists.name })
     .from(artists)
@@ -46,7 +52,12 @@ export async function artistCandidates(db: DbExecutor, name: string): Promise<Re
   const aliasRows = await db
     .select({ entityId: aliases.entityId, name: aliases.name })
     .from(aliases)
-    .where(inArray(aliases.entityId, rows.map((row) => row.id)));
+    .where(
+      inArray(
+        aliases.entityId,
+        rows.map((row) => row.id),
+      ),
+    );
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -55,7 +66,10 @@ export async function artistCandidates(db: DbExecutor, name: string): Promise<Re
 }
 
 /** True when the exact (normalised) name or alias exists — used to keep known multi-name artists whole. */
-export async function knownArtistNames(db: DbExecutor, names: readonly string[]): Promise<Set<string>> {
+export async function knownArtistNames(
+  db: DbExecutor,
+  names: readonly string[],
+): Promise<Set<string>> {
   const normalized = [...new Set(names.map(normalizeName).filter(Boolean))];
   if (normalized.length === 0) return new Set();
   const byName = await db
@@ -80,7 +94,8 @@ export async function resolveArtistName(db: DbExecutor, name: string): Promise<R
   const trimmed = name.trim();
   if (!normalizeName(trimmed)) throw new AppError("VALIDATION_ERROR", "Artist name is empty.");
   const result = resolveEntity(trimmed, await artistCandidates(db, trimmed));
-  if (result.decision === "link") return { artistId: result.entityId, created: false, needsReview: false };
+  if (result.decision === "link")
+    return { artistId: result.entityId, created: false, needsReview: false };
 
   const id = await createEntity(db, "artist");
   await db.insert(artists).values({
@@ -90,7 +105,11 @@ export async function resolveArtistName(db: DbExecutor, name: string): Promise<R
     slug: await uniqueSlug(db, "artist", slugify(trimmed)),
   });
   if (result.decision === "review") {
-    await queueMatchCandidates(db, { kind: "artist", subjectId: id, suggestions: result.suggestions });
+    await queueMatchCandidates(db, {
+      kind: "artist",
+      subjectId: id,
+      suggestions: result.suggestions,
+    });
   }
   return { artistId: id, created: true, needsReview: result.decision === "review" };
 }
@@ -106,7 +125,10 @@ export async function addArtistAlias(
   const normalized = normalizeName(name);
   if (!normalized) return { ok: false, message: "Type the alternative name." };
   if (name.trim().length > 200) return { ok: false, message: "Use at most 200 characters." };
-  const [own] = await db.select({ n: artists.nameNormalized }).from(artists).where(eq(artists.id, artistId));
+  const [own] = await db
+    .select({ n: artists.nameNormalized })
+    .from(artists)
+    .where(eq(artists.id, artistId));
   if (!own) return { ok: false, message: "This artist no longer exists." };
   if (own.n === normalized) return { ok: false, message: "That is already the artist's name." };
 
@@ -130,7 +152,11 @@ export async function addArtistAlias(
   return { ok: true };
 }
 
-export async function removeArtistAlias(db: DbExecutor, artistId: string, aliasId: string): Promise<void> {
+export async function removeArtistAlias(
+  db: DbExecutor,
+  artistId: string,
+  aliasId: string,
+): Promise<void> {
   await db.delete(aliases).where(and(eq(aliases.id, aliasId), eq(aliases.entityId, artistId)));
 }
 
@@ -140,12 +166,18 @@ const PUBLISHED = eq(djSets.visibility, "published");
 
 /** Recomputes an artist's visibility and indexability from published sets. */
 export async function refreshArtistPublication(db: DbExecutor, artistId: string) {
-  const [entity] = await db.select({ mergedIntoId: entities.mergedIntoId }).from(entities).where(eq(entities.id, artistId));
+  const [entity] = await db
+    .select({ mergedIntoId: entities.mergedIntoId })
+    .from(entities)
+    .where(eq(entities.id, artistId));
   if (!entity) return null;
   const [sets] = await db
     .select({
       published: countDistinct(djSets.id),
-      indexable: sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.indexable})`.mapWith(Number),
+      indexable:
+        sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.indexable})`.mapWith(
+          Number,
+        ),
     })
     .from(djSetArtists)
     .innerJoin(djSets, eq(djSets.id, djSetArtists.djSetId))
@@ -155,7 +187,13 @@ export async function refreshArtistPublication(db: DbExecutor, artistId: string)
     .from(trackArtists)
     .innerJoin(tracklistEntries, eq(tracklistEntries.trackId, trackArtists.trackId))
     .innerJoin(djSets, eq(djSets.id, tracklistEntries.djSetId))
-    .where(and(eq(trackArtists.artistId, artistId), eq(tracklistEntries.identification, "identified"), PUBLISHED));
+    .where(
+      and(
+        eq(trackArtists.artistId, artistId),
+        eq(tracklistEntries.identification, "identified"),
+        PUBLISHED,
+      ),
+    );
 
   const result = evaluateArtistPage({
     isMerged: Boolean(entity.mergedIntoId),
@@ -178,7 +216,12 @@ export type PublicArtist = {
   name: string;
   indexable: boolean;
   aliases: string[];
-  sets: { slug: string; displayTitle: string; performedOn: string | null; publishedAt: Date | null }[];
+  sets: {
+    slug: string;
+    displayTitle: string;
+    performedOn: string | null;
+    publishedAt: Date | null;
+  }[];
   tracks: { slug: string; title: string; version: string | null; role: string; plays: number }[];
 };
 
@@ -190,7 +233,10 @@ export type PublicArtistLookup =
 async function finalArtistSlug(db: DbExecutor, entityId: string): Promise<string | null> {
   let current = entityId;
   for (let hop = 0; hop < 5; hop += 1) {
-    const [row] = await db.select({ mergedIntoId: entities.mergedIntoId }).from(entities).where(eq(entities.id, current));
+    const [row] = await db
+      .select({ mergedIntoId: entities.mergedIntoId })
+      .from(entities)
+      .where(eq(entities.id, current));
     if (!row?.mergedIntoId) break;
     current = row.mergedIntoId;
   }
@@ -201,7 +247,10 @@ async function finalArtistSlug(db: DbExecutor, entityId: string): Promise<string
   return artist?.slug ?? null;
 }
 
-export async function getPublicArtistBySlug(db: DbExecutor, slug: string): Promise<PublicArtistLookup> {
+export async function getPublicArtistBySlug(
+  db: DbExecutor,
+  slug: string,
+): Promise<PublicArtistLookup> {
   if (!slugSchema.safeParse(slug).success) return { kind: "not_found" };
   const [row] = await db
     .select({ artist: artists, mergedIntoId: entities.mergedIntoId })
@@ -246,7 +295,10 @@ export async function getPublicArtistBySlug(db: DbExecutor, slug: string): Promi
       title: tracks.title,
       version: tracks.version,
       role: trackArtists.role,
-      plays: sql<number>`count(${tracklistEntries.id}) filter (where ${djSets.visibility} = 'published' and ${tracklistEntries.identification} = 'identified')`.mapWith(Number),
+      plays:
+        sql<number>`count(${tracklistEntries.id}) filter (where ${djSets.visibility} = 'published' and ${tracklistEntries.identification} = 'identified')`.mapWith(
+          Number,
+        ),
     })
     .from(trackArtists)
     .innerJoin(tracks, eq(tracks.id, trackArtists.trackId))
@@ -277,7 +329,9 @@ export async function listPublicArtists(db: DbExecutor, limit = 200): Promise<Ar
     .select({
       slug: artists.slug,
       name: artists.name,
-      sets: sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published')`.mapWith(Number),
+      sets: sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published')`.mapWith(
+        Number,
+      ),
     })
     .from(artists)
     .leftJoin(djSetArtists, eq(djSetArtists.artistId, artists.id))
@@ -289,7 +343,9 @@ export async function listPublicArtists(db: DbExecutor, limit = 200): Promise<Ar
   return rows;
 }
 
-export async function listIndexableArtists(db: DbExecutor): Promise<{ slug: string; updatedAt: Date }[]> {
+export async function listIndexableArtists(
+  db: DbExecutor,
+): Promise<{ slug: string; updatedAt: Date }[]> {
   return db
     .select({ slug: artists.slug, updatedAt: artists.updatedAt })
     .from(artists)
@@ -310,7 +366,10 @@ export type AdminArtist = {
   pendingReviews: number;
 };
 
-export async function getArtistForAdmin(db: DbExecutor, artistId: string): Promise<AdminArtist | null> {
+export async function getArtistForAdmin(
+  db: DbExecutor,
+  artistId: string,
+): Promise<AdminArtist | null> {
   const [row] = await db
     .select({ artist: artists, mergedIntoId: entities.mergedIntoId })
     .from(artists)

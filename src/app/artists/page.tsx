@@ -12,8 +12,7 @@ import { getDb } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
 
-const DESCRIPTION =
-  "DJs and producers, with every set they played and every track linked to them.";
+const DESCRIPTION = "DJs and producers, with every set they played and every track linked to them.";
 
 const loadArtists = cache(async () => {
   if (!isDatabaseConfigured()) return { artists: [], indexable: false };
@@ -58,7 +57,10 @@ export default async function ArtistsPage() {
       ) : (
         <ul aria-label="Artists" className="mt-8 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
           {artists.map((artist) => (
-            <li key={artist.slug} className="flex items-baseline justify-between gap-4 border-b border-border py-3">
+            <li
+              key={artist.slug}
+              className="flex items-baseline justify-between gap-4 border-b border-border py-3"
+            >
               <Link
                 href={`/artists/${artist.slug}` as Route}
                 className="font-semibold hover:text-primary"

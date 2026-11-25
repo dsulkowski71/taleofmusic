@@ -170,7 +170,15 @@ describe("editing and publishing", () => {
         displayTitle: "Edited Title",
         performedOn: "2025-07-19",
         entries: [
-          { timestamp: "", artist: "Only", title: "Row", version: "", isId: false, verified: false, raw: "" },
+          {
+            timestamp: "",
+            artist: "Only",
+            title: "Row",
+            version: "",
+            isId: false,
+            verified: false,
+            raw: "",
+          },
         ],
       }),
     });

@@ -35,12 +35,17 @@ async function namesOf(db: DbExecutor, kind: "artist" | "track", ids: string[]) 
   if (ids.length === 0) return new Map<string, { name: string; slug: string }>();
   const rows =
     kind === "artist"
-      ? await db.select({ id: artists.id, name: artists.name, slug: artists.slug }).from(artists).where(inArray(artists.id, ids))
+      ? await db
+          .select({ id: artists.id, name: artists.name, slug: artists.slug })
+          .from(artists)
+          .where(inArray(artists.id, ids))
       : await db
           .select({ id: tracks.id, name: tracks.title, slug: tracks.slug, version: tracks.version })
           .from(tracks)
           .where(inArray(tracks.id, ids))
-          .then((list) => list.map((t) => ({ ...t, name: t.version ? `${t.name} (${t.version})` : t.name })));
+          .then((list) =>
+            list.map((t) => ({ ...t, name: t.version ? `${t.name} (${t.version})` : t.name })),
+          );
   return new Map(rows.map((row) => [row.id, { name: row.name, slug: row.slug }]));
 }
 
@@ -48,13 +53,20 @@ export async function listPendingReviews(db: DbExecutor, limit = 100): Promise<R
   const rows = await db
     .select()
     .from(matchCandidates)
-    .where(and(eq(matchCandidates.status, "pending"), inArray(matchCandidates.kind, ["artist", "track"])))
+    .where(
+      and(
+        eq(matchCandidates.status, "pending"),
+        inArray(matchCandidates.kind, ["artist", "track"]),
+      ),
+    )
     .orderBy(matchCandidates.createdAt)
     .limit(limit);
   const items: ReviewItem[] = [];
   for (const kind of ["artist", "track"] as const) {
     const ofKind = rows.filter((r) => r.kind === kind);
-    const names = await namesOf(db, kind, [...new Set(ofKind.flatMap((r) => [r.subjectId, r.candidateId]))]);
+    const names = await namesOf(db, kind, [
+      ...new Set(ofKind.flatMap((r) => [r.subjectId, r.candidateId])),
+    ]);
     for (const row of ofKind) {
       const subject = names.get(row.subjectId);
       const candidate = names.get(row.candidateId);
@@ -80,7 +92,9 @@ export async function pendingReviewCount(db: DbExecutor, entityId?: string): Pro
     .where(
       and(
         eq(matchCandidates.status, "pending"),
-        entityId ? or(eq(matchCandidates.subjectId, entityId), eq(matchCandidates.candidateId, entityId)) : undefined,
+        entityId
+          ? or(eq(matchCandidates.subjectId, entityId), eq(matchCandidates.candidateId, entityId))
+          : undefined,
       ),
     );
   return rows.length;
@@ -90,7 +104,11 @@ export async function pendingReviewCount(db: DbExecutor, entityId?: string): Pro
 export async function rejectReview(db: DbExecutor, candidateId: string, note?: string) {
   await db
     .update(matchCandidates)
-    .set({ status: "rejected", reviewedAt: new Date(), reviewNote: note ?? "Different records (editor)" })
+    .set({
+      status: "rejected",
+      reviewedAt: new Date(),
+      reviewNote: note ?? "Different records (editor)",
+    })
     .where(and(eq(matchCandidates.id, candidateId), eq(matchCandidates.status, "pending")));
 }
 
@@ -107,13 +125,21 @@ async function closeOtherReviews(db: DbExecutor, sourceId: string, keepId: strin
     );
 }
 
-async function mergeArtist(db: DbExecutor, sourceId: string, targetId: string, candidateId: string) {
+async function mergeArtist(
+  db: DbExecutor,
+  sourceId: string,
+  targetId: string,
+  candidateId: string,
+) {
   const [source] = await db.select().from(artists).where(eq(artists.id, sourceId));
   const [target] = await db.select().from(artists).where(eq(artists.id, targetId));
   if (!source || !target) throw new Error("Artist not found");
 
   // Sets: move appearances; drop duplicates where the target already performed.
-  const sourceSets = await db.select().from(djSetArtists).where(eq(djSetArtists.artistId, sourceId));
+  const sourceSets = await db
+    .select()
+    .from(djSetArtists)
+    .where(eq(djSetArtists.artistId, sourceId));
   for (const row of sourceSets) {
     const [existing] = await db
       .select()
@@ -125,17 +151,32 @@ async function mergeArtist(db: DbExecutor, sourceId: string, targetId: string, c
     if (!existing) await db.insert(djSetArtists).values({ ...row, artistId: targetId });
   }
   // Track credits: same idea.
-  const sourceCredits = await db.select().from(trackArtists).where(eq(trackArtists.artistId, sourceId));
+  const sourceCredits = await db
+    .select()
+    .from(trackArtists)
+    .where(eq(trackArtists.artistId, sourceId));
   const affectedTracks = new Set<string>();
   for (const row of sourceCredits) {
     affectedTracks.add(row.trackId);
     const [existing] = await db
       .select()
       .from(trackArtists)
-      .where(and(eq(trackArtists.trackId, row.trackId), eq(trackArtists.artistId, targetId), eq(trackArtists.role, row.role)));
+      .where(
+        and(
+          eq(trackArtists.trackId, row.trackId),
+          eq(trackArtists.artistId, targetId),
+          eq(trackArtists.role, row.role),
+        ),
+      );
     await db
       .delete(trackArtists)
-      .where(and(eq(trackArtists.trackId, row.trackId), eq(trackArtists.artistId, sourceId), eq(trackArtists.role, row.role)));
+      .where(
+        and(
+          eq(trackArtists.trackId, row.trackId),
+          eq(trackArtists.artistId, sourceId),
+          eq(trackArtists.role, row.role),
+        ),
+      );
     if (!existing) await db.insert(trackArtists).values({ ...row, artistId: targetId });
   }
   // Names: the duplicate's name and aliases become aliases of the target.
@@ -143,7 +184,12 @@ async function mergeArtist(db: DbExecutor, sourceId: string, targetId: string, c
   await db.delete(aliases).where(eq(aliases.entityId, sourceId));
   for (const alias of [{ name: source.name }, ...sourceAliases]) {
     if (normalizeName(alias.name) !== target.nameNormalized) {
-      await addAlias(db, { entityId: targetId, name: alias.name, type: "alternate_name", source: "merge" });
+      await addAlias(db, {
+        entityId: targetId,
+        name: alias.name,
+        type: "alternate_name",
+        source: "merge",
+      });
     }
   }
   await redirectSlugs(db, "artist", sourceId, source.slug, targetId);
@@ -168,11 +214,19 @@ async function mergeTrack(db: DbExecutor, sourceId: string, targetId: string, ca
     .from(trackArtists)
     .where(eq(trackArtists.trackId, sourceId));
 
-  await db.update(tracklistEntries).set({ trackId: targetId }).where(eq(tracklistEntries.trackId, sourceId));
+  await db
+    .update(tracklistEntries)
+    .set({ trackId: targetId })
+    .where(eq(tracklistEntries.trackId, sourceId));
   await db.delete(trackArtists).where(eq(trackArtists.trackId, sourceId));
   const [target] = await db.select().from(tracks).where(eq(tracks.id, targetId));
   if (target && normalizeName(source.title) !== target.titleNormalized) {
-    await addAlias(db, { entityId: targetId, name: source.title, type: "alternate_name", source: "merge" });
+    await addAlias(db, {
+      entityId: targetId,
+      name: source.title,
+      type: "alternate_name",
+      source: "merge",
+    });
   }
   await redirectSlugs(db, "track", sourceId, source.slug, targetId);
   await closeOtherReviews(db, sourceId, candidateId);
@@ -195,20 +249,30 @@ async function redirectSlugs(
   sourceSlug: string,
   targetId: string,
 ) {
-  await db.update(slugRedirects).set({ entityId: targetId }).where(and(eq(slugRedirects.kind, kind), eq(slugRedirects.entityId, sourceId)));
+  await db
+    .update(slugRedirects)
+    .set({ entityId: targetId })
+    .where(and(eq(slugRedirects.kind, kind), eq(slugRedirects.entityId, sourceId)));
   await db
     .insert(slugRedirects)
     .values({ kind, oldSlug: sourceSlug, entityId: targetId })
-    .onConflictDoUpdate({ target: [slugRedirects.kind, slugRedirects.oldSlug], set: { entityId: targetId } });
+    .onConflictDoUpdate({
+      target: [slugRedirects.kind, slugRedirects.oldSlug],
+      set: { entityId: targetId },
+    });
 }
 
 /**
  * "Same record": merges the newer record (subject) into the existing one (candidate).
  * Relations move, names become aliases, the old address redirects, and the decision is logged.
  */
-export async function acceptReview(db: DbExecutor, candidateId: string): Promise<{ ok: boolean; message?: string }> {
+export async function acceptReview(
+  db: DbExecutor,
+  candidateId: string,
+): Promise<{ ok: boolean; message?: string }> {
   const [item] = await db.select().from(matchCandidates).where(eq(matchCandidates.id, candidateId));
-  if (!item || item.status !== "pending") return { ok: false, message: "This review item is no longer open." };
+  if (!item || item.status !== "pending")
+    return { ok: false, message: "This review item is no longer open." };
   if (item.kind === "artist") await mergeArtist(db, item.subjectId, item.candidateId, item.id);
   else if (item.kind === "track") await mergeTrack(db, item.subjectId, item.candidateId, item.id);
   else return { ok: false, message: "This kind of record can't be merged here yet." };

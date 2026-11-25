@@ -1,14 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import type { EditorEntry, EditorSource, SetFormValues } from "@/features/set-editor/schema";
-import {
-  addArtistAlias,
-  getPublicArtistBySlug,
-  resolveArtistName,
-} from "@/server/catalog/artists";
+import { addArtistAlias, getPublicArtistBySlug, resolveArtistName } from "@/server/catalog/artists";
 import { acceptReview, listPendingReviews, rejectReview } from "@/server/catalog/review";
 import { getPublicTrackBySlug, resolveTrack } from "@/server/catalog/tracks";
-import { artists, djSets, entities, matchCandidates, tracklistEntries, tracks } from "@/server/db/schema";
+import {
+  artists,
+  djSets,
+  entities,
+  matchCandidates,
+  tracklistEntries,
+  tracks,
+} from "@/server/db/schema";
 import { getPublicSetBySlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet } from "@/server/sets/set-service";
 import { createTestDb } from "../../../tests/db/helpers";
@@ -122,7 +125,11 @@ describe("verified tracklist rows", () => {
   it("split collaborations into separate artists", async () => {
     const a = uniq("Collab A");
     const b = uniq("Collab B");
-    const track = await resolveTrack(db, { artist: `${a} x ${b}`, title: uniq("Together"), version: null });
+    const track = await resolveTrack(db, {
+      artist: `${a} x ${b}`,
+      title: uniq("Together"),
+      version: null,
+    });
     expect(track.artistIds).toHaveLength(2);
   });
 
@@ -192,7 +199,9 @@ describe("review queue", () => {
     const [item] = await db
       .select()
       .from(matchCandidates)
-      .where(and(eq(matchCandidates.subjectId, typo.id), eq(matchCandidates.candidateId, existing.id)));
+      .where(
+        and(eq(matchCandidates.subjectId, typo.id), eq(matchCandidates.candidateId, existing.id)),
+      );
     expect(item?.status).toBe("pending");
     // Not merged yet.
     expect((await getPublicArtistBySlug(db, typo.slug)).kind).toBe("found");
@@ -201,7 +210,10 @@ describe("review queue", () => {
     const result = await db.transaction((tx) => acceptReview(tx, item?.id ?? ""));
     expect(result.ok).toBe(true);
 
-    expect(await getPublicArtistBySlug(db, typo.slug)).toEqual({ kind: "redirect", slug: existing.slug });
+    expect(await getPublicArtistBySlug(db, typo.slug)).toEqual({
+      kind: "redirect",
+      slug: existing.slug,
+    });
     const page = await getPublicArtistBySlug(db, existing.slug);
     expect(page.kind).toBe("found");
     if (page.kind === "found") {
@@ -221,7 +233,10 @@ describe("review queue", () => {
       .from(matchCandidates)
       .where(eq(matchCandidates.subjectId, second.artistId));
     await rejectReview(db, item?.id ?? "");
-    const [after] = await db.select().from(matchCandidates).where(eq(matchCandidates.id, item?.id ?? ""));
+    const [after] = await db
+      .select()
+      .from(matchCandidates)
+      .where(eq(matchCandidates.id, item?.id ?? ""));
     expect(after?.status).toBe("rejected");
     const [entity] = await db.select().from(entities).where(eq(entities.id, second.artistId));
     expect(entity?.mergedIntoId).toBeNull();
@@ -233,7 +248,10 @@ describe("review queue", () => {
     await createPublishedSet(uniq("DJ One"), [row(producer, base, true)]);
     await createPublishedSet(uniq("DJ Two"), [row(producer, `${base}s`, true)]);
     const [original] = await db.select().from(tracks).where(eq(tracks.title, base));
-    const [duplicate] = await db.select().from(tracks).where(eq(tracks.title, `${base}s`));
+    const [duplicate] = await db
+      .select()
+      .from(tracks)
+      .where(eq(tracks.title, `${base}s`));
     if (!original || !duplicate) throw new Error("tracks missing");
     const [item] = await db
       .select()
@@ -242,7 +260,10 @@ describe("review queue", () => {
     expect(item?.kind).toBe("track");
 
     await db.transaction((tx) => acceptReview(tx, item?.id ?? ""));
-    expect(await getPublicTrackBySlug(db, duplicate.slug)).toEqual({ kind: "redirect", slug: original.slug });
+    expect(await getPublicTrackBySlug(db, duplicate.slug)).toEqual({
+      kind: "redirect",
+      slug: original.slug,
+    });
     const [merged] = await db.select().from(tracks).where(eq(tracks.id, original.id));
     // Two published sets now → indexable.
     expect(merged?.indexable).toBe(true);

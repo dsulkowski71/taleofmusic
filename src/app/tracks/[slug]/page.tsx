@@ -9,7 +9,11 @@ import { trackDescription, trackDisplayName, trackSeoTitle } from "@/features/ar
 import { serializeJsonLd, youtubeTimeLink } from "@/features/dj-sets/seo";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
-import { getPublicTrackBySlug, type PublicTrack, type PublicTrackLookup } from "@/server/catalog/tracks";
+import {
+  getPublicTrackBySlug,
+  type PublicTrack,
+  type PublicTrackLookup,
+} from "@/server/catalog/tracks";
 import { getDb } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +37,11 @@ function mainArtists(track: PublicTrack) {
 }
 
 function nameInput(track: PublicTrack) {
-  return { artists: mainArtists(track).map((c) => c.name), title: track.title, version: track.version };
+  return {
+    artists: mainArtists(track).map((c) => c.name),
+    title: track.title,
+    version: track.version,
+  };
 }
 
 function distinctSets(track: PublicTrack): number {
@@ -66,7 +74,10 @@ function ArtistLinks({ credits }: { credits: PublicTrack["credits"] }) {
         <span key={`${credit.slug}-${credit.role}`}>
           {index > 0 ? ", " : null}
           {credit.isPublic ? (
-            <Link href={`/artists/${credit.slug}` as Route} className="hover:text-primary hover:underline">
+            <Link
+              href={`/artists/${credit.slug}` as Route}
+              className="hover:text-primary hover:underline"
+            >
               {credit.name}
             </Link>
           ) : (
@@ -136,7 +147,10 @@ export default async function TrackPage({ params }: Props) {
         </h1>
         {remixers.length > 0 ? (
           <p className="mt-4 text-muted-foreground">
-            Remix by <span className="text-foreground"><ArtistLinks credits={remixers} /></span>
+            Remix by{" "}
+            <span className="text-foreground">
+              <ArtistLinks credits={remixers} />
+            </span>
           </p>
         ) : null}
       </header>

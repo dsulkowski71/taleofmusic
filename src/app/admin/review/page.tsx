@@ -42,7 +42,10 @@ export default async function AdminReviewPage() {
           description="When a new artist or track looks like an existing one, it appears here for a decision."
         />
       ) : (
-        <ul aria-label="Possible duplicates" className="mt-8 divide-y divide-border border-y border-border">
+        <ul
+          aria-label="Possible duplicates"
+          className="mt-8 divide-y divide-border border-y border-border"
+        >
           {items.map((item) => (
             <li
               key={item.id}

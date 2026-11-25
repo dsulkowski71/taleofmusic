@@ -7,7 +7,15 @@ import {
   splitPerformers,
 } from "@/features/set-editor/schema";
 
-const entry = { timestamp: "", artist: "A", title: "B", version: "", isId: false, verified: false, raw: "" };
+const entry = {
+  timestamp: "",
+  artist: "A",
+  title: "B",
+  version: "",
+  isId: false,
+  verified: false,
+  raw: "",
+};
 const form = {
   displayTitle: "Test Performer – Test Venue",
   performers: "Test Performer",

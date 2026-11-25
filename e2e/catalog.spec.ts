@@ -19,7 +19,10 @@ const trackTitle = `Catalog Anthem ${run}`;
 
 const tracklist = [
   `01. ${producer} - ${trackTitle} | 00:00`,
-  ...Array.from({ length: 5 }, (_, i) => `0${i + 2}. Catalog Other ${i} - Catalog Tune ${i} | 0${i + 1}:00`),
+  ...Array.from(
+    { length: 5 },
+    (_, i) => `0${i + 2}. Catalog Other ${i} - Catalog Tune ${i} | 0${i + 1}:00`,
+  ),
 ].join("\n");
 
 let setSlug = "";
@@ -30,7 +33,9 @@ async function createSet(page: Page, performer: string, verifyFirst: boolean): P
   await page.goto("/admin/sets/new");
   await page
     .getByLabel("Link to the set")
-    .fill(`https://www.mixcloud.com/catalog-dj/${encodeURIComponent(performer.toLowerCase().replace(/\W+/g, "-"))}/`);
+    .fill(
+      `https://www.mixcloud.com/catalog-dj/${encodeURIComponent(performer.toLowerCase().replace(/\W+/g, "-"))}/`,
+    );
   await page.getByRole("button", { name: "Load details" }).click();
   await page.getByLabel("Paste a tracklist").fill(tracklist);
   await page.getByRole("button", { name: "Add tracks", exact: true }).click();
@@ -101,7 +106,9 @@ test("an alias added in the editor shows on the artist page", async ({ page }) =
   await page.getByRole("link", { name: dj, exact: true }).click();
   await page.getByLabel("Add an alias").fill(`Old Catalog Name ${run}`);
   await page.getByRole("button", { name: "Add alias" }).click();
-  await expect(page.getByRole("list", { name: "Aliases" })).toContainText(`Old Catalog Name ${run}`);
+  await expect(page.getByRole("list", { name: "Aliases" })).toContainText(
+    `Old Catalog Name ${run}`,
+  );
 
   await page.goto(`/artists/${artistSlug}`);
   await expect(page.getByText("Also known as")).toBeVisible();
