@@ -115,7 +115,11 @@ test("the editor asks for evidence; the member sees the note and adds it", async
   await editor.reload();
   await editor.getByRole("radio", { name: "Accept" }).check();
   await editor.getByRole("button", { name: "Save decision" }).click();
-  await expect(editor.getByText(/Saved\./)).toBeVisible();
+  const outcome = editor.getByText(/Saved\./).or(editor.getByRole("alert").filter({ hasText: /\w/ }));
+  await expect(outcome.first()).toBeVisible();
+  // Print the message if it isn't the success one (helps diagnose CI failures).
+  const text = (await outcome.first().textContent()) ?? "";
+  expect(text, text).toMatch(/Saved\./);
   await editor.screenshot({ path: "test-results/screens/stage09-moderation.png", fullPage: true });
   await editor.context().close();
 });

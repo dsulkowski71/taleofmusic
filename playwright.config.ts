@@ -23,6 +23,8 @@ export default defineConfig({
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    // Server errors appear in the CI log next to the failing test.
+    stderr: "pipe",
     env: {
       PORT: String(PORT),
       HOSTNAME: "127.0.0.1",
