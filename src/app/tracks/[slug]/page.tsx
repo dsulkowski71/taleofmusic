@@ -316,11 +316,6 @@ export default async function TrackPage({ params }: Props) {
             </ul>
           </section>
         ) : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
       </div>
     </article>
   );
