@@ -36,6 +36,11 @@ import {
 import type { DbExecutor } from "@/server/db/types";
 import { addAlias } from "@/server/entities/registry";
 
+function plural(n: number | string | undefined | null, noun: string): string {
+  const value = Number(n ?? 0);
+  return `${value} ${noun}${value === 1 ? "" : "s"}`;
+}
+
 /**
  * Admin view and editing of catalogue records. Names are kept with their normalised form, so
  * matching and search stay right; addresses never change on edit.
@@ -92,7 +97,7 @@ export async function listEntities(
           name: artists.name,
           subtitle: sql<
             string | null
-          >`(SELECT COUNT(*)::text || ' sets' FROM dj_set_artists d WHERE d.artist_id = ${artists.id})`,
+          >`(SELECT COUNT(*)::text || CASE WHEN COUNT(*) = 1 THEN ' set' ELSE ' sets' END FROM dj_set_artists d WHERE d.artist_id = ${artists.id})`,
           visibility: artists.visibility,
           indexable: artists.indexable,
           mergedIntoId: entities.mergedIntoId,
@@ -318,7 +323,7 @@ export async function getEntityDetail(
         visibility: row.visibility,
         indexable: row.indexable,
         publicPath: published(row.visibility) ? `/artists/${row.slug}` : null,
-        facts: [`${sets?.n ?? 0} sets as performer`, `${credits?.n ?? 0} track credits`],
+        facts: [`${plural(sets?.n, "set")} as performer`, plural(credits?.n, "track credit")],
       };
     }
     case "track": {
@@ -403,7 +408,7 @@ export async function getEntityDetail(
           published(row.edition.visibility) && row.festival.visibility === "published"
             ? `/festivals/${row.festival.slug}/${row.edition.slug}`
             : null,
-        facts: [`festival:${row.festival.id}:${row.festival.name}`, `${sets?.n ?? 0} sets`],
+        facts: [`festival:${row.festival.id}:${row.festival.name}`, plural(sets?.n, "set")],
       };
     }
     case "event": {
@@ -417,7 +422,7 @@ export async function getEntityDetail(
         visibility: row.visibility,
         indexable: row.indexable,
         publicPath: published(row.visibility) ? `/events/${row.slug}` : null,
-        facts: [`${sets?.n ?? 0} sets`],
+        facts: [plural(sets?.n, "set")],
       };
     }
     case "venue": {
@@ -431,7 +436,7 @@ export async function getEntityDetail(
         visibility: row.visibility,
         indexable: row.indexable,
         publicPath: published(row.visibility) ? `/venues/${row.slug}` : null,
-        facts: [`${sets?.n ?? 0} sets`],
+        facts: [plural(sets?.n, "set")],
       };
     }
   }
