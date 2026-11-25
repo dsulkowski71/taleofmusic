@@ -1,6 +1,6 @@
 # ETAP 07 — festiwale, edycje, wydarzenia i venue (raport)
 
-Data: 2026-11-25.
+Data: 2026-11-25 · Ostatni zielony przebieg CI: `45577430711`.
 
 ## Co powstało
 
