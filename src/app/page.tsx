@@ -181,7 +181,9 @@ export default async function HomePage() {
                   className="flex items-baseline gap-4 border-t border-black/20 py-3"
                 >
                   <span className="tabular w-14 shrink-0 text-sm font-semibold">
-                    {id.startSeconds !== null ? formatTimestamp(id.startSeconds) : `#${id.position}`}
+                    {id.startSeconds !== null
+                      ? formatTimestamp(id.startSeconds)
+                      : `#${id.position}`}
                   </span>
                   <Link
                     href={`/sets/${id.setSlug}?suggest=${id.position}#suggest` as Route}
