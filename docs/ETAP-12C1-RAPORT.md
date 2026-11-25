@@ -20,56 +20,56 @@ oznaczyć jako NOT VERIFIED.
 
 ## Wersje narzędzi
 
-| Narzędzie | Wersja |
-| --- | --- |
-| System (runner CI) | Ubuntu 26.04.1 LTS |
-| Node.js | v24.22.3 (wymagane ≥ 22) |
-| pnpm | 10.34.9 |
-| PostgreSQL | 16.16 |
-| Next.js | 16.4.6 |
-| React | 19.3.1 |
-| TypeScript | 5.9.3 (strict) |
-| Drizzle ORM | 0.45.4 |
-| pg | 8.23.1 |
-| Zod | 4.6.7 |
-| Tailwind CSS | 4.3.5 |
-| Vitest | 5.1.1 |
-| Playwright | 1.65.1 |
-| nodemailer | 10.6.1 |
+| Narzędzie          | Wersja                   |
+| ------------------ | ------------------------ |
+| System (runner CI) | Ubuntu 26.04.1 LTS       |
+| Node.js            | v24.22.3 (wymagane ≥ 22) |
+| pnpm               | 10.34.9                  |
+| PostgreSQL         | 16.16                    |
+| Next.js            | 16.4.6                   |
+| React              | 19.3.1                   |
+| TypeScript         | 5.9.3 (strict)           |
+| Drizzle ORM        | 0.45.4                   |
+| pg                 | 8.23.1                   |
+| Zod                | 4.6.7                    |
+| Tailwind CSS       | 4.3.5                    |
+| Vitest             | 5.1.1                    |
+| Playwright         | 1.65.1                   |
+| nodemailer         | 10.6.1                   |
 
 ## Wyniki (przebieg końcowy)
 
-| # | Komenda | Kod wyjścia | Wynik |
-| --- | --- | --- | --- |
-| 1 | `pnpm install --frozen-lockfile` | 0 | VERIFIED — lockfile prawdziwy i kompletny |
-| 2 | `pnpm lint` | 0 | VERIFIED |
-| 3 | `pnpm format:check` | 0 | VERIFIED |
-| 4 | `pnpm typecheck` | 0 | VERIFIED |
-| 5 | `pnpm test` | 0 | VERIFIED — 316 testów |
-| 6 | `pnpm db:check` | 0 | VERIFIED |
-| 7 | `pnpm db:generate` (brak nowej migracji = schemat i migracje zgodne) | 0 | VERIFIED |
-| 8 | `pnpm db:migrate` na pustej bazie | 0 | VERIFIED — 9 migracji (0000–0008) |
-| 9 | `pnpm db:migrate` ponownie (idempotentność) | 0 | VERIFIED |
-| 10 | `pnpm test:db` (testy SQL na PostgreSQL) | 0 | VERIFIED — 113 testów |
-| 11 | `pnpm build` | 0 | VERIFIED |
-| 12 | `.next/standalone` kompletny (`server.js`, `.next/static`, `public`) | 0 | VERIFIED — 51 MB |
-| 13 | brak plików `.env*` w paczce standalone | 0 | VERIFIED |
-| 14 | sekret serwera nie trafia do plików przeglądarki | 0 | VERIFIED |
-| 15 | serwer standalone startuje i odpowiada na `/api/health` | 0 | VERIFIED |
-| 16 | instalacja przeglądarki Playwright | 0 | VERIFIED |
-| 17 | `pnpm test:e2e` | 0 | VERIFIED — 102 testy |
-| 18 | `pnpm audit --prod` | 0 | VERIFIED — 0 znanych podatności |
+| #   | Komenda                                                              | Kod wyjścia | Wynik                                     |
+| --- | -------------------------------------------------------------------- | ----------- | ----------------------------------------- |
+| 1   | `pnpm install --frozen-lockfile`                                     | 0           | VERIFIED — lockfile prawdziwy i kompletny |
+| 2   | `pnpm lint`                                                          | 0           | VERIFIED                                  |
+| 3   | `pnpm format:check`                                                  | 0           | VERIFIED                                  |
+| 4   | `pnpm typecheck`                                                     | 0           | VERIFIED                                  |
+| 5   | `pnpm test`                                                          | 0           | VERIFIED — 316 testów                     |
+| 6   | `pnpm db:check`                                                      | 0           | VERIFIED                                  |
+| 7   | `pnpm db:generate` (brak nowej migracji = schemat i migracje zgodne) | 0           | VERIFIED                                  |
+| 8   | `pnpm db:migrate` na pustej bazie                                    | 0           | VERIFIED — 9 migracji (0000–0008)         |
+| 9   | `pnpm db:migrate` ponownie (idempotentność)                          | 0           | VERIFIED                                  |
+| 10  | `pnpm test:db` (testy SQL na PostgreSQL)                             | 0           | VERIFIED — 113 testów                     |
+| 11  | `pnpm build`                                                         | 0           | VERIFIED                                  |
+| 12  | `.next/standalone` kompletny (`server.js`, `.next/static`, `public`) | 0           | VERIFIED — 51 MB                          |
+| 13  | brak plików `.env*` w paczce standalone                              | 0           | VERIFIED                                  |
+| 14  | sekret serwera nie trafia do plików przeglądarki                     | 0           | VERIFIED                                  |
+| 15  | serwer standalone startuje i odpowiada na `/api/health`              | 0           | VERIFIED                                  |
+| 16  | instalacja przeglądarki Playwright                                   | 0           | VERIFIED                                  |
+| 17  | `pnpm test:e2e`                                                      | 0           | VERIFIED — 102 testy                      |
+| 18  | `pnpm audit --prod`                                                  | 0           | VERIFIED — 0 znanych podatności           |
 
 Sprawdzenie sekretu (14): build dostaje fałszywe hasło do bazy, a skrypt przeszukuje wszystkie pliki
 dla przeglądarki. Tak samo działa to w zwykłym CI przy każdym pushu.
 
 ## Poprawki z tego etapu
 
-| Problem (rzeczywisty wynik) | Poprawka |
-| --- | --- |
-| `pnpm audit --prod`: **20 podatności** (4 high, 15 moderate, 1 low), wszystkie w `nodemailer` 7.x (m.in. wstrzykiwanie komend SMTP) | aktualizacja do `nodemailer` 10.6.1; ponowny audyt: 0, wszystkie testy zielone |
-| `pnpm format:check` w pierwszym przebiegu: kod 1, bo pliki raportu leżały w katalogu projektu | raport zapisywany poza repozytorium (`/tmp`); kod aplikacji był sformatowany poprawnie |
-| `docs/BAZA-DANYCH.md` nie opisywał tabel z etapów 09–12 (luka z 12A) | dopisane tabele kont, zgłoszeń, linków, odtworzeń, polubień i dziennika |
+| Problem (rzeczywisty wynik)                                                                                                         | Poprawka                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm audit --prod`: **20 podatności** (4 high, 15 moderate, 1 low), wszystkie w `nodemailer` 7.x (m.in. wstrzykiwanie komend SMTP) | aktualizacja do `nodemailer` 10.6.1; ponowny audyt: 0, wszystkie testy zielone         |
+| `pnpm format:check` w pierwszym przebiegu: kod 1, bo pliki raportu leżały w katalogu projektu                                       | raport zapisywany poza repozytorium (`/tmp`); kod aplikacji był sformatowany poprawnie |
+| `docs/BAZA-DANYCH.md` nie opisywał tabel z etapów 09–12 (luka z 12A)                                                                | dopisane tabele kont, zgłoszeń, linków, odtworzeń, polubień i dziennika                |
 
 Strict mode zostaje włączony, żaden test nie został usunięty, zabezpieczenia nie zostały osłabione.
 
