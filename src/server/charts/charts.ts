@@ -210,19 +210,29 @@ export type Charts = {
 };
 
 export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts> {
-  const [top, trending, artists, wanted, recent, contributors, viewed, likedSets, likedTracks, mashups] =
-    await Promise.all([
-      topTracks(db, { limit }),
-      topTracks(db, { limit, sinceDays: 30 }),
-      topArtists(db, limit),
-      mostWantedIds(db, limit),
-      recentlyIdentified(db, limit),
-      topContributors(db, { limit }),
-      mostViewedSets(db, { limit }),
-      mostLikedSets(db, { limit }),
-      mostLikedTracks(db, { limit }),
-      topTracks(db, { limit, mashups: true }),
-    ]);
+  const [
+    top,
+    trending,
+    artists,
+    wanted,
+    recent,
+    contributors,
+    viewed,
+    likedSets,
+    likedTracks,
+    mashups,
+  ] = await Promise.all([
+    topTracks(db, { limit }),
+    topTracks(db, { limit, sinceDays: 30 }),
+    topArtists(db, limit),
+    mostWantedIds(db, limit),
+    recentlyIdentified(db, limit),
+    topContributors(db, { limit }),
+    mostViewedSets(db, { limit }),
+    mostLikedSets(db, { limit }),
+    mostLikedTracks(db, { limit }),
+    topTracks(db, { limit, mashups: true }),
+  ]);
   return {
     topTracks: top,
     trendingTracks: trending,

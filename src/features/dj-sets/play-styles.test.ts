@@ -30,7 +30,9 @@ describe("tracklist lines with w/ and play styles", () => {
       ].join("\n"),
       { lenient: true },
     );
-    expect(proposals.map((p) => [p.artist, p.withPrevious ?? false, p.playStyle ?? "standard"])).toEqual([
+    expect(
+      proposals.map((p) => [p.artist, p.withPrevious ?? false, p.playStyle ?? "standard"]),
+    ).toEqual([
       ["Alpha", false, "standard"],
       ["Beta", true, "acapella"],
       ["Gamma", false, "mashup"],

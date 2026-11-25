@@ -288,12 +288,20 @@ describe("play styles", () => {
       form: {
         ...form([
           row("Mash", `Base ${tag}`, "0:00", { verified: true, playStyle: "mashup" }),
-          row("Vox", `Layer ${tag}`, "0:30", { verified: true, withPrevious: true, playStyle: "acapella" }),
+          row("Vox", `Layer ${tag}`, "0:30", {
+            verified: true,
+            withPrevious: true,
+            playStyle: "acapella",
+          }),
           row("Plain", `Plain ${tag}`, "3:00"),
         ]),
         displayTitle: `Styled Set ${tag}`,
       },
-      source: { ...source, externalId: `styled-${tag}`, canonicalUrl: `https://www.mixcloud.com/contrib-dj/styled-${tag}/` },
+      source: {
+        ...source,
+        externalId: `styled-${tag}`,
+        canonicalUrl: `https://www.mixcloud.com/contrib-dj/styled-${tag}/`,
+      },
     });
     if (!styled.ok) throw new Error(styled.message);
     await publishSet(db, styled.setId);
