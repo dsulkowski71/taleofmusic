@@ -1,15 +1,15 @@
 import { setPlatforms, type SetPlatformId } from "@/features/dj-sets/platforms";
+import type { PlayableSet, PlayableSource } from "@/features/player/types";
 
 /**
  * SEO rules for DJ set pages. Pure functions — unit tested.
  *
- * Example (project rule):
- *   display title  "Agents Of Time – AME Club Brazil"
- *   H1             "Agents Of Time – AME Club Brazil Tracklist"
- *   SEO title      "Agents Of Time AME Club Brazil Tracklist"   (no brand, no dashes)
+ * Example (owner's rule, November 2026):
+ *   upload title   "Massano - Live from Medellín, Colombia (Full DJ Set 2026)"
+ *   display title  "Massano - Live from Medellín 2026"            (the H1 on the page)
+ *   SEO title      "Massano - Live from Medellín 2026 TRACKLIST"   (no brand)
  */
 
-const TITLE_SEPARATORS = /\s+[-–—|:·•]\s+/g;
 const TRACKLIST_SUFFIX = /\s+tracklist$/i;
 
 /** Display title with a trailing "Tracklist" removed (so it is never doubled). */
@@ -17,13 +17,14 @@ function baseTitle(displayTitle: string): string {
   return displayTitle.trim().replace(TRACKLIST_SUFFIX, "");
 }
 
+/** The H1: the public name as it is. */
 export function setPageHeading(displayTitle: string): string {
-  return `${baseTitle(displayTitle)} Tracklist`;
+  return baseTitle(displayTitle);
 }
 
+/** The <title> for search results: the public name followed by "TRACKLIST". */
 export function setSeoTitle(displayTitle: string): string {
-  const flat = baseTitle(displayTitle).replace(TITLE_SEPARATORS, " ").replace(/\s+/g, " ").trim();
-  return `${flat} Tracklist`;
+  return `${baseTitle(displayTitle).replace(/\s+/g, " ")} TRACKLIST`;
 }
 
 const listFormatter = new Intl.ListFormat("en-GB", { type: "conjunction" });
@@ -154,14 +155,17 @@ export function isAllowedThumbnail(url: string | null | undefined): url is strin
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
 
 /**
- * Official embed URL for a source, or null. Never autoplays: the visitor presses play.
- * Built from validated ids only —
- * never from free text — so it can't be turned into an arbitrary iframe.
+ * Official embed URL for a source, or null. Built from validated ids only — never from free
+ * text — so it can't be turned into an arbitrary iframe.
+ *
+ * `autoplay` is for the player bar only: its embed is loaded when the visitor presses Play,
+ * so it should start straight away. Pages never load a player by themselves.
  */
 export function embedUrlFor(
   platform: SetPlatformId,
   sourceUrl: string,
   externalId: string,
+  options: { autoplay?: boolean } = {},
 ): string | null {
   let url: URL;
   try {
@@ -170,20 +174,59 @@ export function embedUrlFor(
     return null;
   }
   if (url.protocol !== "https:") return null;
+  const play = options.autoplay === true;
   switch (platform) {
     case "youtube": {
       const id = url.searchParams.get("v") ?? externalId;
-      return YOUTUBE_ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+      if (!YOUTUBE_ID.test(id)) return null;
+      return `https://www.youtube-nocookie.com/embed/${id}${play ? "?autoplay=1&playsinline=1" : ""}`;
     }
     case "soundcloud": {
       if (url.hostname !== "soundcloud.com" && url.hostname !== "on.soundcloud.com") return null;
-      return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=false&visual=true`;
+      return play
+        ? `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=true&visual=false&show_artwork=false&show_comments=false&show_user=true&color=%235b3df5`
+        : `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=false&visual=true`;
     }
     case "mixcloud": {
       if (url.hostname !== "www.mixcloud.com" && url.hostname !== "mixcloud.com") return null;
-      return `https://www.mixcloud.com/widget/iframe/?hide_cover=1&feed=${encodeURIComponent(url.pathname)}`;
+      return play
+        ? `https://www.mixcloud.com/widget/iframe/?mini=1&hide_cover=1&hide_artwork=1&autoplay=1&feed=${encodeURIComponent(url.pathname)}`
+        : `https://www.mixcloud.com/widget/iframe/?hide_cover=1&feed=${encodeURIComponent(url.pathname)}`;
     }
   }
+}
+
+/** Player-bar data for a set: its embeddable sources (null when none can be embedded). */
+export function playableSet(set: {
+  slug: string;
+  title: string;
+  performers: string[];
+  sources: { platform: SetPlatformId; url: string; externalId: string; thumbnailUrl: string | null }[];
+}): PlayableSet | null {
+  const sources: PlayableSource[] = set.sources.flatMap((source) => {
+    const embedUrl = embedUrlFor(source.platform, source.url, source.externalId, {
+      autoplay: true,
+    });
+    return embedUrl
+      ? [
+          {
+            platform: source.platform,
+            platformName: setPlatforms[source.platform].name,
+            url: source.url,
+            embedUrl,
+          },
+        ]
+      : [];
+  });
+  if (sources.length === 0) return null;
+  return {
+    slug: set.slug,
+    title: set.title,
+    performers: set.performers.join(", "),
+    thumbnailUrl:
+      set.sources.map((s) => s.thumbnailUrl).find((url) => isAllowedThumbnail(url)) ?? null,
+    sources,
+  };
 }
 
 /** Link that opens a YouTube source at a given second (for timestamps in the tracklist). */

@@ -9,7 +9,7 @@ describe("detectSetDetails", () => {
     const result = detect("Agents Of Time @ AME Club Brazil 2025");
     expect(result).toMatchObject({
       performers: "Agents Of Time",
-      displayTitle: "Agents Of Time – AME Club Brazil",
+      displayTitle: "Agents Of Time - AME Club Brazil 2025",
       performedOn: "",
       occasion: { kind: "event", event: "AME Club Brazil" },
     });
@@ -37,9 +37,21 @@ describe("detectSetDetails", () => {
     });
     expect(detect("Amelie Lens - Awakenings Festival 2024 | Area V | Full Set")).toMatchObject({
       performers: "Amelie Lens",
-      displayTitle: "Amelie Lens – Awakenings 2024",
+      displayTitle: "Amelie Lens - Awakenings 2024",
       occasion: { festival: "Awakenings", stage: "Area V" },
     });
+  });
+
+  it("names a set the owner's way: hyphen, Live from/at, no country, the year", () => {
+    const result = detect("Massano - Live from Medellín, Colombia (Full DJ Set 2026)");
+    expect(result).toMatchObject({
+      performers: "Massano",
+      displayTitle: "Massano - Live from Medellín 2026",
+      occasion: { kind: "event", event: "Medellín", city: "Medellín", country: "Colombia", venue: "" },
+    });
+    expect(detect("DJ Isaac - Live at Qlimax 2023").displayTitle).toBe(
+      "DJ Isaac - Live at Qlimax 2023",
+    );
   });
 
   it("keeps names like DJ Isaac whole and reads b2b sets", () => {

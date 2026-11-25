@@ -52,7 +52,7 @@ describe("autofillPreview", () => {
     expect(result.proposals).toHaveLength(3);
     expect(result.detected).toMatchObject({
       performers: "DJ Isaac",
-      displayTitle: "DJ Isaac – Qlimax 2023",
+      displayTitle: "DJ Isaac - Qlimax 2023",
       occasion: { kind: "festival", festival: "Qlimax", editionYear: "2023", stage: "Mainstage" },
     });
   });

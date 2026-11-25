@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
+import type { DjSetSummary } from "@/features/dj-sets/types";
 import type { DbExecutor } from "@/server/db/types";
+import { summarizeSets } from "@/server/sets/public-sets";
 
 /**
  * Charts computed from published data only: what appears in published sets, what the
@@ -134,7 +136,14 @@ export async function topContributors(
   return result.rows;
 }
 
-export type ChartSet = { slug: string; title: string; count: number };
+export type ChartSet = {
+  id: string;
+  slug: string;
+  title: string;
+  count: number;
+  /** Cover, performers and embeds for the Play button (added by loadCharts). */
+  summary?: DjSetSummary;
+};
 
 /** Likes must come from at least this many members before something is ranked. */
 export const MIN_LIKES_FOR_CHART = 3;
@@ -146,7 +155,7 @@ export async function mostViewedSets(
 ): Promise<ChartSet[]> {
   const days = Math.min(Math.max(options.days ?? 30, 1), 365);
   const result = await db.execute<ChartSet>(sql`
-    SELECT s.slug, s.display_title AS title, SUM(v.views)::int AS count
+    SELECT s.id, s.slug, s.display_title AS title, SUM(v.views)::int AS count
     FROM set_daily_views v
     JOIN dj_sets s ON s.id = v.dj_set_id
     WHERE v.day >= (now() at time zone 'utc')::date - ${days - 1}::int AND ${LIVE_SET}
@@ -163,7 +172,7 @@ export async function mostLikedSets(
 ): Promise<ChartSet[]> {
   const days = Math.min(Math.max(options.days ?? 30, 1), 365);
   const result = await db.execute<ChartSet>(sql`
-    SELECT s.slug, s.display_title AS title, COUNT(*)::int AS count
+    SELECT s.id, s.slug, s.display_title AS title, COUNT(*)::int AS count
     FROM set_likes l
     JOIN dj_sets s ON s.id = l.dj_set_id
     WHERE l.created_at >= now() - make_interval(days => ${days}) AND ${LIVE_SET}
@@ -233,6 +242,14 @@ export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts>
     mostLikedTracks(db, { limit }),
     topTracks(db, { limit, mashups: true }),
   ]);
+  // Covers and players for the set charts, in one query batch.
+  const setIds = [...new Set([...viewed, ...likedSets].map((s) => s.id))];
+  const summaries = new Map((await summarizeSets(db, setIds)).map((s) => [s.slug, s]));
+  const withSummary = (sets: ChartSet[]) =>
+    sets.map((set) => {
+      const summary = summaries.get(set.slug);
+      return summary ? { ...set, summary } : set;
+    });
   return {
     topTracks: top,
     trendingTracks: trending,
@@ -240,8 +257,8 @@ export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts>
     wantedIds: wanted,
     recentlyIdentified: recent,
     contributors,
-    viewedSets: viewed,
-    likedSets,
+    viewedSets: withSummary(viewed),
+    likedSets: withSummary(likedSets),
     likedTracks,
     mashupTracks: mashups,
   };

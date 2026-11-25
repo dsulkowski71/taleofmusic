@@ -5,11 +5,11 @@ import { cache } from "react";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { siteConfig } from "@/config/site";
 import { setPlatforms } from "@/features/dj-sets/platforms";
-import { SetPlayer, type PlayerSource } from "@/features/dj-sets/components/set-player";
+import { SetPlayer } from "@/features/dj-sets/components/set-player";
 import { Tracklist } from "@/features/dj-sets/components/tracklist";
 import {
   buildSetJsonLd,
-  embedUrlFor,
+  playableSet,
   isAllowedThumbnail,
   serializeJsonLd,
   setDescription,
@@ -122,13 +122,12 @@ export default async function SetPage({ params, searchParams }: Props) {
   const heading = setPageHeading(set.displayTitle);
   const url = absoluteUrl(`/sets/${set.slug}`);
   const youtube = set.sources.find((s) => s.platform === "youtube");
-  const players: PlayerSource[] = set.sources.map((source) => ({
-    platform: source.platform,
-    platformName: setPlatforms[source.platform].name,
-    url: source.url,
-    embedUrl: embedUrlFor(source.platform, source.url, source.externalId),
-    thumbnailUrl: isAllowedThumbnail(source.thumbnailUrl) ? source.thumbnailUrl : null,
-  }));
+  const playable = playableSet({
+    slug: set.slug,
+    title: set.displayTitle,
+    performers: set.performers.map((p) => p.name),
+    sources: set.sources,
+  });
 
   const place = placeName(set);
   const occasion = set.festival
@@ -297,7 +296,7 @@ export default async function SetPage({ params, searchParams }: Props) {
       </header>
 
       {published ? <ViewBeacon setId={set.id} /> : null}
-      <SetPlayer sources={players} title={set.displayTitle} />
+      <SetPlayer set={playable} />
 
       <section aria-labelledby="tracklist-heading" className="mt-12">
         <h2 id="tracklist-heading" className="font-display text-2xl sm:text-3xl">

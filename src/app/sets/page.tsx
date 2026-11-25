@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
-import { SetCard } from "@/features/dj-sets/components/set-card";
+import { playQueue, setDetail, SetRow } from "@/features/dj-sets/components/set-row";
 import { Pagination } from "@/components/layout/pagination";
 import { PUBLIC_PAGE_SIZE, pagePath, parsePageParam } from "@/lib/paging/page-param";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -51,6 +51,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function SetsPage({ searchParams }: Props) {
   const page = parsePageParam((await searchParams).page);
   const { sets, hasMore } = await loadSets(page);
+  const queue = playQueue(sets);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
@@ -68,10 +69,14 @@ export default async function SetsPage({ searchParams }: Props) {
           }
         />
       ) : (
-        <section aria-label="Latest DJ sets" className="mt-8 max-w-4xl">
-          {sets.map((set) => (
-            <SetCard key={set.slug} set={set} />
-          ))}
+        <section aria-label="Latest DJ sets" className="mt-8">
+          <ol className="overflow-hidden rounded-2xl border border-border bg-card px-3 sm:px-5">
+            {sets.map((set) => (
+              <li key={set.slug} className="border-b border-border last:border-0">
+                <SetRow set={set} queue={queue} detail={setDetail(set)} />
+              </li>
+            ))}
+          </ol>
         </section>
       )}
       <Pagination base="/sets" page={page} hasMore={hasMore} />

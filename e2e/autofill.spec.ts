@@ -27,7 +27,7 @@ test("pasting the description with the link fills in the set", async ({ page }) 
 
   await expect(page.getByText("Filled in automatically — check before saving:")).toBeVisible();
   await expect(page.getByLabel("Performers")).toHaveValue(`Autofill DJ ${run}`);
-  await expect(page.getByLabel("Public name")).toHaveValue(`Autofill DJ ${run} – Qlimax 2023`);
+  await expect(page.getByLabel("Public name")).toHaveValue(`Autofill DJ ${run} - Qlimax 2023`);
   await expect(page.getByLabel("Date (optional)")).toHaveValue("2023-11-25");
   await expect(page.getByRole("radio", { name: /^Festival/ })).toBeChecked();
   await expect(page.getByLabel("Festival", { exact: true })).toHaveValue("Qlimax");

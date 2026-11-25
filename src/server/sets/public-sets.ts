@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { SetPlatformId } from "@/features/dj-sets/platforms";
 import type { PlayStyle } from "@/features/dj-sets/play-styles";
-import { evaluateSetIndexability } from "@/features/dj-sets/seo";
+import { evaluateSetIndexability, playableSet } from "@/features/dj-sets/seo";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { AppError } from "@/lib/errors";
 import { RESERVED_SLUGS, slugSchema } from "@/lib/validation/common";
@@ -396,9 +396,16 @@ export async function summarizeSets(db: DbExecutor, ids: string[]): Promise<DjSe
     .where(inArray(djSetArtists.djSetId, ids))
     .orderBy(asc(djSetArtists.position));
   const sourceRows = await db
-    .select({ djSetId: setSources.djSetId, platform: setSources.platform })
+    .select({
+      djSetId: setSources.djSetId,
+      platform: setSources.platform,
+      url: setSources.url,
+      externalId: setSources.externalId,
+      thumbnailUrl: setSources.thumbnailUrl,
+    })
     .from(setSources)
-    .where(inArray(setSources.djSetId, ids));
+    .where(inArray(setSources.djSetId, ids))
+    .orderBy(asc(setSources.createdAt));
   const entryRows = await db
     .select({
       djSetId: tracklistEntries.djSetId,
@@ -413,6 +420,14 @@ export async function summarizeSets(db: DbExecutor, ids: string[]): Promise<DjSe
     const set = byId.get(id);
     if (!set) return [];
     const entries = entryRows.filter((e) => e.djSetId === set.id);
+    const sources = sourceRows.filter((s) => s.djSetId === set.id);
+    const artistNames = performerRows.filter((p) => p.djSetId === set.id).map((p) => p.name);
+    const playable = playableSet({
+      slug: set.slug,
+      title: set.displayTitle,
+      performers: artistNames,
+      sources,
+    });
     const eventLabel = set.festivalName
       ? [set.festivalName, set.festivalYear, set.festivalLabel].filter(Boolean).join(" ")
       : (set.eventName ?? undefined);
@@ -420,17 +435,16 @@ export async function summarizeSets(db: DbExecutor, ids: string[]): Promise<DjSe
       {
         slug: set.slug,
         displayTitle: set.displayTitle,
-        artistNames: performerRows.filter((p) => p.djSetId === set.id).map((p) => p.name),
+        artistNames,
         eventLabel,
         performedOn: set.performedOn ?? undefined,
-        sources: [
-          ...new Set(sourceRows.filter((s) => s.djSetId === set.id).map((s) => s.platform)),
-        ],
+        sources: [...new Set(sources.map((s) => s.platform))],
         trackCount: entries.length,
         unidentifiedCount: entries.filter((e) => e.identification === "unidentified").length,
         verifiedCount: entries.filter(
           (e) => e.identification === "identified" || e.officiallyConfirmed,
         ).length,
+        ...(playable ? { playable } : {}),
       },
     ];
   });

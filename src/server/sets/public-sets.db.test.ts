@@ -115,6 +115,11 @@ describe("public set pages", () => {
     expect(list.find((s) => s.slug === published.slug)).toMatchObject({
       trackCount: 6,
       sources: ["mixcloud"],
+      // Ready for the player bar; the embed only loads when the visitor presses Play.
+      playable: {
+        slug: published.slug,
+        sources: [{ platform: "mixcloud", embedUrl: expect.stringContaining("autoplay=1") }],
+      },
     });
   });
 });

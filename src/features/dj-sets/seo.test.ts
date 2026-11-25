@@ -4,6 +4,7 @@ import {
   embedUrlFor,
   evaluateSetIndexability,
   isAllowedThumbnail,
+  playableSet,
   serializeJsonLd,
   setDescription,
   setOccasionSentence,
@@ -12,21 +13,21 @@ import {
   youtubeTimeLink,
 } from "@/features/dj-sets/seo";
 
-describe("titles (project rule example)", () => {
-  it("builds H1 and SEO title from the display title, without the brand", () => {
-    expect(setPageHeading("Agents Of Time – AME Club Brazil")).toBe(
-      "Agents Of Time – AME Club Brazil Tracklist",
+describe("titles (owner's rule example)", () => {
+  it("shows the public name as the H1 and adds TRACKLIST for search results, without the brand", () => {
+    expect(setPageHeading("Massano - Live from Medellín 2026")).toBe(
+      "Massano - Live from Medellín 2026",
     );
-    expect(setSeoTitle("Agents Of Time – AME Club Brazil")).toBe(
-      "Agents Of Time AME Club Brazil Tracklist",
+    expect(setSeoTitle("Massano - Live from Medellín 2026")).toBe(
+      "Massano - Live from Medellín 2026 TRACKLIST",
     );
-    expect(setSeoTitle("Agents Of Time – AME Club Brazil")).not.toMatch(/taleofmusic/i);
+    expect(setSeoTitle("Massano - Live from Medellín 2026")).not.toMatch(/taleofmusic/i);
   });
 
-  it("handles other separators and never doubles 'Tracklist'", () => {
-    expect(setSeoTitle("A b2b B - Club | City")).toBe("A b2b B Club City Tracklist");
-    expect(setPageHeading("A – B Tracklist")).toBe("A – B Tracklist");
-    expect(setSeoTitle("A – B tracklist")).toBe("A B Tracklist");
+  it("never doubles 'Tracklist'", () => {
+    expect(setPageHeading("A - B Tracklist")).toBe("A - B");
+    expect(setSeoTitle("A - B tracklist")).toBe("A - B TRACKLIST");
+    expect(setSeoTitle("A  -  B")).toBe("A - B TRACKLIST");
   });
 });
 
@@ -188,6 +189,45 @@ describe("embedUrlFor", () => {
     expect(embedUrlFor("youtube", "https://www.youtube.com/watch?v=a%22onload", "x")).toBeNull();
     expect(embedUrlFor("soundcloud", "https://evil.example/a/b", "x")).toBeNull();
     expect(embedUrlFor("mixcloud", "http://www.mixcloud.com/a/b/", "x")).toBeNull();
+  });
+
+  it("builds compact, playing embeds for the player bar", () => {
+    expect(
+      embedUrlFor("mixcloud", "https://www.mixcloud.com/a/b/", "a/b", { autoplay: true }),
+    ).toBe(
+      "https://www.mixcloud.com/widget/iframe/?mini=1&hide_cover=1&hide_artwork=1&autoplay=1&feed=%2Fa%2Fb%2F",
+    );
+    expect(
+      embedUrlFor("youtube", "https://www.youtube.com/watch?v=abcDEF12345", "abcDEF12345", {
+        autoplay: true,
+      }),
+    ).toBe("https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1&playsinline=1");
+  });
+
+  it("prepares a set for the player bar, or nothing when no source can be embedded", () => {
+    const set = playableSet({
+      slug: "a-b",
+      title: "A - B 2026",
+      performers: ["A", "C"],
+      sources: [
+        { platform: "mixcloud", url: "https://www.mixcloud.com/a/b/", externalId: "a/b", thumbnailUrl: "https://evil.example/x.jpg" },
+        { platform: "youtube", url: "https://www.youtube.com/watch?v=abcDEF12345", externalId: "abcDEF12345", thumbnailUrl: "https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg" },
+      ],
+    });
+    expect(set).toMatchObject({
+      slug: "a-b",
+      performers: "A, C",
+      thumbnailUrl: "https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg",
+      sources: [{ platformName: "Mixcloud" }, { platformName: "YouTube" }],
+    });
+    expect(
+      playableSet({
+        slug: "x",
+        title: "X",
+        performers: [],
+        sources: [{ platform: "soundcloud", url: "https://evil.example/a", externalId: "x", thumbnailUrl: null }],
+      }),
+    ).toBeNull();
   });
 
   it("links timestamps to YouTube", () => {

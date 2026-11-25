@@ -2,9 +2,19 @@ import { ChevronDown } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
+import { playQueue, SetRow } from "@/features/dj-sets/components/set-row";
+import type { DjSetSummary } from "@/features/dj-sets/types";
 import type { Charts } from "@/server/charts/charts";
 
-type Row = { key: string; href: Route | null; primary: string; secondary?: string; value: string };
+type Row = {
+  key: string;
+  href: Route | null;
+  primary: string;
+  secondary?: string;
+  value: string;
+  /** Set charts: cover, performers and the Play button. */
+  set?: DjSetSummary;
+};
 type Chart = { id: string; title: string; note: string; empty: string; rows: Row[] };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -22,6 +32,7 @@ export function chartList(charts: Charts): Chart[] {
         href: `/sets/${set.slug}` as Route,
         primary: set.title,
         value: plural(set.count, "play", "plays"),
+        set: set.summary,
       })),
     },
     {
@@ -34,6 +45,7 @@ export function chartList(charts: Charts): Chart[] {
         href: `/sets/${set.slug}` as Route,
         primary: set.title,
         value: plural(set.count, "save", "saves"),
+        set: set.summary,
       })),
     },
     {
@@ -148,6 +160,24 @@ export function chartList(charts: Charts): Chart[] {
 function ChartRows({ chart }: { chart: Chart }) {
   if (chart.rows.length === 0) {
     return <p className="px-5 pb-5 text-sm text-muted-foreground">{chart.empty}</p>;
+  }
+  if (chart.rows.some((row) => row.set)) {
+    const queue = playQueue(chart.rows.map((row) => row.set));
+    return (
+      <ol className="px-3 pb-2 sm:px-5">
+        {chart.rows.map((row, index) => (
+          <li key={row.key} className="border-t border-border first:border-0">
+            {row.set ? (
+              <SetRow set={row.set} rank={index + 1} detail={row.value} queue={queue} />
+            ) : (
+              <p className="py-3 font-semibold">
+                {index + 1}. {row.primary}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    );
   }
   return (
     <ol className="px-5 pb-3">

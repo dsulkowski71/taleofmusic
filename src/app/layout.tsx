@@ -3,6 +3,8 @@ import { Archivo } from "next/font/google";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { siteConfig } from "@/config/site";
+import { NowPlayingBar } from "@/features/player/now-playing-bar";
+import { PlayerProvider } from "@/features/player/player";
 import "./globals.css";
 
 // One family, three widths: normal for reading, wide (125%) for headlines, narrow (62%) for
@@ -42,11 +44,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-          {children}
-        </main>
-        <SiteFooter />
+        <PlayerProvider>
+          <SiteHeader />
+          <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+            {children}
+          </main>
+          <SiteFooter />
+          <NowPlayingBar />
+        </PlayerProvider>
       </body>
     </html>
   );

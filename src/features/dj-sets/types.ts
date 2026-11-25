@@ -1,4 +1,5 @@
 import type { SetPlatformId } from "@/features/dj-sets/platforms";
+import type { PlayableSet } from "@/features/player/types";
 
 /**
  * What a list or card needs to show a published DJ set.
@@ -19,4 +20,6 @@ export type DjSetSummary = {
   unidentifiedCount: number;
   /** Tracks checked by an editor (or confirmed); the rest are proposals. */
   verifiedCount?: number;
+  /** For the Play button and the player bar; absent when no source can be embedded. */
+  playable?: PlayableSet;
 };

@@ -12,8 +12,8 @@ test.describe.configure({ mode: "serial" });
 test.use({ httpCredentials: { username, password } });
 
 const run = Date.now();
-const richTitle = `Seo Performer ${run} – Seo Club`;
-const thinTitle = `Thin Performer ${run} – Thin Club`;
+const richTitle = `Seo Performer ${run} - Seo Club`;
+const thinTitle = `Thin Performer ${run} - Thin Club`;
 
 const richTracklist = Array.from(
   { length: 6 },
@@ -41,7 +41,7 @@ async function createSet(
   await page.getByLabel("Paste a tracklist").fill(tracklist);
   await page.getByRole("button", { name: "Add tracks", exact: true }).click();
   await page.getByLabel("Public name").fill(title);
-  await page.getByLabel("Performers").fill(title.split(" – ")[0] ?? title);
+  await page.getByLabel("Performers").fill(title.split(" - ")[0] ?? title);
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page).toHaveURL(/\/admin\/sets\/[0-9a-f-]{36}$/);
   if (publish) {
@@ -85,12 +85,12 @@ test.describe("public pages", () => {
     const plain = await noJs.newPage();
     const response = await plain.goto(`/sets/${richSlug}`);
     expect(response?.status()).toBe(200);
-    await expect(plain.getByRole("heading", { level: 1 })).toHaveText(`${richTitle} Tracklist`);
+    await expect(plain.getByRole("heading", { level: 1 })).toHaveText(richTitle);
     await expect(plain.getByText("Seo Artist 3")).toBeVisible();
     await noJs.close();
 
     await page.goto(`/sets/${richSlug}`);
-    await expect(page).toHaveTitle(`Seo Performer ${run} Seo Club Tracklist`);
+    await expect(page).toHaveTitle(`Seo Performer ${run} - Seo Club TRACKLIST`);
     expect(await page.title()).not.toMatch(/taleofmusic/i);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
@@ -104,7 +104,7 @@ test.describe("public pages", () => {
     );
     await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
       "content",
-      /Tracklist$/,
+      /TRACKLIST$/,
     );
   });
 
@@ -129,6 +129,24 @@ test.describe("public pages", () => {
       "src",
       /^https:\/\/www\.mixcloud\.com\/widget\/iframe\//,
     );
+  });
+
+  test("the player bar keeps playing while browsing; lists start it too", async ({ page }) => {
+    await page.goto(`/sets/${richSlug}`);
+    await page.getByRole("button", { name: "Play on Mixcloud" }).click();
+    const bar = page.getByRole("region", { name: "Now playing" });
+    await expect(bar).toContainText(richTitle);
+    await expect(bar.locator("iframe")).toHaveAttribute("src", /autoplay=1/);
+    // Moving to another page (client navigation) keeps the same player going.
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "DJ Sets" }).click();
+    await expect(page).toHaveURL(/\/sets$/);
+    await expect(bar.locator("iframe")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: `Now playing: ${richTitle}` })).toBeVisible();
+    // Play from the list: that set takes over.
+    await page.getByRole("button", { name: `Play ${thinTitle}` }).click();
+    await expect(bar).toContainText(thinTitle);
+    await bar.getByRole("button", { name: "Close the player" }).click();
+    await expect(bar).toHaveCount(0);
   });
 
   test("thin sets are public but noindex and out of the sitemap; drafts are not found", async ({

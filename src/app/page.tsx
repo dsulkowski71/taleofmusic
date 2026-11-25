@@ -11,6 +11,7 @@ import { Omnibox } from "@/features/search/components/omnibox";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { ChartsAccordion } from "@/features/charts/components/charts-panel";
+import { playQueue, setDetail, SetRow } from "@/features/dj-sets/components/set-row";
 import { loadCharts, type Charts } from "@/server/charts/charts";
 import { listOpenIds } from "@/server/community/submissions";
 import { getDb } from "@/server/db/client";
@@ -34,13 +35,6 @@ const cueLines = [
   { time: "13:40", word: "in the set" },
 ];
 
-const dayFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 async function loadHome() {
   const none = { sets: [] as DjSetSummary[], ids: [], charts: null as Charts | null };
   if (!isDatabaseConfigured()) return none;
@@ -61,6 +55,7 @@ async function loadHome() {
 
 export default async function HomePage() {
   const { sets, ids, charts } = await loadHome();
+  const latestQueue = playQueue(sets);
 
   return (
     <>
@@ -123,40 +118,10 @@ export default async function HomePage() {
               All DJ sets
             </Link>
           </div>
-          <ol className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
+          <ol className="mt-6 overflow-hidden rounded-2xl border border-border bg-card px-3 sm:px-5">
             {sets.map((set) => (
-              <li key={set.slug} className="group relative border-b border-border last:border-0">
-                <div className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/sets/${set.slug}` as Route}
-                      className="font-bold text-balance group-hover:text-primary after:absolute after:inset-0"
-                    >
-                      {set.displayTitle}
-                    </Link>
-                    <p className="text-sm text-muted-foreground">
-                      {[
-                        set.artistNames.join(", "),
-                        set.eventLabel,
-                        set.performedOn
-                          ? dayFormatter.format(new Date(`${set.performedOn}T00:00:00Z`))
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2 text-sm">
-                    <span className="tabular font-semibold">
-                      {set.trackCount} {set.trackCount === 1 ? "track" : "tracks"}
-                    </span>
-                    {set.unidentifiedCount > 0 ? (
-                      <span className="tabular rounded-full bg-signal px-2.5 py-0.5 text-xs font-bold text-black">
-                        {set.unidentifiedCount} ID
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
+              <li key={set.slug} className="border-b border-border last:border-0">
+                <SetRow set={set} queue={latestQueue} detail={setDetail(set)} />
               </li>
             ))}
           </ol>

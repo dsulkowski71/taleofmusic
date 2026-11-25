@@ -250,6 +250,9 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
   const description = input.description ?? "";
 
   const { performer, rest } = splitTitle(title);
+  // "Live from Medellín" / "Live at Awakenings" stays in the public name.
+  const connectorMatch = title.match(/\blive\s+(from|at)\b/i)?.[1]?.toLowerCase();
+  const connector = connectorMatch ? `Live ${connectorMatch}` : "";
   const performers = stripSetWords(performer)
     .replace(/\s+(?:b2b|vs\.?|x)\s+/gi, " b2b ")
     .replace(/\s+b2b\s+/gi, " b2b ");
@@ -313,7 +316,12 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
 
   // "Venue: Ziggo Dome, Amsterdam" / "Location: …" lines in the description, else the title.
   const venueLine = description.match(/^\s*(?:venue|location|place|club)\s*:\s*(.+)$/im)?.[1];
-  if (!venueLine && placeFromTitle) {
+  if (connector === "Live from" && placeFromTitle && result.occasion.kind === "event") {
+    // "Live from Medellín, Colombia": a city and its country, not a venue.
+    result.occasion.city = occasionText.slice(0, 120);
+    result.occasion.country = placeFromTitle.slice(0, 120);
+    result.found.push(`place “${occasionText}, ${placeFromTitle}” (title)`);
+  } else if (!venueLine && placeFromTitle) {
     result.occasion.venue = placeFromTitle.slice(0, 200);
     result.found.push(`venue “${placeFromTitle}” (title)`);
   }
@@ -326,15 +334,16 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     }
   }
 
-  // Public name: "Performer – Occasion", following the site's naming.
+  // Public name, owner's rule: "Massano - Live from Medellín 2026" — performers, a plain
+  // hyphen, "Live from/at" when the title says so, the occasion without the country, the year.
   if (result.performers && result.occasion.kind !== "none") {
     const occasionName =
       result.occasion.kind === "festival"
         ? [result.occasion.festival, result.occasion.editionYear, result.occasion.editionLabel]
             .filter(Boolean)
             .join(" ")
-        : result.occasion.event;
-    result.displayTitle = `${result.performers} – ${occasionName}`;
+        : [result.occasion.event, year].filter(Boolean).join(" ");
+    result.displayTitle = `${result.performers} - ${[connector, occasionName].filter(Boolean).join(" ")}`;
   } else {
     result.displayTitle = stripSetWords(title);
   }
