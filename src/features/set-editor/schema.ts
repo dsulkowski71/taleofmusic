@@ -75,6 +75,81 @@ export const sourceSchema = z.object({
 
 export type EditorSource = z.infer<typeof sourceSchema>;
 
+export const OCCASION_KINDS = ["none", "festival", "event"] as const;
+
+/**
+ * Where the set was played — only what the editor confirms. Nothing here is guessed from titles:
+ * empty fields stay empty and the records get no date, place or stage that wasn't typed in.
+ */
+export const occasionSchema = z
+  .object({
+    kind: z.enum(OCCASION_KINDS),
+    festival: optionalText(200),
+    /** Year of the festival edition, e.g. 2025. */
+    editionYear: optionalText(4),
+    /** Only when a festival has several editions in one year, e.g. "Weekend 2". */
+    editionLabel: optionalText(120),
+    event: optionalText(200),
+    stage: optionalText(160),
+    venue: optionalText(200),
+    city: optionalText(120),
+    /** ISO 3166-1 alpha-2, e.g. NL. */
+    country: optionalText(2),
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind === "festival") {
+      if (!value.festival) {
+        ctx.addIssue({ code: "custom", path: ["festival"], message: "Fill in the festival name." });
+      }
+      const year = Number(value.editionYear);
+      if (!/^\d{4}$/.test(value.editionYear) || year < 1950 || year > 2100) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["editionYear"],
+          message: "Fill in the year of the edition, e.g. 2025.",
+        });
+      }
+    }
+    if (value.kind === "event" && !value.event) {
+      ctx.addIssue({ code: "custom", path: ["event"], message: "Fill in the event name." });
+    }
+    if (value.kind === "none" && value.stage) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stage"],
+        message: "A stage belongs to a festival or an event — choose one first.",
+      });
+    }
+    if (!value.venue && (value.city || value.country)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["venue"],
+        message: "Fill in the venue name, or leave the city and country empty.",
+      });
+    }
+    if (value.country && !/^[A-Za-z]{2}$/.test(value.country)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["country"],
+        message: "Use a two-letter country code, e.g. NL or PL.",
+      });
+    }
+  });
+
+export type OccasionValues = z.infer<typeof occasionSchema>;
+
+export const emptyOccasion: OccasionValues = {
+  kind: "none",
+  festival: "",
+  editionYear: "",
+  editionLabel: "",
+  event: "",
+  stage: "",
+  venue: "",
+  city: "",
+  country: "",
+};
+
 export const setFormSchema = z.object({
   displayTitle: z
     .string()
@@ -97,9 +172,23 @@ export const setFormSchema = z.object({
       (value) => value === "" || isValidDate(value),
       "Use a real date (YYYY-MM-DD), or leave it empty if it isn't confirmed.",
     ),
+  /** Optional for older callers; the editor always sends it. Missing = not linked to any occasion. */
+  occasion: occasionSchema.optional(),
   entries: z
     .array(entrySchema)
     .max(MAX_ENTRIES, `A tracklist can have at most ${MAX_ENTRIES} tracks.`),
+}).superRefine((form, ctx) => {
+  // A festival edition's year must agree with a confirmed performance date.
+  const occasion = form.occasion;
+  if (occasion?.kind === "festival" && form.performedOn && occasion.editionYear) {
+    if (form.performedOn.slice(0, 4) !== occasion.editionYear) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["occasion", "editionYear"],
+        message: "The edition year doesn't match the date the set was played.",
+      });
+    }
+  }
 });
 
 export type SetFormValues = z.infer<typeof setFormSchema>;

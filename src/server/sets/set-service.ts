@@ -22,6 +22,14 @@ import {
 import type * as schema from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
 import { createEntity } from "@/server/entities/registry";
+import {
+  applyOccasion,
+  mergeLinks,
+  occasionForEditor,
+  occasionLinksOf,
+  refreshOccasions,
+  type OccasionLinks,
+} from "@/server/catalog/occasions";
 import { refreshSetIndexability } from "@/server/sets/public-sets";
 
 export type SaveResult =
@@ -32,6 +40,8 @@ export type SaveResult =
       artistsToReview: number;
       createdTracks: number;
       tracksToReview: number;
+      createdOccasions: number;
+      occasionsToReview: number;
     }
   | { ok: false; message: string; existingSetId?: string };
 
@@ -56,6 +66,7 @@ async function dependants(db: DbExecutor, setId: string) {
   return {
     artistIds: new Set([...performerRows, ...creditRows].map((r) => r.id)),
     trackIds: new Set(trackIds),
+    occasions: await occasionLinksOf(db, setId),
   };
 }
 
@@ -66,7 +77,7 @@ async function dependants(db: DbExecutor, setId: string) {
 async function refreshCatalog(
   db: DbExecutor,
   setId: string,
-  before?: { artistIds: Set<string>; trackIds: Set<string> },
+  before?: { artistIds: Set<string>; trackIds: Set<string>; occasions: OccasionLinks },
 ) {
   await refreshSetIndexability(db, setId);
   const after = await dependants(db, setId);
@@ -74,10 +85,20 @@ async function refreshCatalog(
   const artistIds = new Set([...after.artistIds, ...(before?.artistIds ?? [])]);
   for (const id of trackIds) await refreshTrackPublication(db, id);
   for (const id of artistIds) await refreshArtistPublication(db, id);
+  await refreshOccasions(db, before ? mergeLinks(after.occasions, before.occasions) : after.occasions);
 }
 
 async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: SetFormValues) {
-  const stats = { createdArtists: 0, artistsToReview: 0, createdTracks: 0, tracksToReview: 0 };
+  const stats = {
+    createdArtists: 0,
+    artistsToReview: 0,
+    createdTracks: 0,
+    tracksToReview: 0,
+    createdOccasions: 0,
+    occasionsToReview: 0,
+  };
+  // Older callers send no occasion: then existing links stay as they are.
+  if (form.occasion) Object.assign(stats, await applyOccasion(db, setId, form));
   const seen = new Set<string>();
   await db.delete(djSetArtists).where(eq(djSetArtists.djSetId, setId));
   let position = 0;
@@ -291,6 +312,7 @@ export async function getSetForEditor(db: DbExecutor, setId: string): Promise<Ed
       displayTitle: set.displayTitle,
       performers: performerRows.map((row) => row.name).join(", "),
       performedOn: set.performedOn ?? "",
+      occasion: await occasionForEditor(db, setId),
       entries: entries.map((entry) => ({
         timestamp: entry.startSeconds === null ? "" : formatTimestamp(entry.startSeconds),
         artist: entry.rawArtist ?? "",

@@ -1,11 +1,10 @@
-import { and, eq, inArray, ne, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { normalizeName } from "@/lib/text/normalize";
 import {
   aliases,
   artists,
   djSetArtists,
   matchCandidates,
-  slugRedirects,
   trackArtists,
   tracklistEntries,
   tracks,
@@ -13,16 +12,27 @@ import {
 import type { DbExecutor } from "@/server/db/types";
 import { addAlias, mergeEntities } from "@/server/entities/registry";
 import { refreshArtistPublication } from "@/server/catalog/artists";
+import { closeOtherReviews, redirectSlugs } from "@/server/catalog/merge-helpers";
+import {
+  mergeEvent,
+  mergeFestival,
+  mergeVenue,
+  occasionNamesOf,
+  type OccasionKind,
+} from "@/server/catalog/occasion-review";
 import { refreshTrackPublication } from "@/server/catalog/tracks";
 
 /**
- * Review queue for possible duplicates (artists and tracks). Merging is always a person's
+ * Review queue for possible duplicates (artists, tracks, festivals, events and venues). Merging is always a person's
  * explicit decision here — the importer and the editor only ever add items to this queue.
  */
 
+export const REVIEW_KINDS = ["artist", "track", "festival", "event", "venue"] as const;
+export type ReviewKind = (typeof REVIEW_KINDS)[number];
+
 export type ReviewItem = {
   id: string;
-  kind: "artist" | "track";
+  kind: ReviewKind;
   score: number;
   reason: string | null;
   /** The newer record that may be a duplicate. */
@@ -31,8 +41,9 @@ export type ReviewItem = {
   candidate: { id: string; name: string; slug: string };
 };
 
-async function namesOf(db: DbExecutor, kind: "artist" | "track", ids: string[]) {
+async function namesOf(db: DbExecutor, kind: ReviewKind, ids: string[]) {
   if (ids.length === 0) return new Map<string, { name: string; slug: string }>();
+  if (kind !== "artist" && kind !== "track") return occasionNamesOf(db, kind as OccasionKind, ids);
   const rows =
     kind === "artist"
       ? await db
@@ -56,13 +67,13 @@ export async function listPendingReviews(db: DbExecutor, limit = 100): Promise<R
     .where(
       and(
         eq(matchCandidates.status, "pending"),
-        inArray(matchCandidates.kind, ["artist", "track"]),
+        inArray(matchCandidates.kind, [...REVIEW_KINDS]),
       ),
     )
     .orderBy(matchCandidates.createdAt)
     .limit(limit);
   const items: ReviewItem[] = [];
-  for (const kind of ["artist", "track"] as const) {
+  for (const kind of REVIEW_KINDS) {
     const ofKind = rows.filter((r) => r.kind === kind);
     const names = await namesOf(db, kind, [
       ...new Set(ofKind.flatMap((r) => [r.subjectId, r.candidateId])),
@@ -110,19 +121,6 @@ export async function rejectReview(db: DbExecutor, candidateId: string, note?: s
       reviewNote: note ?? "Different records (editor)",
     })
     .where(and(eq(matchCandidates.id, candidateId), eq(matchCandidates.status, "pending")));
-}
-
-async function closeOtherReviews(db: DbExecutor, sourceId: string, keepId: string) {
-  await db
-    .update(matchCandidates)
-    .set({ status: "rejected", reviewedAt: new Date(), reviewNote: "Closed: record was merged" })
-    .where(
-      and(
-        eq(matchCandidates.status, "pending"),
-        ne(matchCandidates.id, keepId),
-        or(eq(matchCandidates.subjectId, sourceId), eq(matchCandidates.candidateId, sourceId)),
-      ),
-    );
 }
 
 async function mergeArtist(
@@ -242,26 +240,6 @@ async function mergeTrack(db: DbExecutor, sourceId: string, targetId: string, ca
   for (const { artistId } of sourceArtists) await refreshArtistPublication(db, artistId);
 }
 
-async function redirectSlugs(
-  db: DbExecutor,
-  kind: "artist" | "track",
-  sourceId: string,
-  sourceSlug: string,
-  targetId: string,
-) {
-  await db
-    .update(slugRedirects)
-    .set({ entityId: targetId })
-    .where(and(eq(slugRedirects.kind, kind), eq(slugRedirects.entityId, sourceId)));
-  await db
-    .insert(slugRedirects)
-    .values({ kind, oldSlug: sourceSlug, entityId: targetId })
-    .onConflictDoUpdate({
-      target: [slugRedirects.kind, slugRedirects.oldSlug],
-      set: { entityId: targetId },
-    });
-}
-
 /**
  * "Same record": merges the newer record (subject) into the existing one (candidate).
  * Relations move, names become aliases, the old address redirects, and the decision is logged.
@@ -275,6 +253,10 @@ export async function acceptReview(
     return { ok: false, message: "This review item is no longer open." };
   if (item.kind === "artist") await mergeArtist(db, item.subjectId, item.candidateId, item.id);
   else if (item.kind === "track") await mergeTrack(db, item.subjectId, item.candidateId, item.id);
+  else if (item.kind === "festival")
+    await mergeFestival(db, item.subjectId, item.candidateId, item.id);
+  else if (item.kind === "event") await mergeEvent(db, item.subjectId, item.candidateId, item.id);
+  else if (item.kind === "venue") await mergeVenue(db, item.subjectId, item.candidateId, item.id);
   else return { ok: false, message: "This kind of record can't be merged here yet." };
   return { ok: true };
 }

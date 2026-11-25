@@ -35,8 +35,16 @@ export type PublicSet = {
   publishedAt: Date | null;
   updatedAt: Date;
   performers: { name: string; slug: string; isPublic: boolean }[];
-  event: { name: string } | null;
-  festival: { name: string; year: number; label: string | null } | null;
+  /** `path` is set only when the event's page is public. */
+  event: { name: string; path: string | null } | null;
+  festival: {
+    name: string;
+    year: number;
+    label: string | null;
+    /** Public festival page and edition page, when they are public. */
+    festivalPath: string | null;
+    editionPath: string | null;
+  } | null;
   stage: { name: string } | null;
   venue: { name: string; city: string | null; countryCode: string | null } | null;
   sources: {
@@ -89,7 +97,13 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
     .select({
       set: djSets,
       eventName: events.name,
+      eventSlug: events.slug,
+      eventVisibility: events.visibility,
       festivalName: festivals.name,
+      festivalSlug: festivals.slug,
+      festivalVisibility: festivals.visibility,
+      editionSlug: festivalEditions.slug,
+      editionVisibility: festivalEditions.visibility,
       festivalYear: festivalEditions.year,
       festivalLabel: festivalEditions.label,
       stageName: stages.name,
@@ -156,10 +170,25 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
       slug: p.slug,
       isPublic: p.visibility === "published",
     })),
-    event: row.eventName ? { name: row.eventName } : null,
+    event: row.eventName
+      ? {
+          name: row.eventName,
+          path: row.eventVisibility === "published" ? `/events/${row.eventSlug}` : null,
+        }
+      : null,
     festival:
       row.festivalName && row.festivalYear
-        ? { name: row.festivalName, year: row.festivalYear, label: row.festivalLabel }
+        ? {
+            name: row.festivalName,
+            year: row.festivalYear,
+            label: row.festivalLabel,
+            festivalPath:
+              row.festivalVisibility === "published" ? `/festivals/${row.festivalSlug}` : null,
+            editionPath:
+              row.festivalVisibility === "published" && row.editionVisibility === "published"
+                ? `/festivals/${row.festivalSlug}/${row.editionSlug}`
+                : null,
+          }
         : null,
     stage: row.stageName ? { name: row.stageName } : null,
     venue: row.venueName

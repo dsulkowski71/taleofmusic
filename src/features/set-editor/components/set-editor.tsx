@@ -10,8 +10,10 @@ import { saveSetAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
+import { OccasionFields } from "@/features/set-editor/components/occasion-fields";
 import { PasteTracklist } from "@/features/set-editor/components/paste-tracklist";
 import {
+  emptyOccasion,
   MAX_ENTRIES,
   setFormSchema,
   type EditorEntry,
@@ -80,7 +82,7 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
 
   const form = useForm<SetFormValues>({
     resolver: zodResolver(setFormSchema),
-    defaultValues: initialValues,
+    defaultValues: { ...initialValues, occasion: initialValues.occasion ?? emptyOccasion },
     mode: "onBlur",
   });
   const { fields, append, remove, move, replace } = useFieldArray({
@@ -114,8 +116,11 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
       }
       const notes = [
         result.createdTracks > 0 ? `${result.createdTracks} new track page(s) created.` : null,
-        result.artistsToReview + result.tracksToReview > 0
-          ? `${result.artistsToReview + result.tracksToReview} name(s) look similar to existing records and wait in Review.`
+        result.createdOccasions > 0
+          ? `${result.createdOccasions} new festival, event or venue record(s) created.`
+          : null,
+        result.artistsToReview + result.tracksToReview + result.occasionsToReview > 0
+          ? `${result.artistsToReview + result.tracksToReview + result.occasionsToReview} name(s) look similar to existing records and wait in Review.`
           : null,
       ].filter(Boolean);
       setStatus({ tone: "success", text: ["Saved.", ...notes].join(" ") });
@@ -176,6 +181,8 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
         </Field>
       </section>
 
+      <OccasionFields form={form} idPrefix={baseId} />
+
       <section aria-labelledby={fieldId("tracklist")}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -184,8 +191,8 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
               <span className="tabular font-normal text-muted-foreground">({fields.length})</span>
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Every row is saved as a proposal. Mark tracks nobody has identified yet as ID. The
-              artist can stay empty for rows like “Intro”.
+              Rows are saved as proposals. Tick “Verified track” only when you are sure of the
+              artist and title — verified rows get their own track page. Mark unknown tracks as ID.
             </p>
           </div>
           <Button

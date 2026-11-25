@@ -2,6 +2,11 @@ import type { MetadataRoute } from "next";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { absoluteUrl } from "@/lib/seo/metadata";
 import { listIndexableArtists } from "@/server/catalog/artists";
+import {
+  listIndexableEditions,
+  listIndexableEvents,
+  listIndexableFestivals,
+} from "@/server/catalog/occasion-pages";
 import { listIndexableTracks } from "@/server/catalog/tracks";
 import { getDb } from "@/server/db/client";
 import { listIndexableSets } from "@/server/sets/public-sets";
@@ -10,8 +15,8 @@ import { listIndexableSets } from "@/server/sets/public-sets";
 export const dynamic = "force-dynamic";
 
 /**
- * Only indexable pages: the home page and published set, artist and track pages that passed
- * the quality checks.
+ * Only indexable pages: the home page and published set, artist, track, festival, edition and
+ * event pages that passed the quality checks.
  * Drafts, unlisted, thin, merged (duplicate) pages and empty sections are left out.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -21,15 +26,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isDatabaseConfigured()) return entries;
 
   const sections = [
-    { path: "/sets", load: listIndexableSets, priority: 0.7 },
-    { path: "/artists", load: listIndexableArtists, priority: 0.6 },
-    { path: "/tracks", load: listIndexableTracks, priority: 0.5 },
+    { path: "/sets", load: listIndexableSets, priority: 0.7, listPage: true },
+    { path: "/artists", load: listIndexableArtists, priority: 0.6, listPage: true },
+    { path: "/tracks", load: listIndexableTracks, priority: 0.5, listPage: true },
+    { path: "/festivals", load: listIndexableFestivals, priority: 0.6, listPage: true },
+    // Editions live under their festival; the list page is already covered above.
+    { path: "/festivals", load: listIndexableEditions, priority: 0.6, listPage: false },
+    { path: "/events", load: listIndexableEvents, priority: 0.5, listPage: true },
   ] as const;
   for (const section of sections) {
     try {
       const pages = await section.load(getDb());
       if (pages.length === 0) continue;
-      entries.push({ url: absoluteUrl(section.path), changeFrequency: "daily", priority: 0.8 });
+      if (section.listPage) {
+        entries.push({ url: absoluteUrl(section.path), changeFrequency: "daily", priority: 0.8 });
+      }
       for (const page of pages) {
         entries.push({
           url: absoluteUrl(`${section.path}/${page.slug}`),

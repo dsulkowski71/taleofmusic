@@ -143,7 +143,7 @@ test.describe("SEO of empty pages", () => {
   }) => {
     // /sets is excluded here: it becomes indexable once a set page is (tested in sets.spec.ts).
     // Sets, artists and tracks get content from other specs; their indexing is tested there.
-    const contentSections = new Set(["/sets", "/artists", "/tracks"]);
+    const contentSections = new Set(["/sets", "/artists", "/tracks", "/festivals"]);
     const emptySections = sections.filter((s) => !contentSections.has(s.path));
     for (const path of [...emptySections.map((s) => s.path), "/search", "/sets/new"]) {
       await page.goto(path);

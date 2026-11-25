@@ -16,6 +16,7 @@ import {
   setPageHeading,
   setSeoTitle,
 } from "@/features/dj-sets/seo";
+import { editionName } from "@/features/occasions/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { getDb } from "@/server/db/client";
 import {
@@ -92,14 +93,15 @@ export default async function SetPage({ params }: Props) {
     thumbnailUrl: isAllowedThumbnail(source.thumbnailUrl) ? source.thumbnailUrl : null,
   }));
 
-  const context = [
-    set.festival
-      ? `${set.festival.name} ${set.festival.year}${set.festival.label ? ` ${set.festival.label}` : ""}`
-      : null,
-    set.event?.name ?? null,
-    set.stage?.name ?? null,
-    set.venue ? [set.venue.name, set.venue.city].filter(Boolean).join(", ") : null,
-  ].filter((part): part is string => Boolean(part));
+  const place = set.venue ? [set.venue.name, set.venue.city].filter(Boolean).join(", ") : null;
+  const occasion = set.festival
+    ? {
+        label: editionName(set.festival.name, set.festival.year, set.festival.label),
+        path: set.festival.editionPath,
+      }
+    : set.event
+      ? { label: set.event.name, path: set.event.path }
+      : null;
 
   // Structured data only for published (listed) pages, and only with confirmed facts.
   const jsonLd =
@@ -175,10 +177,30 @@ export default async function SetPage({ params }: Props) {
               </dd>
             </div>
           ) : null}
-          {context.length > 0 ? (
+          {occasion ? (
             <div>
-              <dt className="text-muted-foreground">Event</dt>
-              <dd className="font-semibold">{context.join(" · ")}</dd>
+              <dt className="text-muted-foreground">{set.festival ? "Festival" : "Event"}</dt>
+              <dd className="font-semibold">
+                {occasion.path ? (
+                  <Link href={occasion.path as Route} className="hover:text-primary hover:underline">
+                    {occasion.label}
+                  </Link>
+                ) : (
+                  occasion.label
+                )}
+              </dd>
+            </div>
+          ) : null}
+          {set.stage ? (
+            <div>
+              <dt className="text-muted-foreground">Stage</dt>
+              <dd className="font-semibold">{set.stage.name}</dd>
+            </div>
+          ) : null}
+          {place ? (
+            <div>
+              <dt className="text-muted-foreground">Venue</dt>
+              <dd className="font-semibold">{place}</dd>
             </div>
           ) : null}
           {set.performedOn ? (
