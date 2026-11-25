@@ -125,7 +125,9 @@ test.describe("links", () => {
       const response = await request.get(path);
       if (response.status() >= 400) broken.push(`${response.status()} ${path}`);
     }
-    test.info().annotations.push({ type: "links", description: `${seen.size} found, ${visited} opened` });
+    test
+      .info()
+      .annotations.push({ type: "links", description: `${seen.size} found, ${visited} opened` });
     expect(broken, broken.join("\n")).toEqual([]);
   });
 
@@ -140,7 +142,11 @@ test.describe("links", () => {
 
 test.describe("addresses and security", () => {
   test("http and www lead to https://taleofmusic.com", async ({ request }) => {
-    for (const url of ["http://taleofmusic.com/", "https://www.taleofmusic.com/", "http://www.taleofmusic.com/"]) {
+    for (const url of [
+      "http://taleofmusic.com/",
+      "https://www.taleofmusic.com/",
+      "http://www.taleofmusic.com/",
+    ]) {
       const response = await request.get(url, { maxRedirects: 5 });
       expect(response.status(), url).toBe(200);
       expect(new URL(response.url()).origin, url).toBe("https://taleofmusic.com");
@@ -231,7 +237,9 @@ test.describe("search engines", () => {
       if (indexable) expect(robots ?? "index", path).not.toContain("noindex");
       else expect(robots, path).toContain("noindex");
       expect(await page.title(), path).toMatch(/\S/);
-      expect(await page.locator('meta[name="description"]').getAttribute("content"), path).toMatch(/\S{10,}/);
+      expect(await page.locator('meta[name="description"]').getAttribute("content"), path).toMatch(
+        /\S{10,}/,
+      );
       const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
       expect(canonical, path).toContain("https://taleofmusic.com");
       expect(await page.locator('meta[property="og:title"]').count(), path).toBeGreaterThan(0);
@@ -257,10 +265,14 @@ test.describe("using the site", () => {
     await expect(page.locator("h1").first()).toBeVisible();
   });
 
-  test("a pasted Mixcloud link is recognised and visitors are asked to sign in", async ({ page }) => {
+  test("a pasted Mixcloud link is recognised and visitors are asked to sign in", async ({
+    page,
+  }) => {
     await page.goto("/sets/new");
     const box = page.getByLabel("Paste a link to a DJ set");
-    await box.fill("https://www.mixcloud.com/cybermauz/cybermauz-in-the-mix-514-trance-session-xl/");
+    await box.fill(
+      "https://www.mixcloud.com/cybermauz/cybermauz-in-the-mix-514-trance-session-xl/",
+    );
     await box.press("Enter");
     await expect(page.getByText(/Mixcloud/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sign in to add this set" })).toBeVisible();
@@ -269,9 +281,17 @@ test.describe("using the site", () => {
   test("the sign-in form refuses a wrong password with a clear message", async ({ page }) => {
     await page.goto("/sign-in");
     await page.getByLabel(/email/i).fill("nobody-live-check@example.com");
-    await page.getByLabel(/password/i).first().fill("not-the-password-123");
+    await page
+      .getByLabel(/password/i)
+      .first()
+      .fill("not-the-password-123");
     await page.getByRole("button", { name: /sign in/i }).click();
-    await expect(page.getByRole("alert").or(page.getByText(/incorrect|wrong|not match|invalid/i)).first()).toBeVisible();
+    await expect(
+      page
+        .getByRole("alert")
+        .or(page.getByText(/incorrect|wrong|not match|invalid/i))
+        .first(),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
@@ -286,7 +306,10 @@ test.describe("using the site", () => {
     const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) expect(() => JSON.parse(block)).not.toThrow();
-    expect(problems.filter((p) => !p.startsWith("console")), problems.join("\n")).toEqual([]);
+    expect(
+      problems.filter((p) => !p.startsWith("console")),
+      problems.join("\n"),
+    ).toEqual([]);
   });
 
   test("static files are cached by browsers", async ({ page, request }) => {

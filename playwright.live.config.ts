@@ -22,7 +22,20 @@ export default defineConfig({
   projects: [
     // "monitor" in the browser name: the view counter treats these visits as a bot,
     // so checking the live site never adds plays.
-    { name: "desktop", use: { ...devices["Desktop Chrome"], userAgent: `${devices["Desktop Chrome"].userAgent} TaleofmusicLiveMonitor` } },
-    { name: "mobile", use: { ...devices["Pixel 7"], userAgent: `${devices["Pixel 7"].userAgent} TaleofmusicLiveMonitor` }, grep: /@mobile/ },
+    {
+      name: "desktop",
+      use: {
+        ...devices["Desktop Chrome"],
+        userAgent: `${devices["Desktop Chrome"].userAgent} TaleofmusicLiveMonitor`,
+      },
+    },
+    {
+      name: "mobile",
+      use: {
+        ...devices["Pixel 7"],
+        userAgent: `${devices["Pixel 7"].userAgent} TaleofmusicLiveMonitor`,
+      },
+      grep: /@mobile/,
+    },
   ],
 });
