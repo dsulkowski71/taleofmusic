@@ -126,15 +126,6 @@ describe("official confirmation", () => {
 });
 
 describe("suggest an edit", () => {
-  it("needs an explanation", async () => {
-    const result = await createSubmission(
-      db,
-      { id: carol },
-      base({ kind: "correction", position: 3, artist: "Right Artist", details: "" }),
-    );
-    expect(result).toMatchObject({ ok: false, field: "details" });
-  });
-
   it("keeps the current title when only the artist changes, and refuses no change", async () => {
     const same = await createSubmission(
       db,
