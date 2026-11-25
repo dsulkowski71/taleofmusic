@@ -90,11 +90,11 @@ export function AuthForm({ mode, next }: AuthFormProps) {
       {mode === "sign-up" ? (
         <p className="text-sm text-muted-foreground">
           By creating an account you accept the{" "}
-          <Link href="/terms" className="text-primary hover:underline">
+          <Link href="/terms" className="text-primary underline">
             terms
           </Link>{" "}
           and confirm you are at least 16. How we handle your data:{" "}
-          <Link href="/privacy" className="text-primary hover:underline">
+          <Link href="/privacy" className="text-primary underline">
             privacy policy
           </Link>
           .
@@ -109,7 +109,7 @@ export function AuthForm({ mode, next }: AuthFormProps) {
             New here?{" "}
             <Link
               href={`/sign-up${next ? `?next=${encodeURIComponent(next)}` : ""}` as never}
-              className="font-semibold text-primary hover:underline"
+              className="font-semibold text-primary underline"
             >
               Create an account
             </Link>
@@ -119,7 +119,7 @@ export function AuthForm({ mode, next }: AuthFormProps) {
             Already have an account?{" "}
             <Link
               href={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}` as never}
-              className="font-semibold text-primary hover:underline"
+              className="font-semibold text-primary underline"
             >
               Sign in
             </Link>

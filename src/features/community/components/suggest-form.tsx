@@ -52,7 +52,7 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
     return (
       <p role="status" className="mt-4 rounded-md border border-primary/40 p-4">
         {state.message}{" "}
-        <a href="/account" className="font-semibold text-primary hover:underline">
+        <a href="/account" className="font-semibold text-primary underline">
           Your suggestions
         </a>
       </p>

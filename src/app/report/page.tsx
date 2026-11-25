@@ -25,7 +25,7 @@ export default async function ReportPage({ searchParams }: Props) {
           You can also email{" "}
           <a
             href={`mailto:${legalConfig.contactEmail}`}
-            className="font-semibold text-primary hover:underline"
+            className="font-semibold text-primary underline"
           >
             {legalConfig.contactEmail}
           </a>

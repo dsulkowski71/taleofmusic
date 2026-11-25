@@ -95,7 +95,7 @@ export default async function AccountPage() {
         <p className="mt-2 max-w-[65ch] text-sm text-muted-foreground">
           Your account, suggestions, votes and evidence are deleted for good. Corrections already
           accepted into tracklists stay, without your name. See the{" "}
-          <Link href="/privacy" className="text-primary hover:underline">
+          <Link href="/privacy" className="text-primary underline">
             privacy policy
           </Link>
           .

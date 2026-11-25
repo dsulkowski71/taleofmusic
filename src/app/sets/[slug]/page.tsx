@@ -279,7 +279,7 @@ export default async function SetPage({ params, searchParams }: Props) {
         Something wrong on this page?{" "}
         <Link
           href={`/report?page=${encodeURIComponent(`/sets/${set.slug}`)}` as Route}
-          className="text-primary hover:underline"
+          className="text-primary underline"
         >
           Report a problem
         </Link>
