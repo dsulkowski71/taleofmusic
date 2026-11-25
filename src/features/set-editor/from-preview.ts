@@ -44,7 +44,9 @@ export function previewToEditor(preview: AutofilledPreview): {
       performedOn: detected.performedOn,
       occasion: detected.occasion,
       // Rows that wouldn't pass the editor's checks are left for the editor to add by hand.
-      entries: proposalsToEntries(preview.proposals).filter((e) => entrySchema.safeParse(e).success),
+      entries: proposalsToEntries(preview.proposals).filter(
+        (e) => entrySchema.safeParse(e).success,
+      ),
     },
   };
 }

@@ -29,12 +29,18 @@ export async function submitSetFromLink(
   deps: { fetchEnabled: boolean; youtubeApiKey?: string },
 ): Promise<SetSubmissionResult> {
   const { url, text } = splitPastedInput(pasted.slice(0, 50_000));
-  if (!url) return { ok: false, message: "Paste the link to the set (YouTube, SoundCloud or Mixcloud)." };
+  if (!url)
+    return { ok: false, message: "Paste the link to the set (YouTube, SoundCloud or Mixcloud)." };
 
   const [recent] = await db
     .select({ n: count() })
     .from(setSubmissions)
-    .where(and(eq(setSubmissions.userId, user.id), gt(setSubmissions.createdAt, sql`now() - interval '1 hour'`)));
+    .where(
+      and(
+        eq(setSubmissions.userId, user.id),
+        gt(setSubmissions.createdAt, sql`now() - interval '1 hour'`),
+      ),
+    );
   if ((recent?.n ?? 0) >= SETS_PER_HOUR) {
     return { ok: false, message: "You've added a lot of sets in the last hour. Try again later." };
   }
@@ -69,11 +75,18 @@ export async function submitSetFromLink(
 
   const checked = setFormSchema.safeParse(form);
   if (!checked.success) {
-    return { ok: false, message: "We couldn't read enough about this set. Try pasting its title and tracklist with the link." };
+    return {
+      ok: false,
+      message:
+        "We couldn't read enough about this set. Try pasting its title and tracklist with the link.",
+    };
   }
   const saved = await saveSet(db, { form: checked.data, source });
   if (!saved.ok) return { ok: false, message: saved.message ?? "The set couldn't be saved." };
-  await db.insert(setSubmissions).values({ djSetId: saved.setId, userId: user.id }).onConflictDoNothing();
+  await db
+    .insert(setSubmissions)
+    .values({ djSetId: saved.setId, userId: user.id })
+    .onConflictDoNothing();
   return {
     ok: true,
     setId: saved.setId,

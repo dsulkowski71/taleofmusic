@@ -60,8 +60,8 @@ export default async function AddSetPage({ searchParams }: AddSetPageProps) {
                 Sign in to add this set
               </h2>
               <p className="mt-2 max-w-[60ch] text-sm text-muted-foreground">
-                Members add sets from a link; the details and tracklist are filled in for you and
-                an editor checks them before the set is published.
+                Members add sets from a link; the details and tracklist are filled in for you and an
+                editor checks them before the set is published.
               </p>
               <Button asChild className="mt-4">
                 <Link

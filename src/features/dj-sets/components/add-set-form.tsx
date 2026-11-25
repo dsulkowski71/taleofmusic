@@ -19,8 +19,8 @@ export function AddSetForm({ url }: { url: string }) {
       <div role="status" className="rounded-2xl border border-primary/40 bg-card p-6">
         <h2 className="text-lg font-bold">Thanks — the set is saved for an editor to check</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          An editor checks the name, performers and tracklist, then publishes it. You can follow
-          it in your account.
+          An editor checks the name, performers and tracklist, then publishes it. You can follow it
+          in your account.
         </p>
         <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Public name</dt>
@@ -65,7 +65,9 @@ export function AddSetForm({ url }: { url: string }) {
           name="details"
           rows={6}
           maxLength={50_000}
-          placeholder={"Paste the tracklist if the page doesn't have one, e.g.\n00:00 Artist – Title\n04:30 ID – ID"}
+          placeholder={
+            "Paste the tracklist if the page doesn't have one, e.g.\n00:00 Artist – Title\n04:30 ID – ID"
+          }
         />
         <p className="text-xs text-muted-foreground">
           The festival, date, performers and tracks are filled in from the link and this text.
