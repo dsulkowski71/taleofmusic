@@ -424,7 +424,9 @@ export async function getSubmissionDetail(
       // Submitters see "Moderator"; the moderator's account name stays private.
       actor:
         e.actorUserId && e.actorUserId === summary.submitter.id
-          ? "You"
+          ? options.userId
+            ? "You"
+            : `Submitter (${summary.submitter.displayName})`
           : e.actorRole === "user"
             ? (e.actorName ?? "Member")
             : "Moderator",
