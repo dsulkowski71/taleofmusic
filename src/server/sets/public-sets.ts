@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { SetPlatformId } from "@/features/dj-sets/platforms";
+import type { PlayStyle } from "@/features/dj-sets/play-styles";
 import { evaluateSetIndexability } from "@/features/dj-sets/seo";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { AppError } from "@/lib/errors";
@@ -68,6 +69,9 @@ export type PublicSet = {
     version: string | null;
     identification: "identified" | "proposed" | "unidentified";
     officiallyConfirmed: boolean;
+    playStyle: PlayStyle;
+    /** Played together with the previous row ("w/"). */
+    withPrevious: boolean;
     /** Address of the verified track's page (only when that page is public). */
     trackSlug: string | null;
   }[];
@@ -156,6 +160,8 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
       version: tracklistEntries.rawVersion,
       identification: tracklistEntries.identification,
       officiallyConfirmed: tracklistEntries.officiallyConfirmed,
+      playStyle: tracklistEntries.playStyle,
+      withPrevious: tracklistEntries.withPrevious,
       trackSlug: tracks.slug,
       trackVisibility: tracks.visibility,
     })

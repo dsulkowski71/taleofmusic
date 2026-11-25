@@ -46,3 +46,14 @@ export const tracklistStatus = pgEnum("tracklist_status", ["none", "partial", "c
 export const trackArtistRole = pgEnum("track_artist_role", ["main", "featured", "remixer"]);
 
 export const setArtistRole = pgEnum("set_artist_role", ["performer", "b2b", "guest"]);
+
+/** How a DJ played a track in the set (see features/dj-sets/play-styles.ts). */
+export const playStyle = pgEnum("play_style", [
+  "standard",
+  "mashup",
+  "edit",
+  "remix",
+  "bootleg",
+  "acapella",
+  "instrumental",
+]);

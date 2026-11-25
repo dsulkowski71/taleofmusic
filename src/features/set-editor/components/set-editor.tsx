@@ -8,6 +8,7 @@ import { useId, useState, useTransition } from "react";
 import { useFieldArray, useForm, type FieldError } from "react-hook-form";
 import { saveSetAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
+import { PLAY_STYLES, playStyleLabels } from "@/features/dj-sets/play-styles";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
 import { OccasionFields } from "@/features/set-editor/components/occasion-fields";
@@ -38,6 +39,8 @@ export const emptyEntry: EditorEntry = {
   isId: false,
   verified: false,
   confirmed: false,
+  playStyle: "standard",
+  withPrevious: false,
   raw: "",
 };
 
@@ -295,7 +298,8 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                     {rowErrors.timestamp?.message ??
                       rowErrors.artist?.message ??
                       rowErrors.title?.message ??
-                      rowErrors.confirmed?.message}
+                      rowErrors.confirmed?.message ??
+                      rowErrors.withPrevious?.message}
                   </FormMessage>
                 ) : null}
                 {raw ? (
@@ -329,6 +333,30 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                         {...form.register(`entries.${index}.confirmed`)}
                       />
                       Officially confirmed
+                    </label>
+                    {index > 0 ? (
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-[var(--primary)]"
+                          {...form.register(`entries.${index}.withPrevious`)}
+                        />
+                        Played with the previous track (w/)
+                      </label>
+                    ) : null}
+                    <label className="flex items-center gap-2 text-sm">
+                      <span>Played as</span>
+                      <select
+                        className="h-8 rounded-md border border-input bg-card px-2 text-sm"
+                        {...form.register(`entries.${index}.playStyle`)}
+                      >
+                        {PLAY_STYLES.map((style) => (
+                          <option key={style} value={style}>
+                            {playStyleLabels[style]}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="sr-only">(track {n})</span>
                     </label>
                   </div>
                   <Button

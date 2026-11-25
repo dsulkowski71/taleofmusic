@@ -43,12 +43,14 @@ const LIVE_SET = sql.raw(`s.visibility = 'published'
  */
 export async function topTracks(
   db: DbExecutor,
-  options: { limit?: number; sinceDays?: number } = {},
+  options: { limit?: number; sinceDays?: number; mashups?: boolean } = {},
 ): Promise<ChartTrack[]> {
   const limit = Math.min(Math.max(options.limit ?? 10, 1), 100);
   const since = options.sinceDays
     ? sql`AND s.published_at >= now() - make_interval(days => ${options.sinceDays})`
     : sql``;
+  // "Top mashup tracks": only rows the DJ played as part of a mashup.
+  const style = options.mashups ? sql`AND te.play_style = 'mashup'` : sql``;
   const result = await db.execute<ChartTrack>(sql`
     SELECT t.slug, t.title, t.version,
       (SELECT string_agg(a.name, ', ' ORDER BY ta.position)
@@ -58,7 +60,7 @@ export async function topTracks(
     FROM tracklist_entries te
     JOIN tracks t ON t.id = te.track_id
     JOIN dj_sets s ON s.id = te.dj_set_id
-    WHERE te.identification = 'identified' AND t.visibility = 'published' AND ${LIVE_SET} ${since}
+    WHERE te.identification = 'identified' AND t.visibility = 'published' AND ${LIVE_SET} ${since} ${style}
     GROUP BY t.id
     ORDER BY sets DESC, t.title_normalized ASC
     LIMIT ${limit}`);
@@ -204,10 +206,11 @@ export type Charts = {
   viewedSets: ChartSet[];
   likedSets: ChartSet[];
   likedTracks: ChartTrack[];
+  mashupTracks: ChartTrack[];
 };
 
 export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts> {
-  const [top, trending, artists, wanted, recent, contributors, viewed, likedSets, likedTracks] =
+  const [top, trending, artists, wanted, recent, contributors, viewed, likedSets, likedTracks, mashups] =
     await Promise.all([
       topTracks(db, { limit }),
       topTracks(db, { limit, sinceDays: 30 }),
@@ -218,6 +221,7 @@ export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts>
       mostViewedSets(db, { limit }),
       mostLikedSets(db, { limit }),
       mostLikedTracks(db, { limit }),
+      topTracks(db, { limit, mashups: true }),
     ]);
   return {
     topTracks: top,
@@ -229,5 +233,6 @@ export async function loadCharts(db: DbExecutor, limit: number): Promise<Charts>
     viewedSets: viewed,
     likedSets,
     likedTracks,
+    mashupTracks: mashups,
   };
 }

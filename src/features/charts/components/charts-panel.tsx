@@ -63,6 +63,19 @@ export function chartList(charts: Charts): Chart[] {
       })),
     },
     {
+      id: "top-mashup-tracks",
+      title: "Top mashup tracks",
+      note: "Played in a mashup in the most published sets.",
+      empty: "Mashups appear here once editors mark them in tracklists.",
+      rows: charts.mashupTracks.map((t) => ({
+        key: t.slug,
+        href: `/tracks/${t.slug}` as Route,
+        primary: t.version ? `${t.title} (${t.version})` : t.title,
+        secondary: t.artists ?? undefined,
+        value: plural(t.sets, "set", "sets"),
+      })),
+    },
+    {
       id: "top-artists",
       title: "Top artists",
       note: "Most published sets as a performer.",

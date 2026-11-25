@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PLAY_STYLES } from "@/features/dj-sets/play-styles";
 import { setPlatforms, type SetPlatformId } from "@/features/dj-sets/platforms";
 import { parseTimestamp } from "@/features/set-editor/timestamps";
 
@@ -25,6 +26,10 @@ export const entrySchema = z
      * row; never set by community votes. Optional so older callers keep working (false).
      */
     confirmed: z.boolean().optional(),
+    /** How the DJ played it (mashup, edit…). Optional for older callers ("standard"). */
+    playStyle: z.enum(PLAY_STYLES).optional(),
+    /** Played together with the previous track ("w/"). */
+    withPrevious: z.boolean().optional(),
     /** Line as found in the source, kept for review; empty for rows added by hand. */
     raw: optionalText(300),
   })
@@ -192,6 +197,13 @@ export const setFormSchema = z
       .max(MAX_ENTRIES, `A tracklist can have at most ${MAX_ENTRIES} tracks.`),
   })
   .superRefine((form, ctx) => {
+    if (form.entries[0]?.withPrevious) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["entries", 0, "withPrevious"],
+        message: "The first track can't be played together with a previous one.",
+      });
+    }
     // A festival edition's year must agree with a confirmed performance date.
     const occasion = form.occasion;
     if (occasion?.kind === "festival" && form.performedOn && occasion.editionYear) {

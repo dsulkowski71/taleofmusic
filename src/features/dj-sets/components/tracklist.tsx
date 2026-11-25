@@ -2,6 +2,7 @@ import { BadgeCheck, CircleCheck } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { TrackActions } from "@/features/dj-sets/components/track-actions";
+import { playStyleBadges } from "@/features/dj-sets/play-styles";
 import { youtubeTimeLink } from "@/features/dj-sets/seo";
 import { mediaPlatformNames, searchLinks } from "@/features/tracks/media-links";
 import type { AcceptedMediaLink } from "@/server/community/media-links";
@@ -69,7 +70,15 @@ export function Tracklist({
               id={`t${entry.position}`}
               className="grid scroll-mt-24 grid-cols-[2.5rem_4.5rem_1fr_auto] items-baseline gap-3 py-3 target:bg-accent sm:grid-cols-[3rem_5rem_1fr_auto]"
             >
-              <span className="tabular text-sm text-muted-foreground">{entry.position}.</span>
+              <span className="tabular text-sm text-muted-foreground">
+                {entry.withPrevious ? (
+                  <abbr title="Played together with the previous track" className="no-underline">
+                    w/
+                  </abbr>
+                ) : (
+                  `${entry.position}.`
+                )}
+              </span>
               <span className="tabular text-sm">
                 {time ? (
                   timeLink ? (
@@ -120,6 +129,11 @@ export function Tracklist({
                     ) : null}
                   </span>
                 )}
+                {playStyleBadges[entry.playStyle] ? (
+                  <span className="ml-2 inline-flex rounded-full bg-lilac px-2 py-0.5 text-xs font-semibold text-black">
+                    {playStyleBadges[entry.playStyle]}
+                  </span>
+                ) : null}
                 {entry.officiallyConfirmed ? (
                   <span className="ml-2 inline-flex items-center gap-1 text-xs text-primary">
                     <CircleCheck className="size-3.5" aria-hidden="true" /> Confirmed

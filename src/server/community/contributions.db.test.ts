@@ -275,3 +275,39 @@ describe("queues", () => {
     expect(mine.hasMore).toBe(false);
   });
 });
+
+describe("play styles", () => {
+  it("saves mashups and w/ rows, shows them publicly, and refuses w/ on the first row", async () => {
+    const { getPublicSetBySlug } = await import("@/server/sets/public-sets");
+    const { setFormSchema } = await import("@/features/set-editor/schema");
+    const { topTracks } = await import("@/server/charts/charts");
+    const bad = setFormSchema.safeParse(form([row("A", "B", "0:00", { withPrevious: true })]));
+    expect(bad.success).toBe(false);
+
+    const styled = await saveSet(db, {
+      form: {
+        ...form([
+          row("Mash", `Base ${tag}`, "0:00", { verified: true, playStyle: "mashup" }),
+          row("Vox", `Layer ${tag}`, "0:30", { verified: true, withPrevious: true, playStyle: "acapella" }),
+          row("Plain", `Plain ${tag}`, "3:00"),
+        ]),
+        displayTitle: `Styled Set ${tag}`,
+      },
+      source: { ...source, externalId: `styled-${tag}`, canonicalUrl: `https://www.mixcloud.com/contrib-dj/styled-${tag}/` },
+    });
+    if (!styled.ok) throw new Error(styled.message);
+    await publishSet(db, styled.setId);
+    const editor = await getSetForEditor(db, styled.setId);
+    expect(editor?.form.entries.map((e) => [e.playStyle, e.withPrevious])).toEqual([
+      ["mashup", false],
+      ["acapella", true],
+      ["standard", false],
+    ]);
+    const lookup = await getPublicSetBySlug(db, editor?.slug ?? "");
+    if (lookup.kind !== "found") throw new Error("set");
+    expect(lookup.set.entries[1]).toMatchObject({ playStyle: "acapella", withPrevious: true });
+    const mashups = await topTracks(db, { limit: 100, mashups: true });
+    expect(mashups.map((t) => t.title)).toContain(`Base ${tag}`);
+    expect(mashups.map((t) => t.title)).not.toContain(`Layer ${tag}`);
+  });
+});

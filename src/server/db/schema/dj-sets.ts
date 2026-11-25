@@ -23,7 +23,13 @@ import {
   timestamps,
 } from "./columns";
 import { entityKindColumn, entityKindConstraints } from "./entities";
-import { identificationStatus, setArtistRole, sourcePlatform, tracklistStatus } from "./enums";
+import {
+  identificationStatus,
+  playStyle,
+  setArtistRole,
+  sourcePlatform,
+  tracklistStatus,
+} from "./enums";
 
 /**
  * One DJ set = one performance. The same performance uploaded to several platforms
@@ -148,6 +154,10 @@ export const tracklistEntries = pgTable(
     rawVersion: varchar("raw_version", { length: 200 }),
     identification: identificationStatus("identification").notNull().default("unidentified"),
     officiallyConfirmed: boolean("officially_confirmed").notNull().default(false),
+    /** How the DJ played it: as released, mashup, DJ edit… (not the track's version). */
+    playStyle: playStyle("play_style").notNull().default("standard"),
+    /** Played together with the previous row ("w/"). */
+    withPrevious: boolean("with_previous").notNull().default(false),
     ...timestamps,
   },
   (t) => [

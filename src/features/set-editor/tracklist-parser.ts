@@ -1,3 +1,4 @@
+import { detectPlayStyle, type PlayStyle } from "@/features/dj-sets/play-styles";
 import { parseTimestamp } from "./timestamps";
 
 /**
@@ -20,6 +21,10 @@ export type TrackProposal = {
   /** The source line exactly as written (cut to 300 characters), kept for review. */
   raw: string;
   origin: ProposalOrigin;
+  /** Suggested from the words in the line ("mashup", "bootleg"…); "standard" otherwise. */
+  playStyle?: PlayStyle;
+  /** "w/ Artist – Title": played together with the previous track. */
+  withPrevious?: boolean;
 };
 
 export type ParseOptions = {
@@ -78,6 +83,13 @@ function prepareLine(line: string): string {
 }
 
 function parseLine(line: string, options: Required<ParseOptions>): TrackProposal | null {
+  const proposal = parseLineParts(line, options);
+  if (!proposal) return null;
+  const playStyle = detectPlayStyle(proposal);
+  return { ...proposal, ...(playStyle !== "standard" ? { playStyle } : {}) };
+}
+
+function parseLineParts(line: string, options: Required<ParseOptions>): TrackProposal | null {
   const raw = line.trim().slice(0, 300);
   if (!raw || line.length > MAX_LINE_LENGTH) return null;
 
@@ -105,6 +117,14 @@ function parseLine(line: string, options: Required<ParseOptions>): TrackProposal
       rest = rest.slice(0, trailing.index);
     }
   }
+  // "w/ Artist - Title" (1001Tracklists style): layered over the previous track.
+  let withPrevious = false;
+  const together = /^w\/\s*/i.exec(rest);
+  if (together) {
+    withPrevious = true;
+    hasNumber = true;
+    rest = rest.slice(together[0].length);
+  }
   rest = clean(rest);
   if (!rest) return null;
 
@@ -123,6 +143,7 @@ function parseLine(line: string, options: Required<ParseOptions>): TrackProposal
         identification: "unidentified",
         raw,
         origin: options.origin,
+        ...(withPrevious ? { withPrevious } : {}),
       };
     }
     if (rest.length > 120 || (/[.!?]$/.test(rest) && rest.split(" ").length > 6)) return null; // a sentence, not a title
@@ -135,6 +156,7 @@ function parseLine(line: string, options: Required<ParseOptions>): TrackProposal
       identification: "proposed",
       raw,
       origin: options.origin,
+      ...(withPrevious ? { withPrevious } : {}),
     };
   }
 
@@ -156,6 +178,7 @@ function parseLine(line: string, options: Required<ParseOptions>): TrackProposal
     identification: artistIsId || titleIsId ? "unidentified" : "proposed",
     raw,
     origin: options.origin,
+    ...(withPrevious ? { withPrevious } : {}),
   };
 }
 

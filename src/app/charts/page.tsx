@@ -22,6 +22,7 @@ const empty: Charts = {
   viewedSets: [],
   likedSets: [],
   likedTracks: [],
+  mashupTracks: [],
 };
 
 const load = cache(async (): Promise<Charts> => {
