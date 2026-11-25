@@ -10,7 +10,14 @@ const sections = [
   { name: "ID Hunter", path: "/id-hunter" },
 ];
 
-const allPages = ["/", ...sections.map((s) => s.path), "/search", "/search?q=test", "/sets/new"];
+const allPages = [
+  "/",
+  ...sections.map((s) => s.path),
+  "/charts",
+  "/search",
+  "/search?q=test",
+  "/sets/new",
+];
 
 test.describe("desktop navigation", () => {
   test.use({ viewport: { width: 1280, height: 800 } });

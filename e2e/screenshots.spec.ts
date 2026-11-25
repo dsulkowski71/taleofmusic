@@ -7,6 +7,7 @@ import { test } from "@playwright/test";
 const pages = [
   { name: "home", path: "/" },
   { name: "sets", path: "/sets" },
+  { name: "charts", path: "/charts" },
   { name: "search-results", path: "/search?q=closing%20set" },
   {
     name: "add-set",

@@ -10,6 +10,8 @@ import { SpinBadge } from "@/features/home/components/spin-badge";
 import { Omnibox } from "@/features/search/components/omnibox";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { ChartsAccordion } from "@/features/charts/components/charts-panel";
+import { loadCharts, type Charts } from "@/server/charts/charts";
 import { listOpenIds } from "@/server/community/submissions";
 import { getDb } from "@/server/db/client";
 import { listPublishedSets } from "@/server/sets/public-sets";
@@ -40,20 +42,25 @@ const dayFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 async function loadHome() {
-  if (!isDatabaseConfigured()) return { sets: [] as DjSetSummary[], ids: [] };
+  const none = { sets: [] as DjSetSummary[], ids: [], charts: null as Charts | null };
+  if (!isDatabaseConfigured()) return none;
   try {
     const db = getDb();
-    const [sets, ids] = await Promise.all([listPublishedSets(db, 6), listOpenIds(db, 4)]);
-    return { sets, ids };
+    const [sets, ids, charts] = await Promise.all([
+      listPublishedSets(db, 6),
+      listOpenIds(db, 4),
+      loadCharts(db, 5),
+    ]);
+    return { sets, ids, charts };
   } catch (error) {
     // The home page must render even when the database is unavailable.
     console.error("[home] could not load lists", error);
-    return { sets: [] as DjSetSummary[], ids: [] };
+    return none;
   }
 }
 
 export default async function HomePage() {
-  const { sets, ids } = await loadHome();
+  const { sets, ids, charts } = await loadHome();
 
   return (
     <>
@@ -153,6 +160,25 @@ export default async function HomePage() {
               </li>
             ))}
           </ol>
+        </section>
+      ) : null}
+
+      {charts ? (
+        <section
+          aria-labelledby="charts-heading"
+          className="mx-auto mt-16 max-w-6xl px-4 sm:mt-20 sm:px-6"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="charts-heading" className="font-display text-3xl sm:text-4xl">
+              Charts
+            </h2>
+            <Link href="/charts" className="font-semibold text-primary underline">
+              All charts
+            </Link>
+          </div>
+          <div className="mt-6">
+            <ChartsAccordion charts={charts} />
+          </div>
         </section>
       ) : null}
 
