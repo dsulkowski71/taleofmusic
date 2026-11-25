@@ -6,8 +6,8 @@ export const SUBMISSION_KINDS = ["identification", "correction", "missing_track"
 export type SubmissionKind = (typeof SUBMISSION_KINDS)[number];
 
 export const submissionKindLabels: Record<SubmissionKind, string> = {
-  identification: "ID identification",
-  correction: "Tracklist correction",
+  identification: "Track ID",
+  correction: "Edit",
   missing_track: "Missing track",
 };
 
@@ -18,6 +18,8 @@ export const SUBMISSION_STATUSES = [
   "accepted",
   "rejected",
   "duplicate",
+  /** Taken back by the person who sent it, while it was still open. */
+  "withdrawn",
 ] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 export const OPEN_STATUSES: readonly SubmissionStatus[] = [
@@ -33,6 +35,7 @@ export const statusLabels: Record<SubmissionStatus, string> = {
   accepted: "Accepted",
   rejected: "Rejected",
   duplicate: "Duplicate",
+  withdrawn: "Withdrawn",
 };
 
 const text = (max: number) => z.string().trim().max(max, `Use at most ${max} characters.`);
@@ -65,7 +68,10 @@ export const submissionSchema = z
     artist: text(300),
     title: text(300),
     version: text(200),
-    details: text(2000).refine(fewLinks, "Use at most two links in the explanation."),
+    /** Required: how the person knows (a radio show, an official post, Shazam at 41:20…). */
+    details: text(2000)
+      .min(10, "Explain how you know, in a sentence (at least 10 characters).")
+      .refine(fewLinks, "Use at most two links in the explanation."),
     evidenceUrl,
     website: honeypot,
   })
@@ -91,13 +97,17 @@ export const submissionSchema = z
         message: "Say when the track plays, e.g. 41:20.",
       });
     }
-    if (!value.artist)
+    // An edit may change only the version or the time: empty artist/title keep the current ones.
+    if (value.kind !== "correction" && !value.artist)
       ctx.addIssue({ code: "custom", path: ["artist"], message: "Fill in the artist." });
-    if (!value.title)
+    if (value.kind !== "correction" && !value.title)
       ctx.addIssue({ code: "custom", path: ["title"], message: "Fill in the title." });
   });
 
 export type SubmissionInput = z.input<typeof submissionSchema>;
+
+/** Two "missing track" suggestions this close (in seconds) are the same suggestion. */
+export const MISSING_TRACK_WINDOW_SECONDS = 15;
 
 export const evidenceSchema = z
   .object({

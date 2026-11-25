@@ -37,6 +37,7 @@ export const emptyEntry: EditorEntry = {
   version: "",
   isId: false,
   verified: false,
+  confirmed: false,
   raw: "",
 };
 
@@ -293,7 +294,8 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                   <FormMessage tone="error" className="mt-2">
                     {rowErrors.timestamp?.message ??
                       rowErrors.artist?.message ??
-                      rowErrors.title?.message}
+                      rowErrors.title?.message ??
+                      rowErrors.confirmed?.message}
                   </FormMessage>
                 ) : null}
                 {raw ? (
@@ -319,6 +321,14 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                         {...form.register(`entries.${index}.verified`)}
                       />
                       Verified track
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-[var(--primary)]"
+                        {...form.register(`entries.${index}.confirmed`)}
+                      />
+                      Confirmed by artist or label
                     </label>
                   </div>
                   <Button

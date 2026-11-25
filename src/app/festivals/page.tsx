@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
+import { Pagination } from "@/components/layout/pagination";
+import { PUBLIC_PAGE_SIZE, pagePath, parsePageParam } from "@/lib/paging/page-param";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { listIndexableFestivals, listPublicFestivals } from "@/server/catalog/occasion-pages";
 import { getDb } from "@/server/db/client";
@@ -14,30 +16,39 @@ export const dynamic = "force-dynamic";
 
 const DESCRIPTION = "Festivals and their yearly editions, with the sets recorded on each stage.";
 
-const loadFestivals = cache(async () => {
-  if (!isDatabaseConfigured()) return { festivals: [], indexable: false };
+const loadFestivals = cache(async (page: number) => {
+  if (!isDatabaseConfigured()) return { festivals: [], hasMore: false, indexable: false };
   const db = getDb();
   const [festivals, indexable] = await Promise.all([
-    listPublicFestivals(db),
+    listPublicFestivals(db, PUBLIC_PAGE_SIZE + 1, (page - 1) * PUBLIC_PAGE_SIZE),
     listIndexableFestivals(db).then((list) => list.length > 0),
   ]);
-  return { festivals, indexable };
+  return {
+    festivals: festivals.slice(0, PUBLIC_PAGE_SIZE),
+    hasMore: festivals.length > PUBLIC_PAGE_SIZE,
+    indexable,
+  };
 });
 
 // Not indexed until at least one festival page is good enough to be indexed.
-export async function generateMetadata(): Promise<Metadata> {
-  const { indexable } = await loadFestivals();
+type Props = { searchParams: Promise<{ page?: string | string[] }> };
+
+// Later pages are reachable (follow) but not indexed: page 1 is the list's canonical entry.
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = parsePageParam((await searchParams).page);
+  const { indexable } = await loadFestivals(page);
   return buildMetadata({
     title: "Electronic Music Festivals",
     description: DESCRIPTION,
-    path: "/festivals",
-    noIndex: !indexable,
+    path: pagePath("/festivals", page),
+    noIndex: !indexable || page > 1,
     follow: true,
   });
 }
 
-export default async function FestivalsPage() {
-  const { festivals } = await loadFestivals();
+export default async function FestivalsPage({ searchParams }: Props) {
+  const page = parsePageParam((await searchParams).page);
+  const { festivals, hasMore } = await loadFestivals(page);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
@@ -74,6 +85,7 @@ export default async function FestivalsPage() {
           ))}
         </ul>
       )}
+      <Pagination base="/festivals" page={page} hasMore={hasMore} />
     </div>
   );
 }

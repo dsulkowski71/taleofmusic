@@ -1,8 +1,10 @@
+import { z } from "zod";
 import { and, asc, count, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import {
   actionTargetStatus,
   evidenceSchema,
   moderationSchema,
+  MISSING_TRACK_WINDOW_SECONDS,
   OPEN_STATUSES,
   submissionSchema,
   type SubmissionKind,
@@ -111,14 +113,52 @@ export async function createSubmission(
   const startSeconds = value.timestamp
     ? parseTimestamp(value.timestamp)
     : (entry?.startSeconds ?? null);
+
+  // An edit can leave artist or title empty to keep the current one.
+  const keepCurrent = value.kind === "correction" && entry;
+  const artist = value.artist || (keepCurrent ? (entry.rawArtist ?? "") : "");
+  const title = value.title || (keepCurrent ? (entry.rawTitle ?? "") : "");
+  const version = value.version || (keepCurrent ? (entry.rawVersion ?? "") : "");
+  if (!artist) return { ok: false, field: "artist", message: "Fill in the artist." };
+  if (!title) return { ok: false, field: "title", message: "Fill in the title." };
+  if (
+    keepCurrent &&
+    normalizeName(artist) === normalizeName(entry.rawArtist ?? "") &&
+    normalizeName(title) === normalizeName(entry.rawTitle ?? "") &&
+    normalizeName(version) === normalizeName(entry.rawVersion ?? "") &&
+    startSeconds === entry.startSeconds
+  ) {
+    return {
+      ok: false,
+      field: "artist",
+      message: "Change at least one thing: artist, title, version or time.",
+    };
+  }
+
+  if (value.kind === "missing_track" && startSeconds !== null) {
+    const [near] = await db
+      .select({ id: submissions.id })
+      .from(submissions)
+      .where(
+        and(
+          eq(submissions.djSetId, set.id),
+          eq(submissions.kind, "missing_track"),
+          inArray(submissions.status, [...OPEN_STATUSES, "accepted"]),
+          sql`abs(${submissions.startSeconds} - ${startSeconds}) <= ${MISSING_TRACK_WINDOW_SECONDS}`,
+        ),
+      )
+      .limit(1);
+    if (near) {
+      return {
+        ok: false,
+        field: "timestamp",
+        message: `A missing track within ${MISSING_TRACK_WINDOW_SECONDS} seconds of this time was already suggested. You can vote for it instead.`,
+      };
+    }
+  }
+
   const fingerprint = normalizeName(
-    [
-      value.kind,
-      entry?.position ?? startSeconds ?? "",
-      value.artist,
-      value.title,
-      value.version,
-    ].join(" "),
+    [value.kind, entry?.position ?? startSeconds ?? "", artist, title, version].join(" "),
   ).slice(0, 200);
   const [same] = await db
     .select({ id: submissions.id })
@@ -146,9 +186,9 @@ export async function createSubmission(
       targetPosition: entry?.position ?? null,
       targetSnapshot: entry ? entrySnapshot(entry) : null,
       startSeconds,
-      proposedArtist: value.artist,
-      proposedTitle: value.title,
-      proposedVersion: value.version || null,
+      proposedArtist: artist,
+      proposedTitle: title,
+      proposedVersion: version || null,
       details: value.details || null,
       userId: user.id,
       fingerprint,
@@ -212,6 +252,43 @@ export async function addEvidence(
     toStatus,
     actorUserId: user.id,
     actorRole: "user",
+  });
+  return { ok: true };
+}
+
+/**
+ * The submitter takes back an open submission. Nothing in the tracklist changes; the history
+ * keeps the step. Closed submissions (accepted, rejected…) can't be withdrawn.
+ */
+export async function withdrawSubmission(
+  db: DbExecutor,
+  user: { id: string },
+  submissionId: string,
+): Promise<{ ok: true } | Fail> {
+  if (!z.uuid().safeParse(submissionId).success) {
+    return { ok: false, message: "Submission not found." };
+  }
+  const [submission] = await db
+    .select()
+    .from(submissions)
+    .where(and(eq(submissions.id, submissionId), eq(submissions.userId, user.id)))
+    .for("update");
+  if (!submission) return { ok: false, message: "Submission not found." };
+  if (!isOpen(submission.status)) {
+    return { ok: false, message: "This submission is already closed." };
+  }
+  await db
+    .update(submissions)
+    .set({ status: "withdrawn" })
+    .where(eq(submissions.id, submission.id));
+  await db.insert(submissionEvents).values({
+    submissionId: submission.id,
+    action: "status_changed",
+    fromStatus: submission.status,
+    toStatus: "withdrawn",
+    actorUserId: user.id,
+    actorRole: "user",
+    note: "Withdrawn by the submitter.",
   });
   return { ok: true };
 }
@@ -323,30 +400,70 @@ function toSummary(r: SummaryRow): SubmissionSummary {
   };
 }
 
-export async function listUserSubmissions(db: DbExecutor, userId: string, limit = 100) {
+export const QUEUE_PAGE_SIZE = 50;
+
+/** Moderation queues: IDs, and edits with missing tracks (they need different checks). */
+export const MODERATION_QUEUES = ["all", "ids", "edits"] as const;
+export type ModerationQueueName = (typeof MODERATION_QUEUES)[number];
+const queueKinds: Record<ModerationQueueName, SubmissionKind[]> = {
+  all: ["identification", "correction", "missing_track"],
+  ids: ["identification"],
+  edits: ["correction", "missing_track"],
+};
+
+type Paged<T> = T[] & { hasMore: boolean };
+function paged<T>(rows: T[], size: number): Paged<T> {
+  return Object.assign(rows.slice(0, size), { hasMore: rows.length > size });
+}
+
+export async function listUserSubmissions(
+  db: DbExecutor,
+  userId: string,
+  options: { page?: number } = {},
+): Promise<Paged<SubmissionSummary>> {
+  const page = Math.max(1, Math.floor(options.page ?? 1));
   const rows = await baseQuery(db)
     .where(eq(submissions.userId, userId))
-    .orderBy(desc(submissions.updatedAt))
-    .limit(limit);
-  return rows.map(toSummary);
+    .orderBy(desc(submissions.updatedAt), desc(submissions.id))
+    .limit(QUEUE_PAGE_SIZE + 1)
+    .offset((page - 1) * QUEUE_PAGE_SIZE);
+  return paged(rows.map(toSummary), QUEUE_PAGE_SIZE);
 }
 
 export async function listModerationQueue(
   db: DbExecutor,
-  filter: { status?: SubmissionStatus | "open" } = {},
-  limit = 100,
-) {
+  filter: {
+    status?: SubmissionStatus | "open";
+    queue?: ModerationQueueName;
+    /** Set title, proposed artist or title. */
+    q?: string;
+    page?: number;
+  } = {},
+): Promise<Paged<SubmissionSummary>> {
   const status = filter.status ?? "open";
+  const page = Math.max(1, Math.floor(filter.page ?? 1));
+  const q = normalizeName(filter.q ?? "").slice(0, 100);
+  const like = `%${q}%`;
   const rows = await baseQuery(db)
     .where(
-      status === "open"
-        ? inArray(submissions.status, [...OPEN_STATUSES])
-        : eq(submissions.status, status),
+      and(
+        status === "open"
+          ? inArray(submissions.status, [...OPEN_STATUSES])
+          : eq(submissions.status, status),
+        inArray(submissions.kind, queueKinds[filter.queue ?? "all"]),
+        q
+          ? sql`(${djSets.displayTitleNormalized} LIKE ${like} OR lower(coalesce(${submissions.proposedArtist}, '') || ' ' || coalesce(${submissions.proposedTitle}, '')) LIKE ${like})`
+          : undefined,
+      ),
     )
     // Oldest open items first, so nothing waits forever.
-    .orderBy(status === "open" ? asc(submissions.createdAt) : desc(submissions.updatedAt))
-    .limit(limit);
-  return rows.map(toSummary);
+    .orderBy(
+      status === "open" ? asc(submissions.createdAt) : desc(submissions.updatedAt),
+      asc(submissions.id),
+    )
+    .limit(QUEUE_PAGE_SIZE + 1)
+    .offset((page - 1) * QUEUE_PAGE_SIZE);
+  return paged(rows.map(toSummary), QUEUE_PAGE_SIZE);
 }
 
 export type SubmissionDetail = SubmissionSummary & {

@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { SetCard } from "@/features/dj-sets/components/set-card";
+import { Pagination } from "@/components/layout/pagination";
+import { PUBLIC_PAGE_SIZE, pagePath, parsePageParam } from "@/lib/paging/page-param";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getDb } from "@/server/db/client";
 import { hasIndexableSets, listPublishedSets } from "@/server/sets/public-sets";
@@ -16,27 +18,36 @@ export const dynamic = "force-dynamic";
 const DESCRIPTION =
   "Recorded DJ sets from clubs and festivals, each with its tracklist and where to listen.";
 
-const loadSets = cache(async () => {
-  if (!isDatabaseConfigured()) return { sets: [], indexable: false };
+const loadSets = cache(async (page: number) => {
+  if (!isDatabaseConfigured()) return { sets: [], hasMore: false, indexable: false };
   const db = getDb();
-  const [sets, indexable] = await Promise.all([listPublishedSets(db), hasIndexableSets(db)]);
-  return { sets, indexable };
+  const [sets, indexable] = await Promise.all([listPublishedSets(db, PUBLIC_PAGE_SIZE + 1, (page - 1) * PUBLIC_PAGE_SIZE), hasIndexableSets(db)]);
+  return {
+    sets: sets.slice(0, PUBLIC_PAGE_SIZE),
+    hasMore: sets.length > PUBLIC_PAGE_SIZE,
+    indexable,
+  };
 });
 
 // The list is indexed only once at least one set page is good enough to be indexed.
-export async function generateMetadata(): Promise<Metadata> {
-  const { indexable } = await loadSets();
+type Props = { searchParams: Promise<{ page?: string | string[] }> };
+
+// Later pages are reachable (follow) but not indexed: page 1 is the list's canonical entry.
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = parsePageParam((await searchParams).page);
+  const { indexable } = await loadSets(page);
   return buildMetadata({
     title: "DJ Sets with Tracklists",
     description: DESCRIPTION,
-    path: "/sets",
-    noIndex: !indexable,
+    path: pagePath("/sets", page),
+    noIndex: !indexable || page > 1,
     follow: true,
   });
 }
 
-export default async function SetsPage() {
-  const { sets } = await loadSets();
+export default async function SetsPage({ searchParams }: Props) {
+  const page = parsePageParam((await searchParams).page);
+  const { sets, hasMore } = await loadSets(page);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
@@ -60,6 +71,7 @@ export default async function SetsPage() {
           ))}
         </section>
       )}
+      <Pagination base="/sets" page={page} hasMore={hasMore} />
     </div>
   );
 }

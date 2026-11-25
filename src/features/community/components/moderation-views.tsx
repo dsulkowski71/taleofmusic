@@ -14,27 +14,84 @@ import {
 } from "@/features/community/schema";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { cn } from "@/lib/utils";
-import type { SubmissionDetail, SubmissionSummary } from "@/server/community/submissions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { AdminPagination } from "@/features/catalog-admin/components/admin-list-controls";
+import {
+  MODERATION_QUEUES,
+  type ModerationQueueName,
+  type SubmissionDetail,
+  type SubmissionSummary,
+} from "@/server/community/submissions";
+
+const queueLabels: Record<ModerationQueueName, string> = {
+  all: "All",
+  ids: "IDs",
+  edits: "Edits & missing tracks",
+};
+
+/** "artist – title (version) at 1:02" from a row snapshot "artist|title|version|seconds". */
+function snapshotLabel(snapshot: string | null): string | null {
+  if (!snapshot) return null;
+  const [artist = "", title = "", version = "", seconds = ""] = snapshot.split("|");
+  return `${artist || "—"} – ${title || "ID"}${version ? ` (${version})` : ""}${seconds ? ` at ${formatTimestamp(Number(seconds))}` : ""}`;
+}
 
 /** Queue of submissions; `base` is /moderation or /admin/moderation. */
 export function ModerationQueue({
   items,
   status,
+  queue,
+  q,
+  page,
   base,
 }: {
-  items: SubmissionSummary[];
+  items: SubmissionSummary[] & { hasMore: boolean };
   status: SubmissionStatus | "open";
+  queue: ModerationQueueName;
+  q: string;
+  page: number;
   base: string;
 }) {
   const filters: (SubmissionStatus | "open")[] = ["open", ...SUBMISSION_STATUSES];
+  const href = (next: { status?: SubmissionStatus | "open"; queue?: ModerationQueueName }) => {
+    const params = new URLSearchParams();
+    const nextQueue = next.queue ?? queue;
+    const nextStatus = next.status ?? status;
+    if (nextQueue !== "all") params.set("queue", nextQueue);
+    if (nextStatus !== "open") params.set("status", nextStatus);
+    if (q) params.set("q", q);
+    const text = params.toString();
+    return `${base}${text ? `?${text}` : ""}` as Route;
+  };
   return (
     <>
-      <nav aria-label="Filter by status" className="mt-8 border-b border-border">
+      <nav aria-label="Queues" className="mt-8">
+        <ul className="flex flex-wrap gap-2">
+          {MODERATION_QUEUES.map((name) => (
+            <li key={name}>
+              <Link
+                href={href({ queue: name })}
+                aria-current={name === queue ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-9 items-center rounded-md border px-3 text-sm font-semibold",
+                  name === queue
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input hover:border-primary",
+                )}
+              >
+                {queueLabels[name]}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <nav aria-label="Filter by status" className="mt-4 border-b border-border">
         <ul className="-mb-px flex flex-wrap gap-x-5">
           {filters.map((filter) => (
             <li key={filter}>
               <Link
-                href={`${base}${filter === "open" ? "" : `?status=${filter}`}` as Route}
+                href={href({ status: filter })}
                 aria-current={filter === status ? "page" : undefined}
                 className={cn(
                   "inline-block border-b-2 py-3 text-sm font-semibold",
@@ -49,6 +106,17 @@ export function ModerationQueue({
           ))}
         </ul>
       </nav>
+      <form method="get" action={base} role="search" className="mt-4 flex flex-wrap items-end gap-3">
+        {queue !== "all" ? <input type="hidden" name="queue" value={queue} /> : null}
+        {status !== "open" ? <input type="hidden" name="status" value={status} /> : null}
+        <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold">
+          Search the queue
+          <Input name="q" defaultValue={q} maxLength={100} placeholder="Set, artist or title" />
+        </label>
+        <Button type="submit" variant="outline">
+          Apply
+        </Button>
+      </form>
       {items.length === 0 ? (
         <EmptyState
           className="mt-10"
@@ -58,31 +126,55 @@ export function ModerationQueue({
         />
       ) : (
         <ul aria-label="Submissions" className="mt-6 divide-y divide-border border-y border-border">
-          {items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
-              <div className="min-w-0">
-                <Link
-                  href={`${base}/${item.id}` as Route}
-                  className="font-semibold hover:text-primary"
-                >
-                  {item.proposal.artist} – {item.proposal.title}
-                </Link>
-                <p className="text-sm text-muted-foreground">
-                  {submissionKindLabels[item.kind]}
-                  {item.position ? ` · #${item.position}` : ""}
-                  {item.startSeconds !== null
-                    ? ` · ${formatTimestamp(item.startSeconds)}`
-                    : ""} · {item.set.title} · by {item.submitter.displayName} · votes +
-                  {item.votes.up}/−{item.votes.down}
-                </p>
-              </div>
-              <StatusBadge status={item.status} />
-            </li>
-          ))}
+          {items.map((item) => {
+            const current = snapshotLabel(item.snapshot);
+            return (
+              <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+                <div className="min-w-0">
+                  <Link
+                    href={`${base}/${item.id}` as Route}
+                    className="font-semibold hover:text-primary"
+                  >
+                    {item.proposal.artist} – {item.proposal.title}
+                    {item.proposal.version ? ` (${item.proposal.version})` : ""}
+                  </Link>
+                  {item.kind !== "identification" ? (
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">Now: </span>
+                      {current ?? "not in the tracklist (missing track)"}
+                    </p>
+                  ) : null}
+                  <p className="text-sm text-muted-foreground">
+                    {submissionKindLabels[item.kind]}
+                    {item.position ? ` · #${item.position}` : ""}
+                    {item.startSeconds !== null
+                      ? ` · ${formatTimestamp(item.startSeconds)}`
+                      : ""} · {item.set.title} · by {item.submitter.displayName} · votes +
+                    {item.votes.up}/−{item.votes.down}
+                  </p>
+                </div>
+                <StatusBadge status={item.status} />
+              </li>
+            );
+          })}
         </ul>
       )}
+      <AdminPagination
+        base={base}
+        params={{
+          queue: queue === "all" ? undefined : queue,
+          status: status === "open" ? undefined : status,
+          q: q || undefined,
+        }}
+        page={page}
+        hasMore={items.hasMore}
+      />
     </>
   );
+}
+
+export function parseQueue(value: string | string[] | undefined): ModerationQueueName {
+  return MODERATION_QUEUES.find((name) => name === value) ?? "all";
 }
 
 export function ModerationDetail({ item, base }: { item: SubmissionDetail; base: string }) {

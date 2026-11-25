@@ -85,6 +85,7 @@ export const submissionStatus = pgEnum("submission_status", [
   "accepted",
   "rejected",
   "duplicate",
+  "withdrawn",
 ]);
 
 export const submissions = pgTable(

@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
+import { Pagination } from "@/components/layout/pagination";
+import { PUBLIC_PAGE_SIZE, pagePath, parsePageParam } from "@/lib/paging/page-param";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { listIndexableTracks, listPublicTracks } from "@/server/catalog/tracks";
 import { getDb } from "@/server/db/client";
@@ -14,30 +16,39 @@ export const dynamic = "force-dynamic";
 
 const DESCRIPTION = "Tracks and versions, and the DJ sets they were played in.";
 
-const loadTracks = cache(async () => {
-  if (!isDatabaseConfigured()) return { tracks: [], indexable: false };
+const loadTracks = cache(async (page: number) => {
+  if (!isDatabaseConfigured()) return { tracks: [], hasMore: false, indexable: false };
   const db = getDb();
   const [tracks, indexable] = await Promise.all([
-    listPublicTracks(db),
+    listPublicTracks(db, PUBLIC_PAGE_SIZE + 1, (page - 1) * PUBLIC_PAGE_SIZE),
     listIndexableTracks(db).then((list) => list.length > 0),
   ]);
-  return { tracks, indexable };
+  return {
+    tracks: tracks.slice(0, PUBLIC_PAGE_SIZE),
+    hasMore: tracks.length > PUBLIC_PAGE_SIZE,
+    indexable,
+  };
 });
 
 // Indexed only once at least one track page is good enough to be indexed.
-export async function generateMetadata(): Promise<Metadata> {
-  const { indexable } = await loadTracks();
+type Props = { searchParams: Promise<{ page?: string | string[] }> };
+
+// Later pages are reachable (follow) but not indexed: page 1 is the list's canonical entry.
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = parsePageParam((await searchParams).page);
+  const { indexable } = await loadTracks(page);
   return buildMetadata({
     title: "Tracks Played in DJ Sets",
     description: DESCRIPTION,
-    path: "/tracks",
-    noIndex: !indexable,
+    path: pagePath("/tracks", page),
+    noIndex: !indexable || page > 1,
     follow: true,
   });
 }
 
-export default async function TracksPage() {
-  const { tracks } = await loadTracks();
+export default async function TracksPage({ searchParams }: Props) {
+  const page = parsePageParam((await searchParams).page);
+  const { tracks, hasMore } = await loadTracks(page);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
@@ -80,6 +91,7 @@ export default async function TracksPage() {
           ))}
         </ul>
       )}
+      <Pagination base="/tracks" page={page} hasMore={hasMore} />
     </div>
   );
 }

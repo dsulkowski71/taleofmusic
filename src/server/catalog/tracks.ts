@@ -343,7 +343,11 @@ export type TrackListItem = {
   plays: number;
 };
 
-export async function listPublicTracks(db: DbExecutor, limit = 200): Promise<TrackListItem[]> {
+export async function listPublicTracks(
+  db: DbExecutor,
+  limit = 200,
+  offset = 0,
+): Promise<TrackListItem[]> {
   const rows = await db
     .select({
       id: tracks.id,
@@ -360,8 +364,9 @@ export async function listPublicTracks(db: DbExecutor, limit = 200): Promise<Tra
     .leftJoin(djSets, eq(djSets.id, tracklistEntries.djSetId))
     .where(eq(tracks.visibility, "published"))
     .groupBy(tracks.id)
-    .orderBy(asc(tracks.titleNormalized))
-    .limit(limit);
+    .orderBy(asc(tracks.titleNormalized), asc(tracks.id))
+    .limit(limit)
+    .offset(offset);
   if (rows.length === 0) return [];
   const credits = await db
     .select({ trackId: trackArtists.trackId, name: artists.name })

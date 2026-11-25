@@ -30,12 +30,47 @@ const listFormatter = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
 const MAX_DESCRIPTION = 160;
 
-/** Meta description built only from confirmed facts. */
+const dayFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+const fold = (value: string) =>
+  value
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+
+/** "Played at Tomorrowland 2025, Boom on 21 July 2025." — facts the title doesn't already say. */
+export function setOccasionSentence(input: {
+  displayTitle: string;
+  occasion?: string | null;
+  place?: string | null;
+  performedOn?: string | null;
+}): string | null {
+  const title = fold(input.displayTitle);
+  const where = [input.occasion, input.place]
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .filter((v) => !title.includes(fold(v)));
+  const date =
+    input.performedOn && /^\d{4}-\d{2}-\d{2}$/.test(input.performedOn)
+      ? dayFormatter.format(new Date(`${input.performedOn}T00:00:00Z`))
+      : null;
+  if (where.length === 0 && !date) return null;
+  return `Played${where.length > 0 ? ` at ${where.join(", ")}` : ""}${date ? ` on ${date}` : ""}.`;
+}
+
+/** Meta description built only from confirmed facts (the set record, not guesses). */
 export function setDescription(input: {
   displayTitle: string;
   trackCount: number;
   unidentifiedCount: number;
   platforms: readonly SetPlatformId[];
+  occasion?: string | null;
+  place?: string | null;
+  performedOn?: string | null;
 }): string {
   const parts: string[] = [];
   const name = baseTitle(input.displayTitle);
@@ -47,6 +82,8 @@ export function setDescription(input: {
   } else {
     parts.push(`${name} DJ set.`);
   }
+  const played = setOccasionSentence({ ...input, displayTitle: name });
+  if (played) parts.push(played);
   const platformNames = [...new Set(input.platforms)].map((id) => setPlatforms[id].name);
   if (platformNames.length > 0) parts.push(`Listen on ${listFormatter.format(platformNames)}.`);
   parts.push("See every track with its time.");
@@ -54,7 +91,8 @@ export function setDescription(input: {
   let description = "";
   for (const part of parts) {
     const next = description ? `${description} ${part}` : part;
-    if (next.length > MAX_DESCRIPTION) break;
+    // Skip a part that doesn't fit, but keep trying the shorter ones after it.
+    if (next.length > MAX_DESCRIPTION) continue;
     description = next;
   }
   return description || `${name} Tracklist`.slice(0, MAX_DESCRIPTION);
@@ -120,7 +158,8 @@ export function isAllowedThumbnail(url: string | null | undefined): url is strin
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
 
 /**
- * Official embed URL for a source, or null. Built from validated ids only —
+ * Official embed URL for a source, or null. Never autoplays: the visitor presses play.
+ * Built from validated ids only —
  * never from free text — so it can't be turned into an arbitrary iframe.
  */
 export function embedUrlFor(
@@ -138,15 +177,15 @@ export function embedUrlFor(
   switch (platform) {
     case "youtube": {
       const id = url.searchParams.get("v") ?? externalId;
-      return YOUTUBE_ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1` : null;
+      return YOUTUBE_ID.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
     }
     case "soundcloud": {
       if (url.hostname !== "soundcloud.com" && url.hostname !== "on.soundcloud.com") return null;
-      return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=true&visual=true`;
+      return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=false&visual=true`;
     }
     case "mixcloud": {
       if (url.hostname !== "www.mixcloud.com" && url.hostname !== "mixcloud.com") return null;
-      return `https://www.mixcloud.com/widget/iframe/?hide_cover=1&autoplay=1&feed=${encodeURIComponent(url.pathname)}`;
+      return `https://www.mixcloud.com/widget/iframe/?hide_cover=1&feed=${encodeURIComponent(url.pathname)}`;
     }
   }
 }
@@ -184,6 +223,12 @@ export type SetJsonLdInput = {
   image: string | null;
   /** Only tracks confirmed by an editor (identified or officially confirmed). */
   confirmedTracks: readonly { artist: string | null; title: string }[];
+  /** Where and when it was played, from the set record (left out when unknown). */
+  performance?: {
+    name: string | null;
+    startDate: string | null;
+    place: { name: string; city: string | null; countryCode: string | null } | null;
+  };
 };
 
 /** MusicPlaylist + BreadcrumbList with confirmed data only (call for published pages only). */
@@ -198,6 +243,32 @@ export function buildSetJsonLd(input: SetJsonLdInput): Record<string, unknown>[]
     playlist.byArtist = input.performers.map((name) => ({ "@type": "MusicGroup", name }));
   }
   if (input.publishedAt) playlist.datePublished = input.publishedAt.toISOString();
+  const show = input.performance;
+  if (show && (show.name || show.startDate || show.place)) {
+    // The recording was made at this performance (schema.org CreativeWork.recordedAt).
+    playlist.recordedAt = {
+      "@type": "MusicEvent",
+      name: show.name ?? setPageHeading(input.displayTitle).replace(/ Tracklist$/, ""),
+      ...(show.startDate ? { startDate: show.startDate } : {}),
+      ...(show.place
+        ? {
+            location: {
+              "@type": "Place",
+              name: show.place.name,
+              ...(show.place.city || show.place.countryCode
+                ? {
+                    address: {
+                      "@type": "PostalAddress",
+                      ...(show.place.city ? { addressLocality: show.place.city } : {}),
+                      ...(show.place.countryCode ? { addressCountry: show.place.countryCode } : {}),
+                    },
+                  }
+                : {}),
+            },
+          }
+        : {}),
+    };
+  }
   if (isAllowedThumbnail(input.image)) playlist.image = input.image;
   if (input.confirmedTracks.length > 0) {
     playlist.numTracks = input.confirmedTracks.length;

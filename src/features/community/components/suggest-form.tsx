@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
 import { submitSuggestionAction, type FormState } from "@/app/account/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
@@ -15,27 +15,30 @@ type Props = {
   rows: SuggestRow[];
   /** Row picked from ID Hunter or a tracklist link (?suggest=12). */
   initialPosition?: number;
+  /** Opened from "Missing a track". */
+  initialKind?: SubmissionKind;
 };
 
 const kindOptions: { value: SubmissionKind; label: string; hint: string }[] = [
-  { value: "identification", label: "Identify an ID", hint: "you know a track marked ID" },
-  { value: "correction", label: "Correct a track", hint: "wrong artist, title, version or time" },
-  { value: "missing_track", label: "Add a missing track", hint: "a track that isn't listed" },
+  { value: "identification", label: "Submit an ID", hint: "you know a track marked ID" },
+  { value: "correction", label: "Suggest an edit", hint: "wrong artist, title, version or time" },
+  { value: "missing_track", label: "Missing a track", hint: "a track that isn't listed" },
 ];
 
 /** Community suggestion form. Everything sent here waits for a moderator. */
-export function SuggestForm({ setId, rows, initialPosition }: Props) {
+export function SuggestForm({ setId, rows, initialPosition, initialKind }: Props) {
   const id = useId();
   const initialRow = rows.find((row) => row.position === initialPosition);
   const hasIds = rows.some((row) => row.isId);
   const [kind, setKind] = useState<SubmissionKind>(
-    initialRow
+    initialKind ??
+    (initialRow
       ? initialRow.isId
         ? "identification"
         : "correction"
       : hasIds
         ? "identification"
-        : "missing_track",
+        : "missing_track"),
   );
   const [state, action, pending] = useActionState<FormState, FormData>(
     submitSuggestionAction,
@@ -60,7 +63,18 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
   }
 
   return (
-    <form action={action} className="mt-4 max-w-3xl space-y-5" noValidate>
+    <form
+      action={action}
+      // With JavaScript, submit without React's automatic form reset, so a validation
+      // message never wipes what the person typed.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="mt-4 max-w-3xl space-y-5"
+      noValidate
+    >
       <input type="hidden" name="setId" value={setId} />
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor={f("website")}>Leave this empty</label>
@@ -119,6 +133,11 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
         </div>
       ) : null}
 
+      {kind === "correction" ? (
+        <p className="text-sm text-muted-foreground">
+          Fill in only what should change. Empty fields keep what the tracklist says now.
+        </p>
+      ) : null}
       <div className="grid gap-5 sm:grid-cols-[8rem_1fr_1fr]">
         <div className="flex flex-col gap-2">
           <label htmlFor={f("timestamp")} className="text-sm font-semibold">
@@ -176,9 +195,21 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor={f("details")} className="text-sm font-semibold">
-          How do you know? (optional)
+          How do you know?
         </label>
-        <Textarea id={f("details")} name="details" rows={3} maxLength={2000} />
+        <Textarea
+          id={f("details")}
+          name="details"
+          rows={3}
+          maxLength={2000}
+          required
+          aria-describedby={f("details-hint")}
+          aria-invalid={errorFor("details") ? true : undefined}
+        />
+        <p id={f("details-hint")} className="text-xs text-muted-foreground">
+          E.g. &ldquo;Played on the label&apos;s radio show&rdquo; or &ldquo;Shazam at 41:20&rdquo;.
+          A moderator reads this before deciding.
+        </p>
         {errorFor("details") ? <FormMessage tone="error">{errorFor("details")}</FormMessage> : null}
       </div>
       {state && !state.ok && !state.field ? (

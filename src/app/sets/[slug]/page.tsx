@@ -51,6 +51,16 @@ function firstThumbnail(set: PublicSet): string | null {
   return set.sources.map((s) => s.thumbnailUrl).find((url) => isAllowedThumbnail(url)) ?? null;
 }
 
+/** Festival edition or event name, as shown on the page. */
+function occasionName(set: PublicSet): string | null {
+  if (set.festival) return editionName(set.festival.name, set.festival.year, set.festival.label);
+  return set.event?.name ?? null;
+}
+
+function placeName(set: PublicSet): string | null {
+  return set.venue ? [set.venue.name, set.venue.city].filter(Boolean).join(", ") : null;
+}
+
 /** Search engines may index a page only when it is published AND passed the quality checks. */
 function isIndexable(set: PublicSet): boolean {
   return set.visibility === "published" && set.indexable;
@@ -70,6 +80,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       trackCount: set.entries.length,
       unidentifiedCount: set.entries.filter((e) => e.identification === "unidentified").length,
       platforms: set.sources.map((s) => s.platform),
+      occasion: occasionName(set),
+      place: placeName(set),
+      performedOn: set.performedOn,
     }),
     path: `/sets/${set.slug}`,
     noIndex: !isIndexable(set),
@@ -83,6 +96,7 @@ export default async function SetPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const suggestParam = (await searchParams)?.suggest;
   const suggestPosition = Number(typeof suggestParam === "string" ? suggestParam : NaN);
+  const suggestMissing = suggestParam === "missing";
   const result = await lookupSet(slug);
   if (result.kind === "redirect") permanentRedirect(`/sets/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
@@ -99,7 +113,7 @@ export default async function SetPage({ params, searchParams }: Props) {
     thumbnailUrl: isAllowedThumbnail(source.thumbnailUrl) ? source.thumbnailUrl : null,
   }));
 
-  const place = set.venue ? [set.venue.name, set.venue.city].filter(Boolean).join(", ") : null;
+  const place = placeName(set);
   const occasion = set.festival
     ? {
         label: editionName(set.festival.name, set.festival.year, set.festival.label),
@@ -122,6 +136,13 @@ export default async function SetPage({ params, searchParams }: Props) {
           confirmedTracks: set.entries
             .filter((e) => (e.identification === "identified" || e.officiallyConfirmed) && e.title)
             .map((e) => ({ artist: e.artist, title: e.title as string })),
+          performance: {
+            name: occasionName(set),
+            startDate: set.performedOn,
+            place: set.venue
+              ? { name: set.venue.name, city: set.venue.city, countryCode: set.venue.countryCode }
+              : null,
+          },
         })
       : null;
 
@@ -246,13 +267,18 @@ export default async function SetPage({ params, searchParams }: Props) {
         <h2 id="tracklist-heading" className="font-display text-2xl sm:text-3xl">
           Tracklist
         </h2>
-        <Tracklist entries={set.entries} youtubeUrl={youtube?.url ?? null} />
+        <Tracklist
+          entries={set.entries}
+          youtubeUrl={youtube?.url ?? null}
+          suggestPath={set.visibility === "published" ? `/sets/${set.slug}` : undefined}
+        />
       </section>
 
       {set.visibility === "published" ? (
         <CommunitySection
           set={set}
           initialPosition={Number.isInteger(suggestPosition) ? suggestPosition : undefined}
+          initialKind={suggestMissing ? "missing_track" : undefined}
         />
       ) : null}
 
@@ -276,12 +302,12 @@ export default async function SetPage({ params, searchParams }: Props) {
         </ul>
       </section>
       <p className="mt-12 text-sm text-muted-foreground">
-        Something wrong on this page?{" "}
+        Wrong set details or a copyright issue?{" "}
         <Link
           href={`/report?page=${encodeURIComponent(`/sets/${set.slug}`)}` as Route}
           className="text-primary underline"
         >
-          Report a problem
+          Report an error
         </Link>
       </p>
     </article>

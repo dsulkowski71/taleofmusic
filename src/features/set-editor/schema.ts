@@ -20,6 +20,11 @@ export const entrySchema = z
     isId: z.boolean(),
     /** Checked by an editor: artist and title are right → the row is linked to a track. */
     verified: z.boolean(),
+    /**
+     * Confirmed by the artist or label (official tracklist, label post). Only on a verified
+     * row; never set by community votes. Optional so older callers keep working (false).
+     */
+    confirmed: z.boolean().optional(),
     /** Line as found in the source, kept for review; empty for rows added by hand. */
     raw: optionalText(300),
   })
@@ -36,6 +41,13 @@ export const entrySchema = z
         code: "custom",
         path: [entry.isId ? "verified" : !entry.artist ? "artist" : "title"],
         message: "A verified track needs an artist and a title, and can't be an ID.",
+      });
+    }
+    if (entry.confirmed && !entry.verified) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmed"],
+        message: "Only a verified track can be confirmed by the artist or label.",
       });
     }
     // The artist may be empty (e.g. "Intro"); a row that isn't an ID needs at least a title.

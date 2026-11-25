@@ -12,6 +12,7 @@ import { submissionKindLabels } from "@/features/community/schema";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { signOutAction } from "@/app/account/actions";
 import { canModerate, getCurrentUser } from "@/server/auth/session";
+import { AdminPagination } from "@/features/catalog-admin/components/admin-list-controls";
 import { contributionStats, listUserSubmissions } from "@/server/community/submissions";
 import { isMailEnabled } from "@/server/mail/mailer";
 import { getDb } from "@/server/db/client";
@@ -25,11 +26,14 @@ export const metadata = buildMetadata({
   noIndex: true,
 });
 
-export default async function AccountPage() {
+type Props = { searchParams: Promise<{ page?: string | string[] }> };
+
+export default async function AccountPage({ searchParams }: Props) {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in?next=/account" as never);
+  const page = Math.max(1, Number.parseInt(String((await searchParams).page ?? "1"), 10) || 1);
   const [items, stats] = await Promise.all([
-    listUserSubmissions(getDb(), user.id),
+    listUserSubmissions(getDb(), user.id, { page }),
     contributionStats(getDb(), user.id),
   ]);
 
@@ -96,14 +100,17 @@ export default async function AccountPage() {
 
       <section aria-labelledby="submissions-heading" className="mt-10 max-w-4xl">
         <h2 id="submissions-heading" className="text-xl font-bold">
-          Your suggestions
+          Your contributions
         </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Open one to see its history and moderator notes, add evidence or withdraw it.
+        </p>
         {items.length === 0 ? (
           <EmptyState
             className="mt-6"
             icon={Inbox}
             title="No suggestions yet"
-            description="Know a track ID or spotted a mistake in a tracklist? Open the set and use “Suggest a track” under the tracklist."
+            description="Know a track ID or spotted a mistake in a tracklist? Open the set and use “Suggest an edit” or “Submit an ID” next to a track."
             action={
               <Button asChild variant="outline">
                 <Link href="/id-hunter">Find open IDs</Link>
@@ -130,6 +137,7 @@ export default async function AccountPage() {
             ))}
           </ul>
         )}
+        <AdminPagination base="/account" params={{}} page={page} hasMore={items.hasMore} />
       </section>
     </div>
   );

@@ -36,7 +36,12 @@ import {
   submitLimiter,
   voteLimiter,
 } from "@/server/community/rate-limits";
-import { addEvidence, createSubmission, voteOnSubmission } from "@/server/community/submissions";
+import {
+  addEvidence,
+  createSubmission,
+  voteOnSubmission,
+  withdrawSubmission,
+} from "@/server/community/submissions";
 import { createReport } from "@/server/community/reports";
 
 export type FormState = { ok: boolean; message: string; field?: string } | null;
@@ -165,6 +170,23 @@ export async function addEvidenceAction(_: FormState, form: FormData): Promise<F
     if (!result.ok) return result;
     revalidatePath(`/account/submissions/${input.submissionId}`);
     return { ok: true, message: "Evidence added." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function withdrawSubmissionAction(submissionId: string): Promise<FormState> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, message: "Sign in again to withdraw." };
+    if (!submitLimiter.take(clientKey(await headers())).ok) {
+      return { ok: false, message: "Too many changes from your network. Try again later." };
+    }
+    const result = await withdrawSubmission(getDb(), user, String(submissionId));
+    if (!result.ok) return result;
+    revalidatePath(`/account/submissions/${submissionId}`);
+    revalidatePath("/account");
+    return { ok: true, message: "Suggestion withdrawn." };
   } catch (error) {
     return fail(error);
   }

@@ -298,7 +298,7 @@ export async function getPublicEventBySlug(
 
 /* ---------- Lists and sitemap ---------- */
 
-export async function listPublicFestivals(db: DbExecutor, limit = 200) {
+export async function listPublicFestivals(db: DbExecutor, limit = 200, offset = 0) {
   return db
     .select({
       slug: festivals.slug,
@@ -312,11 +312,12 @@ export async function listPublicFestivals(db: DbExecutor, limit = 200) {
     .leftJoin(festivalEditions, eq(festivalEditions.festivalId, festivals.id))
     .where(eq(festivals.visibility, "published"))
     .groupBy(festivals.id)
-    .orderBy(asc(festivals.nameNormalized))
-    .limit(limit);
+    .orderBy(asc(festivals.nameNormalized), asc(festivals.id))
+    .limit(limit)
+    .offset(offset);
 }
 
-export async function listPublicEvents(db: DbExecutor, limit = 200) {
+export async function listPublicEvents(db: DbExecutor, limit = 200, offset = 0) {
   return db
     .select({
       slug: events.slug,
@@ -328,8 +329,9 @@ export async function listPublicEvents(db: DbExecutor, limit = 200) {
     .from(events)
     .leftJoin(venues, eq(venues.id, events.venueId))
     .where(eq(events.visibility, "published"))
-    .orderBy(sql`${events.startsOn} desc nulls last`, asc(events.nameNormalized))
-    .limit(limit);
+    .orderBy(sql`${events.startsOn} desc nulls last`, asc(events.nameNormalized), asc(events.id))
+    .limit(limit)
+    .offset(offset);
 }
 
 export async function listIndexableFestivals(db: DbExecutor) {

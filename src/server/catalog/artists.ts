@@ -324,7 +324,11 @@ export async function getPublicArtistBySlug(
 
 export type ArtistListItem = { slug: string; name: string; sets: number };
 
-export async function listPublicArtists(db: DbExecutor, limit = 200): Promise<ArtistListItem[]> {
+export async function listPublicArtists(
+  db: DbExecutor,
+  limit = 200,
+  offset = 0,
+): Promise<ArtistListItem[]> {
   const rows = await db
     .select({
       slug: artists.slug,
@@ -338,8 +342,9 @@ export async function listPublicArtists(db: DbExecutor, limit = 200): Promise<Ar
     .leftJoin(djSets, eq(djSets.id, djSetArtists.djSetId))
     .where(eq(artists.visibility, "published"))
     .groupBy(artists.id)
-    .orderBy(asc(artists.nameNormalized))
-    .limit(limit);
+    .orderBy(asc(artists.nameNormalized), asc(artists.id))
+    .limit(limit)
+    .offset(offset);
   return rows;
 }
 

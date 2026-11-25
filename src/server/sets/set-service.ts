@@ -149,8 +149,8 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
         : trackId
           ? ("identified" as const)
           : ("proposed" as const),
-      // Official confirmation (by the artist or label) is a separate, later step.
-      officiallyConfirmed: false,
+      // Official confirmation (by the artist or label) is set by an editor on a verified row.
+      officiallyConfirmed: Boolean(entry.confirmed && trackId),
     });
   }
   if (rows.length > 0) await db.insert(tracklistEntries).values(rows);
@@ -323,6 +323,7 @@ export async function getSetForEditor(db: DbExecutor, setId: string): Promise<Ed
         version: entry.rawVersion ?? "",
         isId: entry.identification === "unidentified",
         verified: entry.identification === "identified",
+        confirmed: entry.officiallyConfirmed,
         raw: "",
       })),
     },

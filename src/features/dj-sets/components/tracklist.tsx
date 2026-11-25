@@ -9,13 +9,15 @@ type TracklistProps = {
   entries: PublicSet["entries"];
   /** YouTube source URL, used to open the video at a track's time. */
   youtubeUrl: string | null;
+  /** Path of the set page; when given, each open row links to the suggestion form. */
+  suggestPath?: string;
 };
 
 /**
  * Public tracklist. Rows that nobody verified are presented as such — the page never
  * claims that a proposed track is certain. Verified rows link to their track page.
  */
-export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
+export function Tracklist({ entries, youtubeUrl, suggestPath }: TracklistProps) {
   if (entries.length === 0) {
     return (
       <p className="mt-4 text-muted-foreground">
@@ -108,11 +110,31 @@ export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
                     <BadgeCheck className="size-3.5" aria-hidden="true" /> Verified
                   </span>
                 ) : null}
+                {suggestPath && !entry.officiallyConfirmed ? (
+                  <Link
+                    href={`${suggestPath}?suggest=${entry.position}#suggest` as Route}
+                    className="ml-3 text-xs whitespace-nowrap text-muted-foreground underline hover:text-primary"
+                    aria-label={`${isId ? "Submit an ID" : "Suggest an edit"} for track ${entry.position}`}
+                  >
+                    {isId ? "Submit an ID" : "Suggest an edit"}
+                  </Link>
+                ) : null}
               </span>
             </li>
           );
         })}
       </ol>
+      {suggestPath ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Hear a track that isn&apos;t listed?{" "}
+          <Link
+            href={`${suggestPath}?suggest=missing#suggest` as Route}
+            className="text-primary underline"
+          >
+            Missing a track
+          </Link>
+        </p>
+      ) : null}
     </>
   );
 }

@@ -341,14 +341,19 @@ export async function changeSetSlug(
 }
 
 /** Published (listed) sets for /sets, newest first. Unlisted sets are not listed. */
-export async function listPublishedSets(db: DbExecutor, limit = 50): Promise<DjSetSummary[]> {
+export async function listPublishedSets(
+  db: DbExecutor,
+  limit = 50,
+  offset = 0,
+): Promise<DjSetSummary[]> {
   const sets = await db
     .select({ id: djSets.id })
     .from(djSets)
     .innerJoin(entities, eq(entities.id, djSets.id))
     .where(and(eq(djSets.visibility, "published"), isNull(entities.mergedIntoId)))
-    .orderBy(desc(djSets.publishedAt))
-    .limit(limit);
+    .orderBy(desc(djSets.publishedAt), desc(djSets.id))
+    .limit(limit)
+    .offset(offset);
   return summarizeSets(
     db,
     sets.map((s) => s.id),

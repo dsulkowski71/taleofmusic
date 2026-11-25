@@ -8,6 +8,7 @@ const tones: Record<SubmissionStatus, string> = {
   accepted: "border-primary bg-primary text-primary-foreground",
   rejected: "border-destructive text-destructive",
   duplicate: "border-border text-muted-foreground",
+  withdrawn: "border-border text-muted-foreground",
 };
 
 export function StatusBadge({ status }: { status: SubmissionStatus }) {

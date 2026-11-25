@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { EvidenceForm } from "@/features/community/components/evidence-form";
 import { StatusBadge } from "@/features/community/components/status-badge";
+import { WithdrawButton } from "@/features/community/components/withdraw-button";
 import { SubmissionHistory } from "@/features/community/components/submission-history";
 import { OPEN_STATUSES, submissionKindLabels } from "@/features/community/schema";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
@@ -86,6 +87,7 @@ export default async function SubmissionPage({ params }: Props) {
       {item.details ? (
         <p className="mt-6 max-w-[65ch] whitespace-pre-line">{item.details}</p>
       ) : null}
+      {open ? <WithdrawButton submissionId={item.id} /> : null}
 
       <section aria-labelledby="history-heading" className="mt-10 max-w-3xl">
         <h2 id="history-heading" className="text-xl font-bold">

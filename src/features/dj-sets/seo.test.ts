@@ -117,12 +117,12 @@ describe("embedUrlFor", () => {
   it("builds official embed URLs", () => {
     expect(
       embedUrlFor("youtube", "https://www.youtube.com/watch?v=abcDEF12345", "abcDEF12345"),
-    ).toBe("https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1");
+    ).toBe("https://www.youtube-nocookie.com/embed/abcDEF12345");
     expect(embedUrlFor("soundcloud", "https://soundcloud.com/a/b", "track:1")).toBe(
-      "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fa%2Fb&auto_play=true&visual=true",
+      "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fa%2Fb&auto_play=false&visual=true",
     );
     expect(embedUrlFor("mixcloud", "https://www.mixcloud.com/a/b/", "a/b")).toBe(
-      "https://www.mixcloud.com/widget/iframe/?hide_cover=1&autoplay=1&feed=%2Fa%2Fb%2F",
+      "https://www.mixcloud.com/widget/iframe/?hide_cover=1&feed=%2Fa%2Fb%2F",
     );
   });
 

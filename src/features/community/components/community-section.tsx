@@ -26,9 +26,11 @@ function rowLabel(entry: PublicSet["entries"][number]): string {
 export async function CommunitySection({
   set,
   initialPosition,
+  initialKind,
 }: {
   set: PublicSet;
   initialPosition?: number;
+  initialKind?: "missing_track";
 }) {
   const [user, suggestions] = await Promise.all([
     getCurrentUser(),
@@ -40,7 +42,8 @@ export async function CommunitySection({
     isId: entry.identification === "unidentified",
     confirmed: entry.officiallyConfirmed,
   }));
-  const next = `/sets/${set.slug}${initialPosition ? `?suggest=${initialPosition}` : ""}#suggest`;
+  const suggest = initialKind ? "missing" : initialPosition ? String(initialPosition) : "";
+  const next = `/sets/${set.slug}${suggest ? `?suggest=${suggest}` : ""}#suggest`;
 
   return (
     <section id="suggest" aria-labelledby="suggest-heading" className="mt-12 scroll-mt-8">
@@ -97,11 +100,16 @@ export async function CommunitySection({
       ) : null}
 
       {user ? (
-        <SuggestForm setId={set.id} rows={rows} initialPosition={initialPosition} />
+        <SuggestForm
+          setId={set.id}
+          rows={rows}
+          initialPosition={initialPosition}
+          initialKind={initialKind}
+        />
       ) : (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <p className="text-sm text-muted-foreground">
-            Sign in to suggest a track ID, a correction or a missing track.
+            Sign in to submit an ID, suggest an edit or add a missing track.
           </p>
           <Button asChild variant="outline">
             <Link href={`/sign-in?next=${encodeURIComponent(next)}` as Route}>

@@ -75,10 +75,14 @@ test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) =
   await page.getByRole("button", { name: "Confirm my email" }).click();
   await expect(page.getByText("Your email address is confirmed.")).toBeVisible();
   await page.goto(setUrl);
-  await expect(page.getByRole("radio", { name: /Identify an ID/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /Submit an ID/ })).toBeChecked();
   await expect(page.getByLabel("Track in the tracklist")).toHaveValue("2");
   await page.getByLabel("Artist", { exact: true }).fill("Secret Artist");
   await page.getByLabel("Title", { exact: true }).fill(idTitle);
+  await page.getByRole("button", { name: "Send suggestion" }).click();
+  // The explanation is required.
+  await expect(page.getByText("Explain how you know")).toBeVisible();
+  await page.getByLabel("How do you know?").fill("Heard it on the label's radio show.");
   await page.getByRole("button", { name: "Send suggestion" }).click();
   await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
   memberState = await page.context().storageState();
@@ -99,7 +103,7 @@ test("moderation is closed to members and visitors", async ({ browser, page }) =
 
 test("the editor asks for evidence; the member sees the note and adds it", async ({ browser }) => {
   const editor = await editorPage(browser);
-  await editor.goto("/admin/moderation");
+  await editor.goto(`/admin/moderation?q=${run}`);
   await editor.getByRole("link", { name: `Secret Artist – ${idTitle}` }).click();
   await editor.getByRole("radio", { name: "Ask for evidence" }).check();
   await editor.getByLabel(/Note to the submitter/).fill("Where did you hear it?");
@@ -136,6 +140,65 @@ test("the accepted ID shows in the tracklist as verified", async ({ page }) => {
   const row = page.getByRole("listitem").filter({ hasText: idTitle });
   await expect(row.getByText("Verified")).toBeVisible();
   await expect(row.getByText("Confirmed")).toHaveCount(0);
+});
+
+test("a member suggests an edit from a row, adds a missing track and withdraws it", async ({
+  browser,
+}) => {
+  const page = await memberPage(browser);
+  await page.goto(`/search?q=${encodeURIComponent(`community night ${run}`)}`);
+  await page.getByRole("link", { name: setTitle }).first().click();
+  // Each open row links to the form with that row picked.
+  await page.getByRole("link", { name: "Suggest an edit for track 3" }).click();
+  await expect(page).toHaveURL(/suggest=3#suggest/);
+  await expect(page.getByRole("radio", { name: /Suggest an edit/ })).toBeChecked();
+  await expect(page.getByLabel("Track in the tracklist")).toHaveValue("3");
+  await page.getByLabel("Artist", { exact: true }).fill(`Real Closer ${run}`);
+  await page.getByLabel("How do you know?").fill("The artist's own upload credits them.");
+  await page.getByRole("button", { name: "Send suggestion" }).click();
+  await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
+
+  await page.goto(page.url().replace(/\?.*$/, ""));
+  await page.getByRole("link", { name: "Missing a track", exact: true }).click();
+  await expect(page.getByRole("radio", { name: /Missing a track/ })).toBeChecked();
+  await page.getByLabel("Time", { exact: true }).fill("6:00");
+  await page.getByLabel("Artist", { exact: true }).fill("Gap Artist");
+  await page.getByLabel("Title", { exact: true }).fill(`Gap Tune ${run}`);
+  await page.getByLabel("How do you know?").fill("Shazam at 6:00 in the recording.");
+  await page.getByRole("button", { name: "Send suggestion" }).click();
+  await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
+
+  // A second missing track 10 seconds away is the same suggestion.
+  await page.goto(page.url().replace(/\?.*$/, "") + "?suggest=missing#suggest");
+  await page.getByLabel("Time", { exact: true }).fill("6:10");
+  await page.getByLabel("Artist", { exact: true }).fill("Someone");
+  await page.getByLabel("Title", { exact: true }).fill(`Near Tune ${run}`);
+  await page.getByLabel("How do you know?").fill("I think something plays here too.");
+  await page.getByRole("button", { name: "Send suggestion" }).click();
+  await expect(page.getByText(/within 15 seconds/)).toBeVisible();
+  // What was typed stays in the form after the message.
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(`Near Tune ${run}`);
+
+  // Withdraw the missing track from the account.
+  await page.goto("/account");
+  await page.getByRole("link", { name: `Gap Artist – Gap Tune ${run}` }).click();
+  await page.getByRole("button", { name: "Withdraw this suggestion" }).click();
+  await page.getByRole("button", { name: "Withdraw", exact: true }).click();
+  await expect(page.getByText("Withdrawn").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Withdraw this suggestion" })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/screens/stage12b-withdrawn.png", fullPage: true });
+  await page.context().close();
+
+  // Moderators see the edit in its own queue, with the current and proposed values.
+  const editor = await editorPage(browser);
+  await editor.goto(`/admin/moderation?queue=edits&q=${run}`);
+  const item = editor.getByRole("listitem").filter({ hasText: `Real Closer ${run}` });
+  await expect(item).toContainText("Now: Closer – Last Tune");
+  await expect(editor.getByRole("listitem").filter({ hasText: `Gap Tune ${run}` })).toHaveCount(0);
+  await editor.screenshot({ path: "test-results/screens/stage12b-edits-queue.png", fullPage: true });
+  await editor.goto(`/admin/moderation?queue=ids&q=${run}&status=accepted`);
+  await expect(editor.getByRole("link", { name: `Secret Artist – ${idTitle}` })).toBeVisible();
+  await editor.context().close();
 });
 
 test("the editor can make a member a moderator", async ({ browser }) => {

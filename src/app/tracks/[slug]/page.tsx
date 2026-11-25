@@ -8,6 +8,7 @@ import { buildTrackJsonLd } from "@/features/artists/json-ld";
 import { trackDescription, trackDisplayName, trackSeoTitle } from "@/features/artists/seo";
 import { serializeJsonLd, youtubeTimeLink } from "@/features/dj-sets/seo";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
+import { buildBreadcrumbJsonLd } from "@/features/occasions/json-ld";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import {
   getPublicTrackBySlug,
@@ -118,7 +119,16 @@ export default async function TrackPage({ params }: Props) {
       {jsonLd ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd([
+              jsonLd,
+              buildBreadcrumbJsonLd([
+                { name: "Home", url: absoluteUrl("/") },
+                { name: "Tracks", url: absoluteUrl("/tracks") },
+                { name: title, url },
+              ]),
+            ]),
+          }}
         />
       ) : null}
       <Breadcrumbs

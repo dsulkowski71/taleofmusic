@@ -7,6 +7,7 @@ import { isDatabaseConfigured } from "@/config/env.server";
 import { buildArtistJsonLd } from "@/features/artists/json-ld";
 import { artistDescription, artistSeoTitle } from "@/features/artists/seo";
 import { serializeJsonLd } from "@/features/dj-sets/seo";
+import { buildBreadcrumbJsonLd } from "@/features/occasions/json-ld";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { getPublicArtistBySlug, type PublicArtistLookup } from "@/server/catalog/artists";
 import { getDb } from "@/server/db/client";
@@ -78,7 +79,16 @@ export default async function ArtistPage({ params }: Props) {
       {jsonLd ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd([
+              jsonLd,
+              buildBreadcrumbJsonLd([
+                { name: "Home", url: absoluteUrl("/") },
+                { name: "Artists", url: absoluteUrl("/artists") },
+                { name: artist.name, url },
+              ]),
+            ]),
+          }}
         />
       ) : null}
       <Breadcrumbs
