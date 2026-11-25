@@ -60,13 +60,11 @@ describe("email links", () => {
 
   it("reset the password and sign out other devices", async () => {
     const userId = await account();
-    await db
-      .insert(sessions)
-      .values({
-        tokenHash: `s${tag}${n}`.padEnd(64, "a"),
-        userId,
-        expiresAt: new Date(Date.now() + 3600_000),
-      });
+    await db.insert(sessions).values({
+      tokenHash: `s${tag}${n}`.padEnd(64, "a"),
+      userId,
+      expiresAt: new Date(Date.now() + 3600_000),
+    });
     const token = await issueToken(db, { purpose: "reset_password", userId });
     expect(await openLink(db, "reset_password", token, { newPassword: "short" })).toMatchObject({
       ok: false,
