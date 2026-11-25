@@ -129,9 +129,7 @@ describe("searchGrouped", () => {
       eventLabel: `Coastline ${word} 2025`,
     });
     // Unverified rows ("Plain Tune") have their own track page too (owner's rule).
-    expect(
-      (await searchGrouped(db, q("plain tune"))).groups.map((g) => g.kind),
-    ).toContain("track");
+    expect((await searchGrouped(db, q("plain tune"))).groups.map((g) => g.kind)).toContain("track");
     const track = (await searchGrouped(db, q(`signal fire ${word}`))).groups.find(
       (g) => g.kind === "track",
     );
