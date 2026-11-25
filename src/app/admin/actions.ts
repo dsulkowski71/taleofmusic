@@ -14,7 +14,6 @@ import { addArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
 import {
-  aliases,
   contentReports,
   djSets,
   matchCandidates,
