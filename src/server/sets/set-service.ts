@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
   splitPerformers,
@@ -6,140 +6,85 @@ import {
   type SetFormValues,
 } from "@/features/set-editor/schema";
 import { formatTimestamp, parseTimestamp } from "@/features/set-editor/timestamps";
-import { AppError } from "@/lib/errors";
 import { normalizeName } from "@/lib/text/normalize";
-import { RESERVED_SLUGS, slugify } from "@/lib/validation/common";
+import { slugify } from "@/lib/validation/common";
+import { refreshArtistPublication, resolveArtistName } from "@/server/catalog/artists";
+import { uniqueSlug } from "@/server/catalog/slugs";
+import { refreshTrackPublication, resolveTrack } from "@/server/catalog/tracks";
 import {
-  aliases,
   artists,
   djSetArtists,
   djSets,
   setSources,
+  trackArtists,
   tracklistEntries,
 } from "@/server/db/schema";
 import type * as schema from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
-import { createEntity, queueMatchCandidates } from "@/server/entities/registry";
-import { resolveEntity, type ResolutionCandidate } from "@/server/entities/resolution";
+import { createEntity } from "@/server/entities/registry";
 import { refreshSetIndexability } from "@/server/sets/public-sets";
 
 export type SaveResult =
-  | { ok: true; setId: string; createdArtists: number; artistsToReview: number }
+  | {
+      ok: true;
+      setId: string;
+      createdArtists: number;
+      artistsToReview: number;
+      createdTracks: number;
+      tracksToReview: number;
+    }
   | { ok: false; message: string; existingSetId?: string };
 
-/** Finds a free slug: "base", then "base-2", "base-3"… */
-async function uniqueSlug(db: DbExecutor, kind: "set" | "artist", base: string): Promise<string> {
-  const cleaned = (base || "untitled").slice(0, 150);
-  const root = RESERVED_SLUGS.has(cleaned) ? `${cleaned}-set` : cleaned;
-  const pattern = `${root}-%`;
-  const rows =
-    kind === "set"
+/** Artists and tracks whose public pages depend on this set. */
+async function dependants(db: DbExecutor, setId: string) {
+  const performerRows = await db
+    .select({ id: djSetArtists.artistId })
+    .from(djSetArtists)
+    .where(eq(djSetArtists.djSetId, setId));
+  const trackRows = await db
+    .selectDistinct({ id: tracklistEntries.trackId })
+    .from(tracklistEntries)
+    .where(and(eq(tracklistEntries.djSetId, setId), isNotNull(tracklistEntries.trackId)));
+  const trackIds = trackRows.map((r) => r.id).filter((id): id is string => Boolean(id));
+  const creditRows =
+    trackIds.length > 0
       ? await db
-          .select({ slug: djSets.slug })
-          .from(djSets)
-          .where(or(eq(djSets.slug, root), sql`${djSets.slug} LIKE ${pattern}`))
-      : await db
-          .select({ slug: artists.slug })
-          .from(artists)
-          .where(or(eq(artists.slug, root), sql`${artists.slug} LIKE ${pattern}`));
-  const taken = new Set(rows.map((row) => row.slug));
-  if (!taken.has(root)) return root;
-  for (let n = 2; n < 10_000; n += 1) {
-    const candidate = `${root}-${n}`;
-    if (!taken.has(candidate)) return candidate;
-  }
-  throw new AppError("CONFLICT", "Could not find a free address for this record.");
-}
-
-/** Artists that could be meant by `name`: exact normalised name/alias, or sharing its first word. */
-async function artistCandidates(db: DbExecutor, name: string): Promise<ResolutionCandidate[]> {
-  const normalized = normalizeName(name);
-  const firstWord = normalized.split(" ")[0] ?? normalized;
-  const aliasMatches = db
-    .select({ id: aliases.entityId })
-    .from(aliases)
-    .where(eq(aliases.nameNormalized, normalized));
-  const rows = await db
-    .select({ id: artists.id, name: artists.name })
-    .from(artists)
-    .where(
-      or(
-        eq(artists.nameNormalized, normalized),
-        sql`${artists.nameNormalized} LIKE ${`${firstWord}%`}`,
-        inArray(artists.id, aliasMatches),
-      ),
-    )
-    .limit(50);
-  if (rows.length === 0) return [];
-  const aliasRows = await db
-    .select({ entityId: aliases.entityId, name: aliases.name })
-    .from(aliases)
-    .where(
-      inArray(
-        aliases.entityId,
-        rows.map((row) => row.id),
-      ),
-    );
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    aliases: aliasRows.filter((a) => a.entityId === row.id).map((a) => a.name),
-  }));
+          .selectDistinct({ id: trackArtists.artistId })
+          .from(trackArtists)
+          .where(inArray(trackArtists.trackId, trackIds))
+      : [];
+  return {
+    artistIds: new Set([...performerRows, ...creditRows].map((r) => r.id)),
+    trackIds: new Set(trackIds),
+  };
 }
 
 /**
- * Links a performer name to an artist. Exact unique matches are linked; similar names create a
- * new draft artist AND a review item — nothing is merged automatically.
+ * Recomputes visibility/indexability of the set, its artists and its tracks.
+ * `before` holds the records linked before an edit, so pages that lost an appearance update too.
  */
-async function resolvePerformer(
+async function refreshCatalog(
   db: DbExecutor,
-  name: string,
-): Promise<{ artistId: string; created: boolean; needsReview: boolean }> {
-  const result = resolveEntity(name, await artistCandidates(db, name));
-  if (result.decision === "link")
-    return { artistId: result.entityId, created: false, needsReview: false };
-
-  const id = await createEntity(db, "artist");
-  await db.insert(artists).values({
-    id,
-    name: name.trim(),
-    nameNormalized: normalizeName(name),
-    slug: await uniqueSlug(db, "artist", slugify(name)),
-  });
-  if (result.decision === "review") {
-    await queueMatchCandidates(db, {
-      kind: "artist",
-      subjectId: id,
-      suggestions: result.suggestions,
-    });
-  }
-  return { artistId: id, created: true, needsReview: result.decision === "review" };
-}
-
-function entryRows(setId: string, form: SetFormValues) {
-  return form.entries.map((entry, index) => ({
-    djSetId: setId,
-    position: index + 1,
-    startSeconds: entry.timestamp ? parseTimestamp(entry.timestamp) : null,
-    rawArtist: entry.artist || null,
-    rawTitle: entry.title || null,
-    rawVersion: entry.version || null,
-    // Never "identified": nothing from import or manual entry counts as confirmed.
-    identification: entry.isId ? ("unidentified" as const) : ("proposed" as const),
-    officiallyConfirmed: false,
-  }));
+  setId: string,
+  before?: { artistIds: Set<string>; trackIds: Set<string> },
+) {
+  await refreshSetIndexability(db, setId);
+  const after = await dependants(db, setId);
+  const trackIds = new Set([...after.trackIds, ...(before?.trackIds ?? [])]);
+  const artistIds = new Set([...after.artistIds, ...(before?.artistIds ?? [])]);
+  for (const id of trackIds) await refreshTrackPublication(db, id);
+  for (const id of artistIds) await refreshArtistPublication(db, id);
 }
 
 async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: SetFormValues) {
-  let createdArtists = 0;
-  let artistsToReview = 0;
+  const stats = { createdArtists: 0, artistsToReview: 0, createdTracks: 0, tracksToReview: 0 };
   const seen = new Set<string>();
   await db.delete(djSetArtists).where(eq(djSetArtists.djSetId, setId));
   let position = 0;
   for (const name of splitPerformers(form.performers)) {
-    const resolved = await resolvePerformer(db, name);
-    if (resolved.created) createdArtists += 1;
-    if (resolved.needsReview) artistsToReview += 1;
+    const resolved = await resolveArtistName(db, name);
+    if (resolved.created) stats.createdArtists += 1;
+    if (resolved.needsReview) stats.artistsToReview += 1;
     if (seen.has(resolved.artistId)) continue;
     seen.add(resolved.artistId);
     await db.insert(djSetArtists).values({
@@ -151,12 +96,44 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
   }
 
   await db.delete(tracklistEntries).where(eq(tracklistEntries.djSetId, setId));
-  const rows = entryRows(setId, form);
+  const rows = [];
+  for (const [index, entry] of form.entries.entries()) {
+    // Only rows an editor marked as verified become tracks; everything else stays a proposal.
+    let trackId: string | null = null;
+    if (entry.verified && !entry.isId && entry.artist && entry.title) {
+      const track = await resolveTrack(db, {
+        artist: entry.artist,
+        title: entry.title,
+        version: entry.version || null,
+      });
+      trackId = track.trackId;
+      stats.createdArtists += track.createdArtists;
+      stats.artistsToReview += track.artistsToReview;
+      if (track.created) stats.createdTracks += 1;
+      if (track.needsReview) stats.tracksToReview += 1;
+    }
+    rows.push({
+      djSetId: setId,
+      position: index + 1,
+      startSeconds: entry.timestamp ? parseTimestamp(entry.timestamp) : null,
+      trackId,
+      rawArtist: entry.artist || null,
+      rawTitle: entry.title || null,
+      rawVersion: entry.version || null,
+      identification: entry.isId
+        ? ("unidentified" as const)
+        : trackId
+          ? ("identified" as const)
+          : ("proposed" as const),
+      // Official confirmation (by the artist or label) is a separate, later step.
+      officiallyConfirmed: false,
+    });
+  }
   if (rows.length > 0) await db.insert(tracklistEntries).values(rows);
 
   const tracklistStatus = rows.length === 0 ? "none" : "partial";
   await db.update(djSets).set({ tracklistStatus }).where(eq(djSets.id, setId));
-  return { createdArtists, artistsToReview };
+  return stats;
 }
 
 /** Creates a draft set from an import, or updates an existing set. One transaction. */
@@ -180,9 +157,10 @@ export async function saveSet(
         .where(eq(djSets.id, input.setId))
         .returning({ id: djSets.id });
       if (updated.length === 0) return { ok: false, message: "This set no longer exists." };
+      const before = await dependants(tx, input.setId);
       const stats = await replacePerformersAndEntries(tx, input.setId, form);
-      // A published page may become thin (or rich enough) after an edit.
-      await refreshSetIndexability(tx, input.setId);
+      // Pages may become thin (or rich enough) after an edit — the set's and its artists'/tracks'.
+      await refreshCatalog(tx, input.setId, before);
       return { ok: true, setId: input.setId, ...stats };
     }
 
@@ -230,6 +208,7 @@ export async function saveSet(
       fetchedAt: source.title ? new Date() : null,
     });
     const stats = await replacePerformersAndEntries(tx, setId, form);
+    await refreshCatalog(tx, setId);
     return { ok: true, setId, ...stats };
   });
 }
@@ -257,8 +236,8 @@ export async function publishSet(
     .update(djSets)
     .set({ visibility: "published", publishedAt: set.publishedAt ?? new Date() })
     .where(eq(djSets.id, setId));
-  // Indexed only when the page is good enough (see evaluateSetIndexability).
-  await refreshSetIndexability(db, setId);
+  // Indexed only when the page is good enough; artist and track pages follow.
+  await refreshCatalog(db, setId);
   return { ok: true };
 }
 
@@ -268,6 +247,7 @@ export async function unpublishSet(db: DbExecutor, setId: string): Promise<void>
     .update(djSets)
     .set({ visibility: "draft", indexable: false })
     .where(eq(djSets.id, setId));
+  await refreshCatalog(db, setId);
 }
 
 export type EditorSet = {
@@ -317,6 +297,7 @@ export async function getSetForEditor(db: DbExecutor, setId: string): Promise<Ed
         title: entry.rawTitle ?? "",
         version: entry.rawVersion ?? "",
         isId: entry.identification === "unidentified",
+        verified: entry.identification === "identified",
         raw: "",
       })),
     },

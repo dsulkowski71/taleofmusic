@@ -6,6 +6,8 @@ import { serverEnv } from "@/config/env.server";
 import { saveSetSchema, type SaveSetInput } from "@/features/set-editor/schema";
 import { isAppError, toAppError } from "@/lib/errors";
 import { requireAdmin } from "@/server/admin/require-admin";
+import { addArtistAlias, removeArtistAlias } from "@/server/catalog/artists";
+import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
 import { changeSetSlug } from "@/server/sets/public-sets";
@@ -84,6 +86,62 @@ export async function changeSlugAction(
     const result = await db.transaction((tx) => changeSetSlug(tx, id, input));
     if (result.ok) revalidatePath("/admin/sets");
     return result;
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+type ActionResult = { ok: boolean; message?: string };
+const uuid = z.uuid();
+
+export async function addArtistAliasAction(artistId: string, name: string): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    const id = uuid.parse(artistId);
+    const alias = z.string().max(200).parse(name);
+    const result = await getDb().transaction((tx) => addArtistAlias(tx, id, alias));
+    if (result.ok) revalidatePath(`/admin/artists/${id}`);
+    return result;
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function removeArtistAliasAction(
+  artistId: string,
+  aliasId: string,
+): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    const id = uuid.parse(artistId);
+    await removeArtistAlias(getDb(), id, uuid.parse(aliasId));
+    revalidatePath(`/admin/artists/${id}`);
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** "Same record" in the review queue: merges the newer record into the existing one. */
+export async function acceptReviewAction(candidateId: string): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    const id = uuid.parse(candidateId);
+    const result = await getDb().transaction((tx) => acceptReview(tx, id));
+    revalidatePath("/admin/review");
+    return result;
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** "Different records" in the review queue: nothing is merged. */
+export async function rejectReviewAction(candidateId: string): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    await rejectReview(getDb(), uuid.parse(candidateId));
+    revalidatePath("/admin/review");
+    return { ok: true };
   } catch (error) {
     return failure(error);
   }

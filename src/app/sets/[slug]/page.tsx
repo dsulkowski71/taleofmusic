@@ -156,7 +156,23 @@ export default async function SetPage({ params }: Props) {
               <dt className="text-muted-foreground">
                 {set.performers.length > 1 ? "Artists" : "Artist"}
               </dt>
-              <dd className="font-semibold">{set.performers.map((p) => p.name).join(" b2b ")}</dd>
+              <dd className="font-semibold">
+                {set.performers.map((p, index) => (
+                  <span key={p.slug}>
+                    {index > 0 ? " b2b " : null}
+                    {p.isPublic ? (
+                      <Link
+                        href={`/artists/${p.slug}` as Route}
+                        className="hover:text-primary hover:underline"
+                      >
+                        {p.name}
+                      </Link>
+                    ) : (
+                      p.name
+                    )}
+                  </span>
+                ))}
+              </dd>
             </div>
           ) : null}
           {context.length > 0 ? (

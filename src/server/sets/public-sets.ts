@@ -16,6 +16,7 @@ import {
   slugRedirects,
   stages,
   tracklistEntries,
+  tracks,
   venues,
 } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
@@ -33,7 +34,7 @@ export type PublicSet = {
   performedOn: string | null;
   publishedAt: Date | null;
   updatedAt: Date;
-  performers: { name: string; slug: string }[];
+  performers: { name: string; slug: string; isPublic: boolean }[];
   event: { name: string } | null;
   festival: { name: string; year: number; label: string | null } | null;
   stage: { name: string } | null;
@@ -53,6 +54,8 @@ export type PublicSet = {
     version: string | null;
     identification: "identified" | "proposed" | "unidentified";
     officiallyConfirmed: boolean;
+    /** Address of the verified track's page (only when that page is public). */
+    trackSlug: string | null;
   }[];
 };
 
@@ -105,8 +108,8 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
   const { set } = row;
   if (set.visibility !== "published" && set.visibility !== "unlisted") return null;
 
-  const performers = await db
-    .select({ name: artists.name, slug: artists.slug })
+  const performerRows = await db
+    .select({ name: artists.name, slug: artists.slug, visibility: artists.visibility })
     .from(djSetArtists)
     .innerJoin(artists, eq(artists.id, djSetArtists.artistId))
     .where(eq(djSetArtists.djSetId, setId))
@@ -131,8 +134,11 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
       version: tracklistEntries.rawVersion,
       identification: tracklistEntries.identification,
       officiallyConfirmed: tracklistEntries.officiallyConfirmed,
+      trackSlug: tracks.slug,
+      trackVisibility: tracks.visibility,
     })
     .from(tracklistEntries)
+    .leftJoin(tracks, eq(tracks.id, tracklistEntries.trackId))
     .where(eq(tracklistEntries.djSetId, setId))
     .orderBy(asc(tracklistEntries.position));
 
@@ -145,7 +151,7 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
     performedOn: set.performedOn,
     publishedAt: set.publishedAt,
     updatedAt: set.updatedAt,
-    performers,
+    performers: performerRows.map((p) => ({ name: p.name, slug: p.slug, isPublic: p.visibility === "published" })),
     event: row.eventName ? { name: row.eventName } : null,
     festival:
       row.festivalName && row.festivalYear
@@ -156,7 +162,10 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
       ? { name: row.venueName, city: row.venueCity, countryCode: row.venueCountry }
       : null,
     sources,
-    entries,
+    entries: entries.map(({ trackSlug, trackVisibility, ...entry }) => ({
+      ...entry,
+      trackSlug: entry.identification === "identified" && trackVisibility === "published" ? trackSlug : null,
+    })),
   };
 }
 

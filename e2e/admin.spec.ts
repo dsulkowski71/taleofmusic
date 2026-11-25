@@ -89,7 +89,7 @@ test.describe("signed in", () => {
 
     await page.getByRole("button", { name: "Remove track 2" }).click();
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText("Saved as a draft");
+    await expect(page.getByRole("status")).toContainText("Saved.");
     await page.reload();
     await expect(page.getByRole("heading", { name: /Tracklist/ })).toContainText("(2)");
 

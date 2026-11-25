@@ -13,8 +13,34 @@ type BuildMetadataInput = {
   follow?: boolean;
   /** Absolute https image (only allowed thumbnails). */
   image?: { url: string; alt: string } | null;
-  ogType?: "website" | "music.playlist";
+  ogType?: "website" | "music.playlist" | "music.song" | "profile";
 };
+
+type OpenGraphBase = {
+  url: string;
+  title: string;
+  description: string;
+  siteName: string;
+  locale: string;
+  images?: { url: string; alt: string }[];
+};
+
+/** Open Graph object for one page type (the union needs a literal `type` per branch). */
+function openGraphFor(
+  type: NonNullable<BuildMetadataInput["ogType"]>,
+  base: OpenGraphBase,
+): Metadata["openGraph"] {
+  switch (type) {
+    case "music.playlist":
+      return { ...base, type: "music.playlist" };
+    case "music.song":
+      return { ...base, type: "music.song" };
+    case "profile":
+      return { ...base, type: "profile" };
+    default:
+      return { ...base, type: "website" };
+  }
+}
 
 /** Builds an absolute URL for a site path. */
 export function absoluteUrl(path: string): string {
@@ -35,7 +61,7 @@ export function buildMetadata({
   const url = absoluteUrl(path);
   const images = image ? [{ url: image.url, alt: image.alt }] : undefined;
 
-  const openGraphBase = {
+  const openGraphBase: OpenGraphBase = {
     url,
     title,
     description,
@@ -48,10 +74,7 @@ export function buildMetadata({
     title,
     description,
     alternates: { canonical: url },
-    openGraph:
-      ogType === "music.playlist"
-        ? { ...openGraphBase, type: "music.playlist" as const }
-        : { ...openGraphBase, type: "website" as const },
+    openGraph: openGraphFor(ogType, openGraphBase),
     twitter: {
       card: images ? "summary_large_image" : "summary",
       title,

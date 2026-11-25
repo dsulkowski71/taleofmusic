@@ -34,6 +34,7 @@ export const emptyEntry: EditorEntry = {
   title: "",
   version: "",
   isId: false,
+  verified: false,
   raw: "",
 };
 
@@ -111,11 +112,13 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
         if (result.existingSetId) router.push(`/admin/sets/${result.existingSetId}` as Route);
         return;
       }
-      const extra =
-        result.artistsToReview > 0
-          ? ` ${result.artistsToReview} performer name(s) look similar to existing artists and wait for review.`
-          : "";
-      setStatus({ tone: "success", text: `Saved as a draft.${extra}` });
+      const notes = [
+        result.createdTracks > 0 ? `${result.createdTracks} new track page(s) created.` : null,
+        result.artistsToReview + result.tracksToReview > 0
+          ? `${result.artistsToReview + result.tracksToReview} name(s) look similar to existing records and wait in Review.`
+          : null,
+      ].filter(Boolean);
+      setStatus({ tone: "success", text: ["Saved.", ...notes].join(" ") });
       if (!setId) router.push(`/admin/sets/${result.setId}` as Route);
       else router.refresh();
     });
@@ -293,14 +296,24 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                 ) : null}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <label className="mr-auto flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-[var(--primary)]"
-                      {...form.register(`entries.${index}.isId`)}
-                    />
-                    Unidentified (ID)
-                  </label>
+                  <div className="mr-auto flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-[var(--primary)]"
+                        {...form.register(`entries.${index}.isId`)}
+                      />
+                      Unidentified (ID)
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-[var(--primary)]"
+                        {...form.register(`entries.${index}.verified`)}
+                      />
+                      Verified track
+                    </label>
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"

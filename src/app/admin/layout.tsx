@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
       <nav
         aria-label="Editor"
-        className="mb-8 flex items-center gap-4 border-b border-border pb-4 text-sm"
+        className="mb-8 flex flex-wrap items-center gap-4 border-b border-border pb-4 text-sm"
       >
         <span className="rounded-sm bg-primary px-2 py-0.5 font-bold text-primary-foreground">
           Editor
@@ -33,6 +33,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </Link>
         <Link href="/admin/sets/new" className="font-medium hover:text-primary">
           Add a set
+        </Link>
+        <Link href="/admin/artists" className="font-medium hover:text-primary">
+          Artists
+        </Link>
+        <Link href="/admin/review" className="font-medium hover:text-primary">
+          Review
         </Link>
       </nav>
       {children}

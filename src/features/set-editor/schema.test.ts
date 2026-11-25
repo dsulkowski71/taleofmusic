@@ -7,7 +7,7 @@ import {
   splitPerformers,
 } from "@/features/set-editor/schema";
 
-const entry = { timestamp: "", artist: "A", title: "B", version: "", isId: false, raw: "" };
+const entry = { timestamp: "", artist: "A", title: "B", version: "", isId: false, verified: false, raw: "" };
 const form = {
   displayTitle: "Test Performer – Test Venue",
   performers: "Test Performer",
@@ -22,6 +22,12 @@ describe("entrySchema", () => {
     expect(entrySchema.safeParse({ ...entry, artist: "", title: "", isId: true }).success).toBe(
       true,
     );
+  });
+
+  it("allows a verified row only with an artist and a title, and never as an ID", () => {
+    expect(entrySchema.safeParse({ ...entry, verified: true }).success).toBe(true);
+    expect(entrySchema.safeParse({ ...entry, verified: true, artist: "" }).success).toBe(false);
+    expect(entrySchema.safeParse({ ...entry, verified: true, isId: true }).success).toBe(false);
   });
 
   it("validates timestamps", () => {

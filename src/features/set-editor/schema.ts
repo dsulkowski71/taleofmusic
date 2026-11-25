@@ -18,6 +18,8 @@ export const entrySchema = z
     title: optionalText(300),
     version: optionalText(200),
     isId: z.boolean(),
+    /** Checked by an editor: artist and title are right → the row is linked to a track. */
+    verified: z.boolean(),
     /** Line as found in the source, kept for review; empty for rows added by hand. */
     raw: optionalText(300),
   })
@@ -27,6 +29,13 @@ export const entrySchema = z
         code: "custom",
         path: ["timestamp"],
         message: "Use m:ss or h:mm:ss, e.g. 4:35 or 1:02:03.",
+      });
+    }
+    if (entry.verified && (entry.isId || !entry.artist || !entry.title)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [entry.isId ? "verified" : !entry.artist ? "artist" : "title"],
+        message: "A verified track needs an artist and a title, and can't be an ID.",
       });
     }
     // The artist may be empty (e.g. "Intro"); a row that isn't an ID needs at least a title.

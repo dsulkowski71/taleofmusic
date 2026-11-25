@@ -39,6 +39,7 @@ const entry = (i: number): EditorEntry => ({
   title: `Public Track ${i}`,
   version: "",
   isId: false,
+  verified: false,
   raw: "",
 });
 

@@ -1,0 +1,90 @@
+/**
+ * Visibility, indexing and SEO text for artist and track pages. Pure functions.
+ * Both page types exist only because of published sets: they are never public on their own.
+ */
+
+/* ---------- Artists ---------- */
+
+export type ArtistStats = {
+  isMerged: boolean;
+  /** Published sets where the artist performed. */
+  publishedSets: number;
+  /** Of those, sets whose page is indexable. */
+  indexableSets: number;
+  /** Appearances of the artist's verified tracks in published sets. */
+  trackAppearances: number;
+};
+
+export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 3;
+
+export function evaluateArtistPage(stats: ArtistStats): {
+  visibility: "published" | "draft";
+  indexable: boolean;
+  reasons: string[];
+} {
+  const visible = !stats.isMerged && (stats.publishedSets > 0 || stats.trackAppearances > 0);
+  const reasons: string[] = [];
+  if (stats.isMerged) reasons.push("Merged into another artist (duplicate).");
+  if (!visible && !stats.isMerged) reasons.push("No published set or verified track yet.");
+  if (visible && stats.indexableSets === 0 && stats.trackAppearances < MIN_TRACK_APPEARANCES_FOR_ARTIST) {
+    reasons.push(
+      `Thin page: needs an indexed set or at least ${MIN_TRACK_APPEARANCES_FOR_ARTIST} verified track plays.`,
+    );
+  }
+  return { visibility: visible ? "published" : "draft", indexable: visible && reasons.length === 0, reasons };
+}
+
+export function artistSeoTitle(name: string): string {
+  return `${name} DJ Sets & Tracklists`;
+}
+
+export function artistDescription(input: { name: string; sets: number; tracks: number }): string {
+  const parts = [
+    input.sets > 0 ? `${input.sets} DJ ${input.sets === 1 ? "set" : "sets"} with tracklists` : null,
+    input.tracks > 0 ? `${input.tracks} ${input.tracks === 1 ? "track" : "tracks"}` : null,
+  ].filter(Boolean);
+  const facts = parts.length > 0 ? `: ${parts.join(" and ")}` : "";
+  return `${input.name}${facts}. See every set, track and the times they were played.`.slice(0, 160);
+}
+
+/* ---------- Tracks ---------- */
+
+export type TrackStats = {
+  isMerged: boolean;
+  /** Distinct published sets in which the track is a verified entry. */
+  publishedSets: number;
+};
+
+export const MIN_SETS_FOR_TRACK = 2;
+
+export function evaluateTrackPage(stats: TrackStats): {
+  visibility: "published" | "draft";
+  indexable: boolean;
+  reasons: string[];
+} {
+  const visible = !stats.isMerged && stats.publishedSets > 0;
+  const reasons: string[] = [];
+  if (stats.isMerged) reasons.push("Merged into another track (duplicate).");
+  if (!visible && !stats.isMerged) reasons.push("Not verified in any published set yet.");
+  if (visible && stats.publishedSets < MIN_SETS_FOR_TRACK) {
+    reasons.push(`Thin page: played in ${stats.publishedSets} of at least ${MIN_SETS_FOR_TRACK} published sets.`);
+  }
+  return { visibility: visible ? "published" : "draft", indexable: visible && reasons.length === 0, reasons };
+}
+
+/** "Artist – Title (Version)" for headings. */
+export function trackDisplayName(input: { artists: string[]; title: string; version: string | null }): string {
+  const who = input.artists.join(", ");
+  const what = input.version ? `${input.title} (${input.version})` : input.title;
+  return who ? `${who} – ${what}` : what;
+}
+
+/** SEO title without dashes or brand: "Artist Title (Version)". */
+export function trackSeoTitle(input: { artists: string[]; title: string; version: string | null }): string {
+  return trackDisplayName(input).replace(/\s+[–—-]\s+/g, " ");
+}
+
+export function trackDescription(input: { displayName: string; sets: number }): string {
+  const played = input.sets > 0 ? ` Played in ${input.sets} DJ ${input.sets === 1 ? "set" : "sets"}.` : "";
+  return `${input.displayName}.${played} See which DJs played it, when, and other versions.`.slice(0, 160);
+}

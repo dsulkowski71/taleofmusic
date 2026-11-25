@@ -1,4 +1,6 @@
-import { CircleCheck } from "lucide-react";
+import { BadgeCheck, CircleCheck } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { youtubeTimeLink } from "@/features/dj-sets/seo";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import type { PublicSet } from "@/server/sets/public-sets";
@@ -10,8 +12,8 @@ type TracklistProps = {
 };
 
 /**
- * Public tracklist. Rows that are not confirmed are presented as such — the page never
- * claims that a proposed track is certain.
+ * Public tracklist. Rows that nobody verified are presented as such — the page never
+ * claims that a proposed track is certain. Verified rows link to their track page.
  */
 export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
   if (entries.length === 0) {
@@ -21,14 +23,16 @@ export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
       </p>
     );
   }
-  const allConfirmed = entries.every((entry) => entry.officiallyConfirmed);
+  const allChecked = entries.every(
+    (entry) => entry.officiallyConfirmed || entry.identification === "identified",
+  );
 
   return (
     <>
-      {!allConfirmed ? (
+      {!allChecked ? (
         <p className="mt-3 max-w-[65ch] text-sm text-muted-foreground">
-          This tracklist hasn&apos;t been verified yet — tracks may be wrong or missing. Tracks
-          marked ID are unidentified.
+          This tracklist hasn&apos;t been fully verified yet — tracks may be wrong or missing. Verified
+          tracks are marked; tracks marked ID are unidentified.
         </p>
       ) : null}
       <ol className="mt-6 divide-y divide-border border-y border-border">
@@ -78,7 +82,18 @@ export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
                   <span className="break-words">
                     {entry.artist ? <span className="font-semibold">{entry.artist}</span> : null}
                     {entry.artist && entry.title ? " – " : null}
-                    {entry.title ? <span>{entry.title}</span> : null}
+                    {entry.title ? (
+                      entry.trackSlug ? (
+                        <Link
+                          href={`/tracks/${entry.trackSlug}` as Route}
+                          className="hover:text-primary hover:underline"
+                        >
+                          {entry.title}
+                        </Link>
+                      ) : (
+                        <span>{entry.title}</span>
+                      )
+                    ) : null}
                     {entry.version ? (
                       <span className="text-muted-foreground"> ({entry.version})</span>
                     ) : null}
@@ -87,6 +102,10 @@ export function Tracklist({ entries, youtubeUrl }: TracklistProps) {
                 {entry.officiallyConfirmed ? (
                   <span className="ml-2 inline-flex items-center gap-1 text-xs text-primary">
                     <CircleCheck className="size-3.5" aria-hidden="true" /> Confirmed
+                  </span>
+                ) : entry.identification === "identified" ? (
+                  <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <BadgeCheck className="size-3.5" aria-hidden="true" /> Verified
                   </span>
                 ) : null}
               </span>

@@ -1,0 +1,224 @@
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+import { cache } from "react";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { isDatabaseConfigured } from "@/config/env.server";
+import { buildTrackJsonLd } from "@/features/artists/json-ld";
+import { trackDescription, trackDisplayName, trackSeoTitle } from "@/features/artists/seo";
+import { serializeJsonLd, youtubeTimeLink } from "@/features/dj-sets/seo";
+import { formatTimestamp } from "@/features/set-editor/timestamps";
+import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
+import { getPublicTrackBySlug, type PublicTrack, type PublicTrackLookup } from "@/server/catalog/tracks";
+import { getDb } from "@/server/db/client";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ slug: string }> };
+
+const lookupTrack = cache(async (slug: string): Promise<PublicTrackLookup> => {
+  if (!isDatabaseConfigured()) return { kind: "not_found" };
+  return getPublicTrackBySlug(getDb(), slug);
+});
+
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function mainArtists(track: PublicTrack) {
+  return track.credits.filter((c) => c.role === "main");
+}
+
+function nameInput(track: PublicTrack) {
+  return { artists: mainArtists(track).map((c) => c.name), title: track.title, version: track.version };
+}
+
+function distinctSets(track: PublicTrack): number {
+  return new Set(track.appearances.map((a) => a.setSlug)).size;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await lookupTrack(slug);
+  if (result.kind !== "found")
+    return { title: "Track not found", robots: { index: false, follow: false } };
+  const { track } = result;
+  return buildMetadata({
+    title: trackSeoTitle(nameInput(track)),
+    description: trackDescription({
+      displayName: trackDisplayName(nameInput(track)),
+      sets: distinctSets(track),
+    }),
+    path: `/tracks/${track.slug}`,
+    noIndex: !track.indexable,
+    follow: true,
+    ogType: "music.song",
+  });
+}
+
+function ArtistLinks({ credits }: { credits: PublicTrack["credits"] }) {
+  return (
+    <>
+      {credits.map((credit, index) => (
+        <span key={`${credit.slug}-${credit.role}`}>
+          {index > 0 ? ", " : null}
+          {credit.isPublic ? (
+            <Link href={`/artists/${credit.slug}` as Route} className="hover:text-primary hover:underline">
+              {credit.name}
+            </Link>
+          ) : (
+            credit.name
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export default async function TrackPage({ params }: Props) {
+  const { slug } = await params;
+  const result = await lookupTrack(slug);
+  if (result.kind === "redirect") permanentRedirect(`/tracks/${result.slug}` as Route);
+  if (result.kind === "not_found") notFound();
+  const { track } = result;
+
+  const url = absoluteUrl(`/tracks/${track.slug}`);
+  const main = mainArtists(track);
+  const featured = track.credits.filter((c) => c.role === "featured");
+  const remixers = track.credits.filter((c) => c.role === "remixer");
+  const title = track.version ? `${track.title} (${track.version})` : track.title;
+  const jsonLd = track.indexable
+    ? buildTrackJsonLd({
+        url,
+        title: track.title,
+        version: track.version,
+        artists: main.map((c) => ({
+          name: c.name,
+          url: c.isPublic ? absoluteUrl(`/artists/${c.slug}`) : null,
+        })),
+      })
+    : null;
+
+  return (
+    <article className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
+      {jsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+      ) : null}
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Tracks", href: "/tracks" },
+          { label: trackDisplayName(nameInput(track)) },
+        ]}
+      />
+
+      <header className="mt-6 border-b border-border pb-8">
+        {main.length > 0 ? (
+          <p className="text-lg font-semibold">
+            <ArtistLinks credits={main} />
+            {featured.length > 0 ? (
+              <>
+                {" "}
+                <span className="font-normal text-muted-foreground">feat.</span>{" "}
+                <ArtistLinks credits={featured} />
+              </>
+            ) : null}
+          </p>
+        ) : null}
+        <h1 className="font-display mt-2 max-w-4xl text-3xl leading-[1.05] text-balance sm:text-5xl">
+          {title}
+        </h1>
+        {remixers.length > 0 ? (
+          <p className="mt-4 text-muted-foreground">
+            Remix by <span className="text-foreground"><ArtistLinks credits={remixers} /></span>
+          </p>
+        ) : null}
+      </header>
+
+      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-labelledby="played-heading">
+          <h2 id="played-heading" className="text-xl font-bold">
+            Played in {distinctSets(track)} {distinctSets(track) === 1 ? "DJ set" : "DJ sets"}
+          </h2>
+          <ul className="mt-4 divide-y divide-border border-y border-border">
+            {track.appearances.map((appearance, index) => {
+              const time =
+                appearance.startSeconds === null ? null : formatTimestamp(appearance.startSeconds);
+              const timeLink =
+                appearance.youtubeUrl && appearance.startSeconds !== null
+                  ? youtubeTimeLink(appearance.youtubeUrl, appearance.startSeconds)
+                  : null;
+              return (
+                <li
+                  key={`${appearance.setSlug}-${index}`}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
+                >
+                  <span className="min-w-0">
+                    <Link
+                      href={`/sets/${appearance.setSlug}` as Route}
+                      className="font-semibold hover:text-primary"
+                    >
+                      {appearance.setTitle}
+                    </Link>
+                    {appearance.performedOn ? (
+                      <time
+                        dateTime={appearance.performedOn}
+                        className="tabular ml-3 text-sm text-muted-foreground"
+                      >
+                        {dateFormatter.format(new Date(`${appearance.performedOn}T00:00:00Z`))}
+                      </time>
+                    ) : null}
+                  </span>
+                  {time ? (
+                    timeLink ? (
+                      <a
+                        href={timeLink}
+                        rel="nofollow noopener noreferrer"
+                        target="_blank"
+                        className="tabular text-sm text-primary hover:underline"
+                        aria-label={`Played at ${time} — open on YouTube at this time`}
+                      >
+                        at {time}
+                      </a>
+                    ) : (
+                      <span className="tabular text-sm text-muted-foreground">at {time}</span>
+                    )
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {track.otherVersions.length > 0 ? (
+          <section aria-labelledby="versions-heading">
+            <h2 id="versions-heading" className="text-xl font-bold">
+              Other versions
+            </h2>
+            <ul className="mt-4 divide-y divide-border border-y border-border">
+              {track.otherVersions.map((version) => (
+                <li key={version.slug} className="py-3">
+                  <Link
+                    href={`/tracks/${version.slug}` as Route}
+                    className="font-semibold hover:text-primary"
+                  >
+                    {version.title}
+                  </Link>
+                  {version.version ? (
+                    <span className="text-muted-foreground"> ({version.version})</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </article>
+  );
+}

@@ -10,6 +10,8 @@ export function proposalsToEntries(proposals: readonly TrackProposal[]): EditorE
     title: proposal.title ?? "",
     version: proposal.version ?? "",
     isId: proposal.identification === "unidentified",
+    // Imported rows are never verified automatically.
+    verified: false,
     raw: proposal.raw.slice(0, 300),
   }));
 }

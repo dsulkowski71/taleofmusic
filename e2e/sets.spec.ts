@@ -122,7 +122,7 @@ test.describe("public pages", () => {
     page,
   }) => {
     await page.goto(`/sets/${richSlug}`);
-    await expect(page.getByText("This tracklist hasn't been verified yet")).toBeVisible();
+    await expect(page.getByText("This tracklist hasn't been fully verified yet")).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
     await page.getByRole("button", { name: "Play on Mixcloud" }).click();
     await expect(page.locator("iframe")).toHaveAttribute(
