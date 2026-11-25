@@ -290,11 +290,7 @@ test.describe("using the site", () => {
     await form.locator('input[type="email"]').fill("nobody-live-check@example.com");
     await form.locator('input[type="password"]').fill("not-the-password-123");
     await form.getByRole("button").last().click();
-    await expect(
-      page
-        .getByText("Email or password is incorrect.")
-        .first(),
-    ).toBeVisible();
+    await expect(page.getByText("Email or password is incorrect.").first()).toBeVisible();
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
