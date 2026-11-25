@@ -21,10 +21,17 @@ export default async function warmUp() {
     }
   };
   const first = await measure("/api/health");
-  const health = await fetch(`${base}/api/health`).then((r) => r.json()).catch(() => ({}));
+  const health = await fetch(`${base}/api/health`)
+    .then((r) => r.json())
+    .catch(() => ({}));
   const home = await measure("/");
   const again = await measure("/");
-  const result = { first, uptimeSeconds: (health as { uptimeSeconds?: number }).uptimeSeconds, home, again };
+  const result = {
+    first,
+    uptimeSeconds: (health as { uptimeSeconds?: number }).uptimeSeconds,
+    home,
+    again,
+  };
   mkdirSync("test-results", { recursive: true });
   writeFileSync("test-results/live-warmup.json", JSON.stringify(result, null, 2));
 }
