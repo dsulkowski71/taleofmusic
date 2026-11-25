@@ -23,5 +23,8 @@ export async function POST(request: NextRequest) {
   if (!authorized(request)) return new NextResponse("Not found", { status: 404 });
   if (!isDatabaseConfigured()) return NextResponse.json({ error: "No database" }, { status: 503 });
   const purged = await purgeExpiredYoutubeData(getDb());
-  return NextResponse.json({ ok: true, purgedYoutubeSources: purged }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { ok: true, purgedYoutubeSources: purged },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

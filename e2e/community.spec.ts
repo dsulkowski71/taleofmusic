@@ -148,7 +148,10 @@ test("the editor can make a member a moderator", async ({ browser }) => {
 
 test("a visitor reports a page and the editor sees it", async ({ browser, page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Report a problem" }).click();
+  await page
+    .getByRole("navigation", { name: "Legal" })
+    .getByRole("link", { name: "Report a problem" })
+    .click();
   await page.getByLabel("Page address").fill(`/search?q=report-${run}`);
   await page.getByLabel("Details").fill(`Report ${run}: the second track is by another artist.`);
   await page.getByRole("button", { name: "Send report" }).click();
@@ -165,7 +168,10 @@ test("a visitor reports a page and the editor sees it", async ({ browser, page }
 
 test("legal pages are linked and readable", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Privacy" }).click();
+  await page
+    .getByRole("navigation", { name: "Legal" })
+    .getByRole("link", { name: "Privacy" })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
   await expect(page.getByRole("link", { name: "YouTube Terms of Service" })).toHaveAttribute(
     "href",

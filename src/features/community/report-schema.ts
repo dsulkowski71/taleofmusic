@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { honeypot } from "@/features/accounts/schema";
 
-export const REPORT_REASONS = ["copyright", "wrong_information", "personal_data", "abuse", "other"] as const;
+export const REPORT_REASONS = [
+  "copyright",
+  "wrong_information",
+  "personal_data",
+  "abuse",
+  "other",
+] as const;
 
 export const reportReasonLabels: Record<(typeof REPORT_REASONS)[number], string> = {
   copyright: "Copyright or other rights",
@@ -39,7 +45,10 @@ export const reportSchema = z.object({
     .trim()
     .toLowerCase()
     .max(254)
-    .refine((value) => !value || z.email().safeParse(value).success, "Enter a valid email address, or leave it empty."),
+    .refine(
+      (value) => !value || z.email().safeParse(value).success,
+      "Enter a valid email address, or leave it empty.",
+    ),
   /** Copyright notices: a statement of good faith, as notice-and-action rules expect. */
   goodFaith: z.string().optional(),
   website: honeypot,

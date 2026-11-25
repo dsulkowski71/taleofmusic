@@ -15,6 +15,13 @@
       "when": 1795598579962,
       "tag": "0001_fearless_terror",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795600053758,
+      "tag": "0002_light_tyger_tiger",
+      "breakpoints": true
     }
   ]
 }

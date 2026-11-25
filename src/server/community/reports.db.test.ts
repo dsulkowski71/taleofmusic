@@ -29,14 +29,27 @@ describe("content reports", () => {
     const report = open.find((r) => r.pagePath === `/sets/report-test-${tag}`);
     expect(report).toMatchObject({ reason: "copyright", contactEmail: "rights@example.com" });
     await closeReport(db, report?.id ?? "", "resolved", "Artwork removed.");
-    const [closed] = await db.select().from(contentReports).where(eq(contentReports.id, report?.id ?? ""));
+    const [closed] = await db
+      .select()
+      .from(contentReports)
+      .where(eq(contentReports.id, report?.id ?? ""));
     expect(closed).toMatchObject({ status: "resolved", resolutionNote: "Artwork removed." });
   });
 
   it("refuses other sites and copyright notices without the statement", async () => {
-    const base = { reason: "copyright", details: "Please remove this, it is our recording.", name: "", email: "" };
-    expect(await createReport(db, { ...base, page: "https://evil.example/x" }, null)).toMatchObject({ ok: false, field: "page" });
-    expect(await createReport(db, { ...base, page: "/sets/x" }, null)).toMatchObject({ ok: false, field: "goodFaith" });
+    const base = {
+      reason: "copyright",
+      details: "Please remove this, it is our recording.",
+      name: "",
+      email: "",
+    };
+    expect(await createReport(db, { ...base, page: "https://evil.example/x" }, null)).toMatchObject(
+      { ok: false, field: "page" },
+    );
+    expect(await createReport(db, { ...base, page: "/sets/x" }, null)).toMatchObject({
+      ok: false,
+      field: "goodFaith",
+    });
   });
 });
 
@@ -53,7 +66,9 @@ describe("account deletion", () => {
       userId: created.userId,
       expiresAt: new Date(Date.now() + 3600_000),
     });
-    expect(await deleteAccount(db, created.userId, "wrong-password-here")).toMatchObject({ ok: false });
+    expect(await deleteAccount(db, created.userId, "wrong-password-here")).toMatchObject({
+      ok: false,
+    });
     expect(await deleteAccount(db, created.userId, "a-long-test-password")).toEqual({ ok: true });
     expect(await db.select().from(users).where(eq(users.id, created.userId))).toEqual([]);
     expect(await db.select().from(sessions).where(eq(sessions.userId, created.userId))).toEqual([]);
@@ -96,13 +111,19 @@ describe("YouTube data retention", () => {
       })
       .returning();
     expect(await purgeExpiredYoutubeData(db)).toBeGreaterThanOrEqual(1);
-    const [ytAfter] = await db.select().from(setSources).where(eq(setSources.id, yt?.id ?? ""));
+    const [ytAfter] = await db
+      .select()
+      .from(setSources)
+      .where(eq(setSources.id, yt?.id ?? ""));
     expect(ytAfter).toMatchObject({
       originalTitle: null,
       originalDescription: null,
       thumbnailUrl: `https://i.ytimg.com/vi/yt${tag}/hqdefault.jpg`,
     });
-    const [mcAfter] = await db.select().from(setSources).where(eq(setSources.id, mc?.id ?? ""));
+    const [mcAfter] = await db
+      .select()
+      .from(setSources)
+      .where(eq(setSources.id, mc?.id ?? ""));
     expect(mcAfter?.originalTitle).toBe("Mixcloud title");
   });
 });

@@ -14,18 +14,27 @@ export async function createReport(
   const parsed = reportSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { ok: false, message: issue?.message ?? "Check the form.", field: String(issue?.path[0] ?? "") };
+    return {
+      ok: false,
+      message: issue?.message ?? "Check the form.",
+      field: String(issue?.path[0] ?? ""),
+    };
   }
   const value = parsed.data;
   const pagePath = toSitePath(value.page, siteConfig.url);
   if (!pagePath) {
-    return { ok: false, field: "page", message: `Paste the address of a page on ${siteConfig.domain}.` };
+    return {
+      ok: false,
+      field: "page",
+      message: `Paste the address of a page on ${siteConfig.domain}.`,
+    };
   }
   if (value.reason === "copyright" && value.goodFaith !== "yes") {
     return {
       ok: false,
       field: "goodFaith",
-      message: "Confirm that you are the rights holder or act for them, and that the notice is accurate.",
+      message:
+        "Confirm that you are the rights holder or act for them, and that the notice is accurate.",
     };
   }
   // A flood of notices from scripts must not bury real ones.
@@ -34,7 +43,10 @@ export async function createReport(
     .from(contentReports)
     .where(gt(contentReports.createdAt, sql`now() - interval '1 hour'`));
   if ((recent?.n ?? 0) >= REPORTS_PER_HOUR_SITEWIDE) {
-    return { ok: false, message: "We're receiving too many reports right now. Please email us instead." };
+    return {
+      ok: false,
+      message: "We're receiving too many reports right now. Please email us instead.",
+    };
   }
   await db.insert(contentReports).values({
     reason: value.reason,
@@ -47,7 +59,10 @@ export async function createReport(
   return { ok: true };
 }
 
-export async function listReports(db: DbExecutor, status: "open" | "resolved" | "dismissed" = "open") {
+export async function listReports(
+  db: DbExecutor,
+  status: "open" | "resolved" | "dismissed" = "open",
+) {
   return db
     .select()
     .from(contentReports)

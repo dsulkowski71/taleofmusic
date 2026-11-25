@@ -13,12 +13,22 @@ import { getDb } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
 
-const dateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const dateTime = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
 
 export default async function AdminReportsPage() {
   await requireAdmin();
   if (!isDatabaseConfigured()) {
-    return <ErrorState asPageTitle title="The database isn't connected" description="Set DATABASE_URL on the server." />;
+    return (
+      <ErrorState
+        asPageTitle
+        title="The database isn't connected"
+        description="Set DATABASE_URL on the server."
+      />
+    );
   }
   const reports = await listReports(getDb(), "open");
   return (
@@ -28,16 +38,27 @@ export default async function AdminReportsPage() {
         description="Notices from visitors about pages: copyright, wrong information, personal data, abuse. Handle copyright and personal-data notices first."
       />
       {reports.length === 0 ? (
-        <EmptyState className="mt-10" icon={Flag} title="No open reports" description="New reports from /report appear here." />
+        <EmptyState
+          className="mt-10"
+          icon={Flag}
+          title="No open reports"
+          description="New reports from /report appear here."
+        />
       ) : (
-        <ul aria-label="Open reports" className="mt-8 divide-y divide-border border-y border-border">
+        <ul
+          aria-label="Open reports"
+          className="mt-8 divide-y divide-border border-y border-border"
+        >
           {reports.map((report) => (
             <li key={report.id} className="py-5">
               <p className="text-xs font-semibold text-muted-foreground">
                 {reportReasonLabels[report.reason]} · {dateTime.format(report.createdAt)} UTC
               </p>
               <p className="mt-1">
-                <Link href={report.pagePath as Route} className="font-semibold text-primary hover:underline">
+                <Link
+                  href={report.pagePath as Route}
+                  className="font-semibold text-primary hover:underline"
+                >
                   {report.pagePath}
                 </Link>
               </p>
@@ -48,7 +69,10 @@ export default async function AdminReportsPage() {
                   {report.contactEmail ? (
                     <>
                       {" "}
-                      · <a href={`mailto:${report.contactEmail}`} className="hover:text-primary">{report.contactEmail}</a>
+                      ·{" "}
+                      <a href={`mailto:${report.contactEmail}`} className="hover:text-primary">
+                        {report.contactEmail}
+                      </a>
                     </>
                   ) : null}
                 </p>

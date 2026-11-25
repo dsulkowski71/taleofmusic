@@ -14,7 +14,8 @@ export function ReportForm({ initialPage }: { initialPage?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(reportAction, null);
   const [reason, setReason] = useState<(typeof REPORT_REASONS)[number]>("wrong_information");
   const f = (name: string) => `${id}-${name}`;
-  const errorFor = (field: string) => (state && !state.ok && state.field === field ? state.message : null);
+  const errorFor = (field: string) =>
+    state && !state.ok && state.field === field ? state.message : null;
 
   if (state?.ok) {
     return (
@@ -52,7 +53,13 @@ export function ReportForm({ initialPage }: { initialPage?: string }) {
         <label htmlFor={f("page")} className="text-sm font-semibold">
           Page address
         </label>
-        <Input id={f("page")} name="page" defaultValue={initialPage} placeholder="https://taleofmusic.com/sets/…" maxLength={2048} />
+        <Input
+          id={f("page")}
+          name="page"
+          defaultValue={initialPage}
+          placeholder="https://taleofmusic.com/sets/…"
+          maxLength={2048}
+        />
         {errorFor("page") ? <FormMessage tone="error">{errorFor("page")}</FormMessage> : null}
       </div>
       <div className="flex flex-col gap-2">
@@ -84,13 +91,22 @@ export function ReportForm({ initialPage }: { initialPage?: string }) {
       </div>
       {reason === "copyright" ? (
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="goodFaith" value="yes" className="mt-0.5 size-4 accent-[var(--primary)]" />
-          I hold the rights concerned or act on behalf of the rights holder, and the information in this
-          notice is accurate to the best of my knowledge.
+          <input
+            type="checkbox"
+            name="goodFaith"
+            value="yes"
+            className="mt-0.5 size-4 accent-[var(--primary)]"
+          />
+          I hold the rights concerned or act on behalf of the rights holder, and the information in
+          this notice is accurate to the best of my knowledge.
         </label>
       ) : null}
-      {errorFor("goodFaith") ? <FormMessage tone="error">{errorFor("goodFaith")}</FormMessage> : null}
-      {state && !state.ok && !state.field ? <FormMessage tone="error">{state.message}</FormMessage> : null}
+      {errorFor("goodFaith") ? (
+        <FormMessage tone="error">{errorFor("goodFaith")}</FormMessage>
+      ) : null}
+      {state && !state.ok && !state.field ? (
+        <FormMessage tone="error">{state.message}</FormMessage>
+      ) : null}
       <Button type="submit" disabled={pending}>
         Send report
       </Button>

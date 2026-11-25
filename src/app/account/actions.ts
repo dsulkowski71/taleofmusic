@@ -168,7 +168,8 @@ export async function deleteAccountAction(_: FormState, form: FormData): Promise
 
 export async function reportAction(_: FormState, form: FormData): Promise<FormState> {
   try {
-    if (!isDatabaseConfigured()) return { ok: false, message: "Reporting is not available right now — please email us." };
+    if (!isDatabaseConfigured())
+      return { ok: false, message: "Reporting is not available right now — please email us." };
     if (!submitLimiter.take(`report|${clientKey(await headers())}`).ok) {
       return { ok: false, message: "Too many reports from your network. Please email us instead." };
     }

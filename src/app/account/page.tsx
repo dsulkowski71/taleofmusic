@@ -85,7 +85,10 @@ export default async function AccountPage() {
         )}
       </section>
 
-      <section aria-labelledby="delete-heading" className="mt-16 max-w-4xl border-t border-border pt-8">
+      <section
+        aria-labelledby="delete-heading"
+        className="mt-16 max-w-4xl border-t border-border pt-8"
+      >
         <h2 id="delete-heading" className="text-lg font-bold">
           Delete your account
         </h2>

@@ -29,10 +29,20 @@ export function ReportActions({ reportId }: { reportId: string }) {
       <Button type="button" size="sm" disabled={pending} onClick={() => close("resolved")}>
         Resolved
       </Button>
-      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => close("dismissed")}>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() => close("dismissed")}
+      >
         Dismiss
       </Button>
-      {error ? <span role="alert" className="text-xs text-destructive">{error}</span> : null}
+      {error ? (
+        <span role="alert" className="text-xs text-destructive">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }
