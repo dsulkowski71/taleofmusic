@@ -174,7 +174,7 @@ test("changing the address keeps the old one as a permanent redirect", async ({
   page,
   request,
 }) => {
-  await page.goto("/admin/sets");
+  await page.goto(`/admin/sets?q=${encodeURIComponent(richTitle)}`);
   await page.getByRole("link", { name: richTitle }).click();
   const newSlug = `${richSlug}-renamed`;
   await page.getByLabel("Page address").fill(newSlug);

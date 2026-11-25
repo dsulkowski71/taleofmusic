@@ -102,7 +102,7 @@ test.describe("public pages", () => {
 });
 
 test("an alias added in the editor shows on the artist page", async ({ page }) => {
-  await page.goto("/admin/artists");
+  await page.goto(`/admin/artists?q=${encodeURIComponent(dj)}`);
   await page.getByRole("link", { name: dj, exact: true }).click();
   await page.getByLabel("Add an alias").fill(`Old Catalog Name ${run}`);
   await page.getByRole("button", { name: "Add alias" }).click();
@@ -117,7 +117,7 @@ test("an alias added in the editor shows on the artist page", async ({ page }) =
 
 test("a similar name waits in review and merges only on request", async ({ page }) => {
   await createSet(page, djTypo, false);
-  await page.goto("/admin/artists");
+  await page.goto(`/admin/artists?q=${encodeURIComponent(djTypo)}`);
   await page.getByRole("link", { name: djTypo, exact: true }).click();
   await expect(page.getByText(/possible duplicate/)).toBeVisible();
   await page.getByRole("link", { name: "Open the public page" }).click();

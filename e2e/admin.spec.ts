@@ -97,7 +97,7 @@ test.describe("signed in", () => {
     await expect(page.getByText("Published", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Move back to draft" })).toBeVisible();
 
-    await page.goto("/admin/sets");
+    await page.goto("/admin/sets?q=E2E%20Performer");
     await expect(page.getByRole("link", { name: "E2E Performer – E2E Club" })).toBeVisible();
   });
 
