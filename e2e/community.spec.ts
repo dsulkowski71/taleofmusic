@@ -290,6 +290,38 @@ test("plays are counted once per visitor and members can save a set", async ({ b
   await page.context().close();
 });
 
+test("a member adds a set from a link; it waits as a draft for an editor", async ({ browser }) => {
+  const link = `https://www.mixcloud.com/member-dj/member-night-${run}/`;
+  const visitor = await browser.newPage();
+  await visitor.goto(`/sets/new?url=${encodeURIComponent(link)}`);
+  await expect(visitor.getByRole("heading", { name: "Sign in to add this set" })).toBeVisible();
+  await visitor.close();
+
+  const page = await memberPage(browser);
+  await page.goto(`/sets/new?url=${encodeURIComponent(link)}`);
+  await page
+    .getByLabel("Tracklist or description (optional)")
+    .fill(["00:00 Alpha - First Member Tune", "04:00 Beta - Second Member Tune"].join("\n"));
+  await page.getByRole("button", { name: "Add this set" }).click();
+  const done = page.getByRole("status");
+  await expect(done).toContainText("saved for an editor to check");
+  await expect(done).toContainText(new RegExp(`Member Night ${run}`, "i"));
+  await expect(done).toContainText("2");
+  // The same link again: no duplicate.
+  await page.goto(`/sets/new?url=${encodeURIComponent(link)}`);
+  await page.getByRole("button", { name: "Add this set" }).click();
+  await expect(page.getByText("Someone already added this set")).toBeVisible();
+  await page.context().close();
+
+  const editor = await editorPage(browser);
+  await editor.goto(`/admin/sets?q=${encodeURIComponent(`member night ${run}`)}`);
+  await expect(editor.getByText(`Added by member ${member.name}`)).toBeVisible();
+  await expect(
+    editor.getByRole("row").filter({ hasText: new RegExp(`Member Night ${run}`, "i") }),
+  ).toContainText("Draft");
+  await editor.context().close();
+});
+
 test("the editor can make a member a moderator", async ({ browser }) => {
   const editor = await editorPage(browser);
   await editor.goto("/admin/users");

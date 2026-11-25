@@ -309,3 +309,19 @@ export const trackMediaLinks = pgTable(
     index("track_media_links_status_idx").on(t.status, t.createdAt),
   ],
 );
+
+/**
+ * A set a member added from a link. The set itself is saved as a draft (never published
+ * automatically); this row records who suggested it so editors can see and credit it.
+ */
+export const setSubmissions = pgTable(
+  "set_submissions",
+  {
+    djSetId: uuid("dj_set_id")
+      .primaryKey()
+      .references(() => djSets.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("set_submissions_user_idx").on(t.userId, t.createdAt)],
+);

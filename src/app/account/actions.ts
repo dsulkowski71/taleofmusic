@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isDatabaseConfigured } from "@/config/env.server";
+import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { toAppError, isAppError } from "@/lib/errors";
 import {
   changePassword,
@@ -44,6 +44,7 @@ import {
   withdrawSubmission,
 } from "@/server/community/submissions";
 import { submitMediaLink } from "@/server/community/media-links";
+import { submitSetFromLink } from "@/server/community/set-submissions";
 import { setLike } from "@/server/engagement/engagement";
 import { createReport } from "@/server/community/reports";
 
@@ -214,6 +215,41 @@ export async function setLikeAction(
     return { ok: true, likes: result.likes };
   } catch (error) {
     return fail(error) ?? { ok: false };
+  }
+}
+
+export type AddSetState =
+  | null
+  | { ok: false; message: string; existingSlug?: string | null }
+  | {
+      ok: true;
+      summary: { title: string; performers: string; tracks: number; found: string[] };
+    };
+
+/** A member adds a set from a link; it is saved as a draft for an editor to check. */
+export async function addSetAction(_: AddSetState, form: FormData): Promise<AddSetState> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, message: "Sign in to add a set." };
+    const unverified = needsVerification(user);
+    if (unverified) return { ok: false, message: unverified.message };
+    if (String(form.get("website") ?? "")) return { ok: false, message: "Check the form." };
+    if (!submitLimiter.take(clientKey(await headers())).ok) {
+      return { ok: false, message: "Too many changes from your network. Try again later." };
+    }
+    const pasted = [String(form.get("url") ?? ""), String(form.get("details") ?? "")]
+      .join("\n")
+      .slice(0, 50_000);
+    const result = await submitSetFromLink(getDb(), user, pasted, {
+      fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED,
+      youtubeApiKey: serverEnv.YOUTUBE_API_KEY,
+    });
+    if (!result.ok) return result;
+    revalidatePath("/admin/sets");
+    return { ok: true, summary: result.summary };
+  } catch (error) {
+    const failed = fail(error);
+    return { ok: false, message: failed?.message ?? "Something went wrong." };
   }
 }
 

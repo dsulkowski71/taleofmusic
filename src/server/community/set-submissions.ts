@@ -1,0 +1,98 @@
+import { and, count, eq, gt, inArray, or, sql } from "drizzle-orm";
+import { previewToEditor } from "@/features/set-editor/from-preview";
+import { setFormSchema } from "@/features/set-editor/schema";
+import { djSets, setSources, setSubmissions, users } from "@/server/db/schema";
+import type { Database } from "@/server/db/client";
+import { autofillPreview, splitPastedInput } from "@/server/import/autofill";
+import { importFromUrl } from "@/server/import/import-service";
+import { saveSet } from "@/server/sets/set-service";
+
+export const SETS_PER_HOUR = 10;
+
+export type SetSubmissionResult =
+  | {
+      ok: true;
+      setId: string;
+      summary: { title: string; performers: string; tracks: number; found: string[] };
+    }
+  | { ok: false; message: string; existingSlug?: string | null };
+
+/**
+ * A member adds a set from a link (plus optional pasted text): the details are read and filled
+ * in exactly like in the editor, and the set is saved as a DRAFT for an editor to check and
+ * publish. Nothing a member sends is published directly.
+ */
+export async function submitSetFromLink(
+  db: Database,
+  user: { id: string },
+  pasted: string,
+  deps: { fetchEnabled: boolean; youtubeApiKey?: string },
+): Promise<SetSubmissionResult> {
+  const { url, text } = splitPastedInput(pasted.slice(0, 50_000));
+  if (!url) return { ok: false, message: "Paste the link to the set (YouTube, SoundCloud or Mixcloud)." };
+
+  const [recent] = await db
+    .select({ n: count() })
+    .from(setSubmissions)
+    .where(and(eq(setSubmissions.userId, user.id), gt(setSubmissions.createdAt, sql`now() - interval '1 hour'`)));
+  if ((recent?.n ?? 0) >= SETS_PER_HOUR) {
+    return { ok: false, message: "You've added a lot of sets in the last hour. Try again later." };
+  }
+
+  const outcome = await importFromUrl(url, deps);
+  if (!outcome.ok) return outcome;
+  const preview = await autofillPreview(db, outcome.preview, text);
+  const { source, form } = previewToEditor(preview);
+
+  // Already in the catalogue: point to it instead of making a duplicate.
+  const [existing] = await db
+    .select({ slug: djSets.slug, visibility: djSets.visibility })
+    .from(setSources)
+    .innerJoin(djSets, eq(djSets.id, setSources.djSetId))
+    .where(
+      or(
+        and(eq(setSources.platform, source.platform), eq(setSources.externalId, source.externalId)),
+        eq(setSources.url, source.canonicalUrl),
+      ),
+    )
+    .limit(1);
+  if (existing) {
+    return {
+      ok: false,
+      message:
+        existing.visibility === "published"
+          ? "This set is already on the site."
+          : "Someone already added this set — an editor is checking it.",
+      existingSlug: existing.visibility === "published" ? existing.slug : null,
+    };
+  }
+
+  const checked = setFormSchema.safeParse(form);
+  if (!checked.success) {
+    return { ok: false, message: "We couldn't read enough about this set. Try pasting its title and tracklist with the link." };
+  }
+  const saved = await saveSet(db, { form: checked.data, source });
+  if (!saved.ok) return { ok: false, message: saved.message ?? "The set couldn't be saved." };
+  await db.insert(setSubmissions).values({ djSetId: saved.setId, userId: user.id }).onConflictDoNothing();
+  return {
+    ok: true,
+    setId: saved.setId,
+    summary: {
+      title: checked.data.displayTitle,
+      performers: checked.data.performers,
+      tracks: checked.data.entries.length,
+      found: preview.detected.found,
+    },
+  };
+}
+
+/** Who suggested each of these sets (for the editor's list). */
+export async function submittersOf(db: Database, setIds: string[]) {
+  if (setIds.length === 0) return new Map<string, string>();
+  const rows = await db
+    .select({ id: setSubmissions.djSetId, name: users.displayName })
+    .from(setSubmissions)
+    .leftJoin(users, eq(users.id, setSubmissions.userId))
+    .where(inArray(setSubmissions.djSetId, setIds));
+  return new Map(rows.map((r) => [r.id, r.name ?? "a deleted account"]));
+}

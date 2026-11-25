@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/feedback/error-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
+import { submittersOf } from "@/server/community/set-submissions";
 import { getDb } from "@/server/db/client";
 import {
   AdminPagination,
@@ -50,6 +51,10 @@ export default async function AdminSetsPage({ searchParams }: Props) {
     : undefined;
   const page = Number(one(sp.page)) || 1;
   const sets = await listSets(getDb(), { q, status, page });
+  const submitters = await submittersOf(
+    getDb(),
+    sets.map((s) => s.id),
+  );
 
   return (
     <>
@@ -112,6 +117,11 @@ export default async function AdminSetsPage({ searchParams }: Props) {
                   >
                     {set.displayTitle}
                   </Link>
+                  {submitters.get(set.id) ? (
+                    <span className="block text-xs text-muted-foreground">
+                      Added by member {submitters.get(set.id)}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="py-3 pr-4">
                   <span
