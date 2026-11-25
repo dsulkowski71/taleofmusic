@@ -13,13 +13,7 @@ import { requireAdmin } from "@/server/admin/require-admin";
 import { addArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
-import {
-  contentReports,
-  djSets,
-  matchCandidates,
-  sessions,
-  users,
-} from "@/server/db/schema";
+import { contentReports, djSets, matchCandidates, sessions, users } from "@/server/db/schema";
 import {
   autofillPreview,
   splitPastedInput,
