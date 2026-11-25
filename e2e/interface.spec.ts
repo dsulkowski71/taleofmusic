@@ -169,7 +169,9 @@ test.describe("accessibility", () => {
           (v) =>
             `${v.id}: ${v.help} — ${v.nodes
               .slice(0, 3)
-              .map((n) => `${n.target.join(" ")} (${n.failureSummary?.split("\n")[1]?.trim() ?? ""})`)
+              .map(
+                (n) => `${n.target.join(" ")} (${n.failureSummary?.split("\n")[1]?.trim() ?? ""})`,
+              )
               .join("; ")}`,
         ),
       ).toEqual([]);
