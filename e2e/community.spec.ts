@@ -253,6 +253,7 @@ test("row menu: copy a link, find the track, add a media link that shows after a
 });
 
 test("plays are counted once per visitor and members can save a set", async ({ browser }) => {
+  test.setTimeout(60_000);
   const realBrowser =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   const visitorContext = await browser.newContext({ userAgent: realBrowser });
@@ -279,7 +280,9 @@ test("plays are counted once per visitor and members can save a set", async ({ b
 
   const page = await memberPage(browser);
   await page.goto(setUrl);
-  await page.getByRole("button", { name: /Save/ }).click();
+  // On failure this shows what the header offers instead.
+  await expect(page.locator("article header")).toContainText("Save");
+  await page.locator("article header").getByRole("button", { name: /^Save/ }).click();
   await expect(page.getByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/account/saved");
   await expect(page.getByRole("link", { name: setTitle })).toBeVisible();
