@@ -174,7 +174,7 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
   );
 
   // A second missing track 10 seconds away is the same suggestion.
-  await page.goto(page.url().replace(/\?.*$/, "") + "?suggest=missing#suggest");
+  await page.goto(`${page.url().replace(/\?.*$/, "")}?suggest=missing&again=1`);
   await page.getByLabel("Time", { exact: true }).fill("6:10");
   await page.getByLabel("Artist", { exact: true }).fill("Someone");
   await page.getByLabel("Title", { exact: true }).fill(`Near Tune ${run}`);
