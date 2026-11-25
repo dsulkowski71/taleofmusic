@@ -260,6 +260,7 @@ test("plays are counted once per visitor and members can save a set", async ({ b
   const visitor = await visitorContext.newPage();
   await visitor.goto(`/search?q=${encodeURIComponent(`community night ${run}`)}`);
   await visitor.getByRole("link", { name: setTitle }).first().click();
+  await expect(visitor).toHaveURL(/\/sets\/[a-z0-9-]+$/);
   const setUrl = visitor.url();
   // Signed out: the heart leads to sign-in.
   await expect(visitor.getByRole("link", { name: /Save/ })).toHaveAttribute(
