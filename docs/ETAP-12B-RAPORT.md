@@ -63,16 +63,16 @@ w repozytorium i w CI. **Na produkcji nie zastosowano niczego.**
 
 ## Testy (GitHub Actions)
 
-| Obszar | Wynik |
-| --- | --- |
-| Lint, formatowanie, typecheck | VERIFIED |
-| Testy jednostkowe — 310 (wymagane wyjaśnienie, edycja z pustymi polami, description z faktami, `recordedAt`, brak autoplay w adresach osadzeń, parametr strony) | VERIFIED |
-| Migracje (2× na pustej bazie) | VERIFIED |
-| Testy na PostgreSQL — 103 (flaga potwierdzenia przetrwa zapis; potwierdzony wiersz zablokowany dla zgłoszeń; edycja bez zmian odrzucona, tylko czas OK; ±15 s: 14 s i 15 s blokowane, 16 s przechodzi; wycofanie tylko przez autora, potem brak głosów i moderacji; kolejki IDs / edycje, wyszukiwanie, strony; brak zmian w trackliście przed akceptacją) | VERIFIED |
-| Build + brak sekretów w plikach przeglądarki | VERIFIED |
-| E2E — 97 (link z wiersza otwiera formularz z wierszem; wymagane wyjaśnienie; brakujący utwór; blokada w 15 s z zachowaniem wpisanych danych; wycofanie z konta; kolejka edycji z „Now:”; JSON-LD artysty z BreadcrumbList; axe) | VERIFIED |
-| Zrzuty (kolejka edycji, wycofane zgłoszenie) — obejrzane | VERIFIED |
-| Migracja i działanie na serwerze SEOHOST | NOT VERIFIED (wdrożenie po Twojej zgodzie) |
+| Obszar                                                                                                                                                                                                                                                                                                                                                     | Wynik                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Lint, formatowanie, typecheck                                                                                                                                                                                                                                                                                                                              | VERIFIED                                   |
+| Testy jednostkowe — 310 (wymagane wyjaśnienie, edycja z pustymi polami, description z faktami, `recordedAt`, brak autoplay w adresach osadzeń, parametr strony)                                                                                                                                                                                            | VERIFIED                                   |
+| Migracje (2× na pustej bazie)                                                                                                                                                                                                                                                                                                                              | VERIFIED                                   |
+| Testy na PostgreSQL — 103 (flaga potwierdzenia przetrwa zapis; potwierdzony wiersz zablokowany dla zgłoszeń; edycja bez zmian odrzucona, tylko czas OK; ±15 s: 14 s i 15 s blokowane, 16 s przechodzi; wycofanie tylko przez autora, potem brak głosów i moderacji; kolejki IDs / edycje, wyszukiwanie, strony; brak zmian w trackliście przed akceptacją) | VERIFIED                                   |
+| Build + brak sekretów w plikach przeglądarki                                                                                                                                                                                                                                                                                                               | VERIFIED                                   |
+| E2E — 97 (link z wiersza otwiera formularz z wierszem; wymagane wyjaśnienie; brakujący utwór; blokada w 15 s z zachowaniem wpisanych danych; wycofanie z konta; kolejka edycji z „Now:”; JSON-LD artysty z BreadcrumbList; axe)                                                                                                                            | VERIFIED                                   |
+| Zrzuty (kolejka edycji, wycofane zgłoszenie) — obejrzane                                                                                                                                                                                                                                                                                                   | VERIFIED                                   |
+| Migracja i działanie na serwerze SEOHOST                                                                                                                                                                                                                                                                                                                   | NOT VERIFIED (wdrożenie po Twojej zgodzie) |
 
 ## Ryzyka i uwagi
 
