@@ -56,6 +56,11 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "Deploying the build of CI run $id"
 
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts/launcher.cjs
+          sparse-checkout-cone-mode: false
+
       - name: Download the tested build
         uses: actions/download-artifact@v5
         with:
@@ -72,42 +77,42 @@ jobs:
           test -f build/server.js
 
       # SEOHOST accepts SSH only from Poland, so the build goes over FTP with TLS. The FTP account
-      # "deploy" is limited to the app folder. The new build is uploaded next to the running one
-      # and swapped in with two renames, then Passenger restarts the app.
-      - name: Upload and swap the build (FTPS)
+      # "deploy" is limited to the app folder. One archive is uploaded; the startup file
+      # (launcher.js) unpacks the newest archive when Passenger restarts the app.
+      - name: Upload the release (FTPS)
         env:
           # lftp reads the password from LFTP_PASSWORD (--env-password): never on a command line.
           LFTP_PASSWORD: ${{ secrets.SEOHOST_FTP_PASSWORD }}
         run: |
           sudo apt-get install -y -qq lftp > /dev/null
-          date -u +%s > build/.deployed-at
+          stamp=$(date -u +%s)
+          echo "$stamp" > build/.release
+          tar -C build -czf "release.tar.gz" .
+          ls -lh release.tar.gz
           mkdir -p restart && date -u > restart/restart.txt
-          cat > /tmp/deploy.lftp <<SCRIPT
+          lftp <<SCRIPT
           set ftp:ssl-force true
           set ftp:ssl-protect-data true
           set ssl:verify-certificate false
           set net:max-retries 3
-          set net:timeout 30
+          set net:timeout 60
+          set cmd:fail-exit true
           open --env-password -u "$FTP_USER" "$FTP_HOST"
-          rm -rf app.new
-          mkdir -p app.new
-          mirror -R --parallel=8 --no-perms build app.new
-          rm -rf app.old
-          mv app app.old
-          mv app.new app
+          mkdir -p releases
+          put release.tar.gz -o releases/$stamp.tar.gz.part
+          mv releases/$stamp.tar.gz.part releases/$stamp.tar.gz
+          put scripts/launcher.cjs -o launcher.js
           mkdir -p tmp
           put restart/restart.txt -o tmp/restart.txt
+          cls -l releases
           bye
           SCRIPT
-          lftp -f /tmp/deploy.lftp || echo "lftp reported an error; checking the result below"
-          # Verify that the swap happened.
-          lftp -e "set ftp:ssl-force true; set ssl:verify-certificate false; open --env-password -u $FTP_USER $FTP_HOST; cat app/.deployed-at; bye" > /tmp/remote-stamp
-          diff -q /tmp/remote-stamp build/.deployed-at && echo "swapped: app is the new build"
+          echo "RELEASE=$stamp" >> "$GITHUB_ENV"
 
       - name: Health check
         run: |
           for i in $(seq 1 30); do
-            if body=$(curl -fsS --max-time 10 "$SITE/api/health"); then
+            if body=$(curl -fsS --max-time 20 "$SITE/api/health"); then
               echo "$body"
               exit 0
             fi

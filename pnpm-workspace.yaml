@@ -4,3 +4,7 @@ onlyBuiltDependencies:
   - sharp
   - unrs-resolver
   - esbuild
+
+# Flat node_modules (no symlinks): the standalone build must survive being zipped as a CI
+# artifact and uploaded to shared hosting, where pnpm's symlinked layout breaks module lookup.
+nodeLinker: hoisted
