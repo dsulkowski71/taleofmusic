@@ -71,7 +71,10 @@ describe("parseTracklistFromText — other common formats", () => {
 
   it("drops marks like “=” before the artist", () => {
     const rows = parseTracklistFromText(
-      ["06:17 = Adriatique ft. Sissa - Disappear", "09:20 =Rafael - Gotta Be Cool (Y do I Remix)"].join("\n"),
+      [
+        "06:17 = Adriatique ft. Sissa - Disappear",
+        "09:20 =Rafael - Gotta Be Cool (Y do I Remix)",
+      ].join("\n"),
     );
     expect(rows.map(row)).toEqual([
       [377, "Adriatique ft. Sissa", "Disappear", null],

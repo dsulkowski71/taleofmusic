@@ -194,9 +194,7 @@ describe("embedUrlFor", () => {
   it("builds embeds that start playing for the set page player", () => {
     expect(
       embedUrlFor("mixcloud", "https://www.mixcloud.com/a/b/", "a/b", { autoplay: true }),
-    ).toBe(
-      "https://www.mixcloud.com/widget/iframe/?hide_cover=1&autoplay=1&feed=%2Fa%2Fb%2F",
-    );
+    ).toBe("https://www.mixcloud.com/widget/iframe/?hide_cover=1&autoplay=1&feed=%2Fa%2Fb%2F");
     expect(
       embedUrlFor("youtube", "https://www.youtube.com/watch?v=abcDEF12345", "abcDEF12345", {
         autoplay: true,
