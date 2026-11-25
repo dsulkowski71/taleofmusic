@@ -23,7 +23,7 @@ export type ImportPreview = {
   /** Suggested tracklist — every entry is a proposal for the editor to check. */
   proposals: TrackProposal[];
   /** Where the proposals came from, for the editor's information. */
-  proposalOrigin: "platform_tracklist" | "description" | "comment" | "none";
+  proposalOrigin: "platform_tracklist" | "description" | "comment" | "pasted" | "none";
   /** Author of the comment the tracklist was taken from. */
   proposalAuthor: string | null;
   /** Plain-English notes shown in the editor (what could not be fetched and why). */

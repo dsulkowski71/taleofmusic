@@ -5,21 +5,24 @@ import { useId, useState, useTransition } from "react";
 import { previewImportAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { setPlatforms } from "@/features/dj-sets/platforms";
 import { SetEditor } from "@/features/set-editor/components/set-editor";
 import type { EditorSource, SetFormValues } from "@/features/set-editor/schema";
 import { proposalsToEntries } from "@/features/set-editor/proposals";
+import type { AutofilledPreview } from "@/server/import/autofill";
 import type { ImportPreview } from "@/server/import/import-service";
 
-function toEditor(preview: ImportPreview): { source: EditorSource; form: SetFormValues } {
+function toEditor(preview: AutofilledPreview): { source: EditorSource; form: SetFormValues } {
   const { platformTracklist: _tracklist, uploaderId: _uploaderId, ...source } = preview.source;
+  const { detected } = preview;
   return {
     source,
     form: {
-      displayTitle: "",
-      performers: "",
-      performedOn: "",
+      displayTitle: detected.displayTitle.slice(0, 300),
+      performers: detected.performers.slice(0, 1000),
+      performedOn: detected.performedOn,
+      occasion: detected.occasion,
       entries: proposalsToEntries(preview.proposals),
     },
   };
@@ -29,6 +32,7 @@ const originLabels: Record<ImportPreview["proposalOrigin"], string> = {
   platform_tracklist: "the platform's own tracklist",
   description: "the description",
   comment: "a comment",
+  pasted: "the text you pasted",
   none: "",
 };
 
@@ -37,7 +41,7 @@ export function NewSetFlow() {
   const inputId = useId();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [preview, setPreview] = useState<AutofilledPreview | null>(null);
   const [pending, startTransition] = useTransition();
 
   const onImport = (event: React.FormEvent) => {
@@ -81,6 +85,16 @@ export function NewSetFlow() {
               {originLabels[preview.proposalOrigin]}. Check each one — they are not confirmed.
             </p>
           ) : null}
+          {preview.detected.found.length > 0 ? (
+            <div className="mt-4 rounded-md border border-primary/40 p-4 text-sm">
+              <p className="font-semibold">Filled in automatically — check before saving:</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+                {preview.detected.found.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {preview.notes.length > 0 ? (
             <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
               {preview.notes.map((note) => (
@@ -111,17 +125,16 @@ export function NewSetFlow() {
         Link to the set
       </label>
       <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-        <Input
+        <Textarea
           id={inputId}
-          type="url"
-          inputMode="url"
+          rows={3}
           autoComplete="off"
-          placeholder="https://"
+          placeholder="https://…  — or paste the title, description and tracklist together with the link"
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={`${inputId}-message`}
-          className="h-12"
+          className="min-h-12 flex-1"
         />
         <Button type="submit" size="lg" className="h-12" disabled={pending || !url.trim()}>
           {pending ? "Loading…" : "Load details"}
@@ -134,6 +147,8 @@ export function NewSetFlow() {
           </FormMessage>
         ) : (
           <FormMessage id={`${inputId}-message`}>
+            Paste a link — or the whole description with the link and tracklist. Performers,
+            festival or event, date, stage and tracks are filled in automatically for you to check.
             Nothing is saved until you press “Save draft”.
           </FormMessage>
         )}

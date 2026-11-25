@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { serverEnv } from "@/config/env.server";
+import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { saveSetSchema, type SaveSetInput } from "@/features/set-editor/schema";
 import { isAppError, toAppError } from "@/lib/errors";
 import { requireAdmin } from "@/server/admin/require-admin";
 import { addArtistAlias, removeArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
+import { autofillPreview, splitPastedInput, type AutofilledPreview } from "@/server/import/autofill";
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
 import { changeSetSlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet, type SaveResult } from "@/server/sets/set-service";
@@ -20,14 +21,30 @@ function failure(error: unknown): { ok: false; message: string } {
   return { ok: false, message: appError.message };
 }
 
-export async function previewImportAction(url: string): Promise<ImportOutcome> {
+/**
+ * Accepts a link, or pasted text that contains the link (title, description, tracklist…).
+ * Returns the import preview with every detail that could be read pre-filled for checking.
+ */
+export async function previewImportAction(
+  pasted: string,
+): Promise<{ ok: true; preview: AutofilledPreview } | { ok: false; message: string }> {
   try {
     await requireAdmin();
-    const input = z.string().max(2048).parse(url);
-    return await importFromUrl(input, {
+    const input = z.string().max(50_000).parse(pasted);
+    const { url, text } = splitPastedInput(input);
+    if (!url) {
+      return {
+        ok: false,
+        message: "Add the link to the set (YouTube, SoundCloud or Mixcloud) — the rest is filled in from it.",
+      };
+    }
+    const outcome: ImportOutcome = await importFromUrl(url, {
       fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED,
       youtubeApiKey: serverEnv.YOUTUBE_API_KEY,
     });
+    if (!outcome.ok) return outcome;
+    const db = isDatabaseConfigured() ? getDb() : null;
+    return { ok: true, preview: await autofillPreview(db, outcome.preview, text) };
   } catch (error) {
     return failure(error);
   }
