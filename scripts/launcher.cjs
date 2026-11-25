@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS startup file run directly by Passenger. */
 /**
  * Startup file of the Node.js app on SEOHOST (Passenger). Deployments upload one archive,
  * releases/<timestamp>.tar.gz; on (re)start this unpacks the newest one into
