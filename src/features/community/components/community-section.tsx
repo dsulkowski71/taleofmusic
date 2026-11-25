@@ -101,6 +101,8 @@ export async function CommunitySection({
 
       {user ? (
         <SuggestForm
+          // A new row or "Missing a track" link opens the form fresh with that choice.
+          key={suggest}
           setId={set.id}
           rows={rows}
           initialPosition={initialPosition}

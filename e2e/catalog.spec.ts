@@ -84,9 +84,14 @@ test.describe("public pages", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "profile");
     const jsonLd = JSON.parse(
-      (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}",
-    ) as Record<string, unknown>;
-    expect(jsonLd).toMatchObject({ "@type": "MusicGroup", name: dj });
+      (await page.locator('script[type="application/ld+json"]').textContent()) ?? "[]",
+    ) as Record<string, unknown>[];
+    expect(jsonLd).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ "@type": "MusicGroup", name: dj }),
+        expect.objectContaining({ "@type": "BreadcrumbList" }),
+      ]),
+    );
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });

@@ -328,7 +328,7 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
                         className="size-4 accent-[var(--primary)]"
                         {...form.register(`entries.${index}.confirmed`)}
                       />
-                      Confirmed by artist or label
+                      Officially confirmed
                     </label>
                   </div>
                   <Button
