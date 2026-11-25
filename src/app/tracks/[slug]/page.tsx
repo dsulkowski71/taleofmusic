@@ -15,6 +15,8 @@ import {
   type PublicTrack,
   type PublicTrackLookup,
 } from "@/server/catalog/tracks";
+import { mediaPlatformNames, searchLinks } from "@/features/tracks/media-links";
+import { acceptedLinksBySlug } from "@/server/community/media-links";
 import { getDb } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +98,7 @@ export default async function TrackPage({ params }: Props) {
   if (result.kind === "redirect") permanentRedirect(`/tracks/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
   const { track } = result;
+  const links = (await acceptedLinksBySlug(getDb(), [track.slug]))[track.slug] ?? [];
 
   const url = absoluteUrl(`/tracks/${track.slug}`);
   const main = mainArtists(track);
@@ -163,6 +166,47 @@ export default async function TrackPage({ params }: Props) {
             </span>
           </p>
         ) : null}
+        {(() => {
+          const find = searchLinks(main.map((c) => c.name).join(", ") || null, track.title);
+          const chip =
+            "inline-flex rounded-full border border-input bg-card px-3 py-1 text-sm font-semibold hover:border-primary hover:text-primary";
+          return (
+            <div className="mt-6 space-y-3 text-sm">
+              {links.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-muted-foreground">Listen or buy</span>
+                  {links.map((link) => (
+                    <a
+                      key={link.platform}
+                      href={link.url}
+                      target="_blank"
+                      rel="nofollow noopener noreferrer"
+                      className={chip}
+                    >
+                      {mediaPlatformNames[link.platform]}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              {find.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-muted-foreground">Find it on</span>
+                  {find.map((item) => (
+                    <a
+                      key={item.name}
+                      href={item.url}
+                      target="_blank"
+                      rel="nofollow noopener noreferrer"
+                      className={chip}
+                    >
+                      {item.name}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          );
+        })()}
       </header>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

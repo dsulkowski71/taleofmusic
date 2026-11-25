@@ -209,6 +209,47 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
   await editor.context().close();
 });
 
+test("row menu: copy a link, find the track, add a media link that shows after a check", async ({
+  browser,
+}) => {
+  const page = await memberPage(browser);
+  await page.goto(`/search?q=${encodeURIComponent(`community night ${run}`)}`);
+  await page.getByRole("link", { name: setTitle }).first().click();
+  await page.getByRole("button", { name: "More for track 2" }).click();
+  await page.getByRole("button", { name: "Copy link to this position" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /copied|#t2/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Beatport" })).toHaveAttribute(
+    "href",
+    /beatport\.com\/search\?q=Secret%20Artist/,
+  );
+  await page.getByRole("button", { name: "Add a media link" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a media link" });
+  await dialog.getByLabel("Link to the track").fill("https://evil.example/track");
+  await dialog.getByRole("button", { name: "Add link" }).click();
+  await expect(dialog.getByText(/Use a link from/)).toBeVisible();
+  await dialog.getByLabel("Link to the track").fill(`https://open.spotify.com/track/${run}?si=x`);
+  await dialog.getByRole("button", { name: "Add link" }).click();
+  await expect(dialog.getByText(/shows after a moderator checks it/)).toBeVisible();
+  await page.screenshot({ path: "test-results/screens/tracklist-media-link.png" });
+  await page.context().close();
+
+  const editor = await editorPage(browser);
+  await editor.goto("/admin/media-links");
+  await editor.getByRole("button", { name: `Accept Spotify link for ${idTitle}` }).click();
+  await expect(editor.getByRole("button", { name: `Accept Spotify link for ${idTitle}` })).toHaveCount(0);
+  await editor.context().close();
+
+  const visitor = await browser.newPage();
+  await visitor.goto(`/search?q=${encodeURIComponent(`community night ${run}`)}`);
+  await visitor.getByRole("link", { name: setTitle }).first().click();
+  const row = visitor.locator("#t2");
+  await expect(row.getByRole("link", { name: "Spotify", exact: true })).toHaveAttribute(
+    "href",
+    `https://open.spotify.com/track/${run}`,
+  );
+  await visitor.close();
+});
+
 test("the editor can make a member a moderator", async ({ browser }) => {
   const editor = await editorPage(browser);
   await editor.goto("/admin/users");

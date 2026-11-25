@@ -19,6 +19,8 @@ import {
 import { CommunitySection } from "@/features/community/components/community-section";
 import { editionName } from "@/features/occasions/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
+import { getCurrentUser } from "@/server/auth/session";
+import { acceptedLinksBySlug } from "@/server/community/media-links";
 import { getDb } from "@/server/db/client";
 import {
   getPublicSetBySlug,
@@ -101,6 +103,13 @@ export default async function SetPage({ params, searchParams }: Props) {
   if (result.kind === "redirect") permanentRedirect(`/sets/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
   const { set } = result;
+  const [user, mediaLinks] = await Promise.all([
+    getCurrentUser(),
+    acceptedLinksBySlug(
+      getDb(),
+      set.entries.map((e) => e.trackSlug).filter((slug): slug is string => Boolean(slug)),
+    ),
+  ]);
 
   const heading = setPageHeading(set.displayTitle);
   const url = absoluteUrl(`/sets/${set.slug}`);
@@ -271,6 +280,10 @@ export default async function SetPage({ params, searchParams }: Props) {
           entries={set.entries}
           youtubeUrl={youtube?.url ?? null}
           suggestPath={set.visibility === "published" ? `/sets/${set.slug}` : undefined}
+          actions={
+            set.visibility === "published" ? { setId: set.id, signedIn: Boolean(user) } : undefined
+          }
+          mediaLinks={mediaLinks}
         />
       </section>
 

@@ -58,6 +58,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin/moderation" className="font-medium hover:text-primary">
           Moderation
         </Link>
+        <Link href="/admin/media-links" className="font-medium hover:text-primary">
+          Media links
+        </Link>
         <Link href="/admin/reports" className="font-medium hover:text-primary">
           Reports
         </Link>

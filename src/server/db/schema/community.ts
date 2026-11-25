@@ -15,6 +15,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import { tracks } from "./catalog";
 import { djSets, tracklistEntries } from "./dj-sets";
 import { timestamps } from "./columns";
 
@@ -270,4 +271,41 @@ export const emailTokens = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("email_tokens_user_idx").on(t.userId, t.purpose)],
+);
+
+export const mediaPlatform = pgEnum("media_platform", [
+  "beatport",
+  "spotify",
+  "apple_music",
+  "youtube",
+  "soundcloud",
+  "bandcamp",
+  "traxsource",
+]);
+export const mediaLinkStatus = pgEnum("media_link_status", ["pending", "accepted", "rejected"]);
+
+/**
+ * Links to where a verified track can be heard or bought, added by members. Shown publicly only
+ * after a moderator accepts them. The server never fetches these addresses.
+ */
+export const trackMediaLinks = pgTable(
+  "track_media_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trackId: uuid("track_id")
+      .notNull()
+      .references(() => tracks.id, { onDelete: "cascade" }),
+    platform: mediaPlatform("platform").notNull(),
+    url: varchar("url", { length: 500 }).notNull(),
+    status: mediaLinkStatus("status").notNull().default("pending"),
+    /** The set the member was looking at (context for the moderator). */
+    djSetId: uuid("dj_set_id").references(() => djSets.id, { onDelete: "set null" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("track_media_links_track_url_unique").on(t.trackId, t.url),
+    index("track_media_links_status_idx").on(t.status, t.createdAt),
+  ],
 );

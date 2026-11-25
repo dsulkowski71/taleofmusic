@@ -1,7 +1,10 @@
 import { BadgeCheck, CircleCheck } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { TrackActions } from "@/features/dj-sets/components/track-actions";
 import { youtubeTimeLink } from "@/features/dj-sets/seo";
+import { mediaPlatformNames, searchLinks } from "@/features/tracks/media-links";
+import type { AcceptedMediaLink } from "@/server/community/media-links";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import type { PublicSet } from "@/server/sets/public-sets";
 
@@ -11,13 +14,23 @@ type TracklistProps = {
   youtubeUrl: string | null;
   /** Path of the set page; when given, each open row links to the suggestion form. */
   suggestPath?: string;
+  /** Published set: row menus (copy link, find the track, add a media link). */
+  actions?: { setId: string; signedIn: boolean };
+  /** Accepted media links per track slug. */
+  mediaLinks?: Record<string, AcceptedMediaLink[]>;
 };
 
 /**
  * Public tracklist. Rows that nobody verified are presented as such — the page never
  * claims that a proposed track is certain. Verified rows link to their track page.
  */
-export function Tracklist({ entries, youtubeUrl, suggestPath }: TracklistProps) {
+export function Tracklist({
+  entries,
+  youtubeUrl,
+  suggestPath,
+  actions,
+  mediaLinks = {},
+}: TracklistProps) {
   if (entries.length === 0) {
     return (
       <p className="mt-4 text-muted-foreground">
@@ -45,10 +58,15 @@ export function Tracklist({ entries, youtubeUrl, suggestPath }: TracklistProps) 
               ? youtubeTimeLink(youtubeUrl, entry.startSeconds)
               : null;
           const isId = entry.identification === "unidentified";
+          const links = entry.trackSlug ? (mediaLinks[entry.trackSlug] ?? []) : [];
+          const label = isId && !entry.title
+            ? `Track ${entry.position}: ID`
+            : `Track ${entry.position}: ${[entry.artist, entry.title].filter(Boolean).join(" – ")}`;
           return (
             <li
               key={entry.position}
-              className="grid grid-cols-[2.5rem_4.5rem_1fr] items-baseline gap-3 py-3 sm:grid-cols-[3rem_5rem_1fr]"
+              id={`t${entry.position}`}
+              className="grid scroll-mt-24 grid-cols-[2.5rem_4.5rem_1fr_auto] items-baseline gap-3 py-3 target:bg-accent sm:grid-cols-[3rem_5rem_1fr_auto]"
             >
               <span className="tabular text-sm text-muted-foreground">{entry.position}.</span>
               <span className="tabular text-sm">
@@ -118,6 +136,34 @@ export function Tracklist({ entries, youtubeUrl, suggestPath }: TracklistProps) 
                   >
                     {isId ? "Submit an ID" : "Suggest an edit"}
                   </Link>
+                ) : null}
+                {links.length > 0 ? (
+                  <span className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Listen or buy">
+                    {links.map((link) => (
+                      <a
+                        key={link.platform}
+                        href={link.url}
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        className="inline-flex rounded-full border border-input bg-card px-2.5 py-0.5 text-xs font-semibold hover:border-primary hover:text-primary"
+                      >
+                        {mediaPlatformNames[link.platform]}
+                      </a>
+                    ))}
+                  </span>
+                ) : null}
+              </span>
+              <span className="self-start">
+                {actions && suggestPath ? (
+                  <TrackActions
+                    setId={actions.setId}
+                    position={entry.position}
+                    setPath={suggestPath}
+                    trackLabel={label}
+                    signedIn={actions.signedIn}
+                    canAddLink={entry.identification === "identified" && Boolean(entry.trackSlug)}
+                    search={isId ? [] : searchLinks(entry.artist, entry.title)}
+                  />
                 ) : null}
               </span>
             </li>

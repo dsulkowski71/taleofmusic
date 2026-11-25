@@ -21,6 +21,7 @@ import {
 } from "@/server/import/autofill";
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
+import { decideMediaLink } from "@/server/community/media-links";
 import { closeReport } from "@/server/community/reports";
 import { changeSetSlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet, type SaveResult } from "@/server/sets/set-service";
@@ -330,6 +331,35 @@ export async function closeReportAction(
       });
     });
     revalidatePath("/admin/reports");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/* ---------- Media links (where a track can be heard or bought) ---------- */
+
+export async function decideMediaLinkAction(
+  linkId: string,
+  decision: "accepted" | "rejected",
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const actor = await requireAdmin();
+    const id = z.uuid().parse(linkId);
+    const status = z.enum(["accepted", "rejected"]).parse(decision);
+    const result = await getDb().transaction(async (tx) => {
+      const decided = await decideMediaLink(tx, id, status);
+      if (!decided.ok) return decided;
+      await recordAudit(tx, actor, {
+        action: `media_link.${status === "accepted" ? "accept" : "reject"}`,
+        entityKind: "track",
+        entityId: decided.trackId,
+        summary: `${status === "accepted" ? "Accepted" : "Rejected"} media link ${decided.url}`,
+      });
+      return decided;
+    });
+    if (!result.ok) return result;
+    revalidatePath("/admin/media-links");
     return { ok: true };
   } catch (error) {
     return failure(error);
