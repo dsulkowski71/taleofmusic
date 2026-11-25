@@ -121,6 +121,7 @@ test("a similar name waits in review and merges only on request", async ({ page 
   await page.getByRole("link", { name: djTypo, exact: true }).click();
   await expect(page.getByText(/possible duplicate/)).toBeVisible();
   await page.getByRole("link", { name: "Open the public page" }).click();
+  await expect(page).toHaveURL(/\/artists\/[a-z0-9-]+$/);
   typoSlug = new URL(page.url()).pathname.split("/").pop() ?? "";
   expect(typoSlug).not.toBe(artistSlug);
 
