@@ -49,16 +49,19 @@ const isOpen = (status: SubmissionStatus) => OPEN_STATUSES.includes(status);
 
 /* ---------- Submitting ---------- */
 
+/** `user` is null for a visitor without an account (limited per network by the caller). */
 export async function createSubmission(
   db: DbExecutor,
-  user: { id: string },
+  user: { id: string } | null,
   input: unknown,
 ): Promise<{ ok: true; submissionId: string } | Fail> {
   const parsed = submissionSchema.safeParse(input);
   if (!parsed.success) return firstIssue(parsed.error);
   const value = parsed.data;
 
-  const [recent] = await db
+  const [recent] = !user
+    ? [{ n: 0 }]
+    : await db
     .select({ n: count() })
     .from(submissions)
     .where(
@@ -190,7 +193,7 @@ export async function createSubmission(
       proposedTitle: title,
       proposedVersion: version || null,
       details: value.details || null,
-      userId: user.id,
+      userId: user?.id ?? null,
       fingerprint,
     })
     .returning({ id: submissions.id });
@@ -199,7 +202,7 @@ export async function createSubmission(
     submissionId: created.id,
     action: "created",
     toStatus: "submitted",
-    actorUserId: user.id,
+    actorUserId: user?.id ?? null,
     actorRole: "user",
   });
   if (value.evidenceUrl) {
@@ -334,7 +337,8 @@ export type SubmissionSummary = {
   snapshot: string | null;
   proposal: { artist: string; title: string; version: string | null };
   details: string | null;
-  submitter: { id: string; displayName: string; profileSlug: string | null };
+  /** id is null for a visitor without an account. */
+  submitter: { id: string | null; displayName: string; profileSlug: string | null };
   votes: { up: number; down: number };
   duplicateOfId: string | null;
   createdAt: Date;
@@ -357,7 +361,7 @@ const summaryFields = {
   version: submissions.proposedVersion,
   details: submissions.details,
   userId: users.id,
-  displayName: users.displayName,
+  displayName: sql<string>`COALESCE(${users.displayName}, 'a visitor')`,
   /** Public profile address, only when the member made the profile public. */
   profileSlug: sql<string | null>`CASE WHEN ${users.profilePublic} THEN ${users.profileSlug} END`,
   duplicateOfId: submissions.duplicateOfId,
@@ -376,7 +380,7 @@ function baseQuery(db: DbExecutor) {
     .select(summaryFields)
     .from(submissions)
     .innerJoin(djSets, eq(djSets.id, submissions.djSetId))
-    .innerJoin(users, eq(users.id, submissions.userId));
+    .leftJoin(users, eq(users.id, submissions.userId));
 }
 
 type SummaryRow = Awaited<ReturnType<typeof baseQuery>>[number];
@@ -547,7 +551,7 @@ export async function getSubmissionDetail(
             ? "You"
             : `Submitter (${summary.submitter.displayName})`
           : e.actorRole === "user"
-            ? (e.actorName ?? "Member")
+            ? (e.actorName ?? (e.actorUserId ? "Member" : "Visitor"))
             : "Moderator",
       note: e.note,
       createdAt: e.createdAt,

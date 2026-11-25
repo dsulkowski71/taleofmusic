@@ -122,12 +122,20 @@ export function Omnibox({
       <label htmlFor={inputId} className="sr-only">
         {label}
       </label>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
+      <div
+        className={cn(
+          "flex flex-col gap-3 sm:flex-row",
+          // Home page: one dark capsule with the button inside, like a player's search deck.
+          large &&
+            "flex-row items-center gap-2 rounded-full bg-black p-2 pl-1 shadow-[0_24px_60px_-24px_rgb(91_61_245/0.75)] ring-1 ring-white/10 focus-within:ring-2 focus-within:ring-primary",
+        )}
+      >
+        <div className="relative min-w-0 flex-1">
           {isLink ? (
             <Link2
               className={cn(
-                "pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-primary",
+                "pointer-events-none absolute top-1/2 left-4 -translate-y-1/2",
+                large ? "text-lilac" : "text-primary",
                 large ? "size-6" : "size-5",
               )}
               aria-hidden="true"
@@ -135,7 +143,8 @@ export function Omnibox({
           ) : (
             <Search
               className={cn(
-                "pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground",
+                "pointer-events-none absolute top-1/2 left-4 -translate-y-1/2",
+                large ? "text-white/60" : "text-muted-foreground",
                 large ? "size-6" : "size-5",
               )}
               aria-hidden="true"
@@ -159,8 +168,10 @@ export function Omnibox({
             onKeyDown={onKeyDown}
             onFocus={() => setOpen(true)}
             className={cn(
-              "border-2 pl-12 focus-visible:border-primary",
-              large ? "h-14 text-lg md:text-lg" : "h-12",
+              "pl-12",
+              large
+                ? "h-14 rounded-full border-0 bg-transparent text-lg text-white placeholder:text-white/55 focus-visible:ring-0 focus-visible:ring-offset-0 md:text-lg"
+                : "h-12 border-2 focus-visible:border-primary",
             )}
             {...form.register("q", {
               onChange: () => {
@@ -250,7 +261,10 @@ export function Omnibox({
           type="submit"
           size="lg"
           aria-busy={navigating || undefined}
-          className={cn(large ? "h-14 px-8 text-lg" : "h-12", navigating && "opacity-70")}
+          className={cn(
+            large ? "h-12 shrink-0 rounded-full px-5 text-base sm:h-14 sm:px-8 sm:text-lg" : "h-12",
+            navigating && "opacity-70",
+          )}
         >
           {navigating ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
           {isLink ? "Add this set" : "Search"}

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { mainNav } from "@/config/navigation";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { siteConfig } from "@/config/site";
+import { cn } from "@/lib/utils";
 import { setPlatforms } from "@/features/dj-sets/platforms";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { SpinBadge } from "@/features/home/components/spin-badge";
@@ -97,12 +98,21 @@ export default async function HomePage() {
         <Omnibox size="large" className="mt-6 max-w-4xl" />
         <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
           <span className="mr-1 text-muted-foreground">Sets from</span>
-          {Object.values(setPlatforms).map((platform) => (
+          {(Object.keys(setPlatforms) as (keyof typeof setPlatforms)[]).map((id) => (
             <span
-              key={platform.name}
-              className="inline-flex h-9 items-center rounded-full border border-input bg-card px-4 font-semibold"
+              key={id}
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-black px-4 font-semibold text-white"
             >
-              {platform.name}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2.5 rounded-full",
+                  id === "youtube" && "bg-[#ff3b30]",
+                  id === "soundcloud" && "bg-[#ff7a00]",
+                  id === "mixcloud" && "bg-lilac",
+                )}
+              />
+              {setPlatforms[id].name}
             </span>
           ))}
         </div>

@@ -8,11 +8,11 @@ import { siteConfig } from "@/config/site";
 
 export function SiteHeader() {
   return (
-    <header className="relative border-b border-border">
+    <header className="relative bg-black text-white">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="mr-auto rounded-sm" aria-label={`${siteConfig.name} home`}>
+        <Link href="/" className="mr-auto rounded-sm focus-visible:ring-white" aria-label={`${siteConfig.name} home`}>
           <Image
-            src="/brand/taleofmusic-logo-dark.png"
+            src="/brand/taleofmusic-logo-light.png"
             alt=""
             width={141}
             height={84}
@@ -24,12 +24,12 @@ export function SiteHeader() {
 
         <MainNav />
 
-        <Button asChild variant="ghost" size="icon">
+        <Button asChild variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white">
           <Link href="/search" aria-label="Search">
             <Search className="size-5" aria-hidden="true" />
           </Link>
         </Button>
-        <Button asChild variant="ghost" size="icon">
+        <Button asChild variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white">
           <Link href="/account" aria-label="Your account">
             <UserRound className="size-5" aria-hidden="true" />
           </Link>

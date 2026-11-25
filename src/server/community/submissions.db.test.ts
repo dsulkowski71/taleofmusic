@@ -138,6 +138,21 @@ describe("submission life cycle", () => {
     expect(notId).toMatchObject({ ok: false, field: "position" });
   });
 
+  it("takes a suggestion from a visitor without an account", async () => {
+    const result = await createSubmission(
+      db,
+      null,
+      suggestion({ kind: "correction", position: 1, artist: "", title: `Guest Fix ${tag}`, details: "" }),
+    );
+    if (!result.ok) throw new Error(result.message);
+    const detail = await getSubmissionDetail(db, result.submissionId);
+    expect(detail).toMatchObject({
+      status: "submitted",
+      submitter: { id: null, displayName: "a visitor" },
+    });
+    expect(detail?.events[0]?.actor).toBe("Visitor");
+  });
+
   it("counts votes but never changes the status or the tracklist", async () => {
     expect((await voteOnSubmission(db, { id: alice }, id, 1)).ok).toBe(false); // own suggestion
     for (let i = 0; i < 5; i += 1) {

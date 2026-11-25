@@ -25,8 +25,8 @@ export function MainNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium transition-colors hover:text-primary",
-                  active ? "text-primary" : "text-foreground",
+                  "rounded-full px-3 py-2 text-sm font-semibold transition-colors hover:bg-white/10 hover:text-white",
+                  active ? "bg-white/10 text-lilac" : "text-white/80",
                 )}
               >
                 {item.title}

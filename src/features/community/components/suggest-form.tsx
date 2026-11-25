@@ -5,7 +5,6 @@ import { submitSuggestionAction, type FormState } from "@/app/account/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import type { SubmissionKind } from "@/features/community/schema";
 
 export type SuggestRow = { position: number; label: string; isId: boolean; confirmed: boolean };
@@ -192,25 +191,6 @@ export function SuggestForm({ setId, rows, initialPosition, initialKind }: Props
             <FormMessage tone="error">{errorFor("evidenceUrl")}</FormMessage>
           ) : null}
         </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={f("details")} className="text-sm font-semibold">
-          How do you know?
-        </label>
-        <Textarea
-          id={f("details")}
-          name="details"
-          rows={3}
-          maxLength={2000}
-          required
-          aria-describedby={f("details-hint")}
-          aria-invalid={errorFor("details") ? true : undefined}
-        />
-        <p id={f("details-hint")} className="text-xs text-muted-foreground">
-          E.g. &ldquo;Played on the label&apos;s radio show&rdquo; or &ldquo;Shazam at 41:20&rdquo;.
-          A moderator reads this before deciding.
-        </p>
-        {errorFor("details") ? <FormMessage tone="error">{errorFor("details")}</FormMessage> : null}
       </div>
       {state && !state.ok && !state.field ? (
         <FormMessage tone="error">{state.message}</FormMessage>

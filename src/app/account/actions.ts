@@ -129,10 +129,8 @@ export async function signOutAction(): Promise<void> {
 
 export async function submitSuggestionAction(_: FormState, form: FormData): Promise<FormState> {
   try {
+    // No account needed: every suggestion waits for a moderator anyway.
     const user = await getCurrentUser();
-    if (!user) return { ok: false, message: "Sign in to send a suggestion." };
-    const unverified = needsVerification(user);
-    if (unverified) return unverified;
     if (!submitLimiter.take(clientKey(await headers())).ok) {
       return { ok: false, message: "Too many suggestions from your network. Try again later." };
     }
@@ -152,10 +150,12 @@ export async function submitSuggestionAction(_: FormState, form: FormData): Prom
     };
     const result = await createSubmission(getDb(), user, input);
     if (!result.ok) return result;
-    revalidatePath("/account");
+    if (user) revalidatePath("/account");
     return {
       ok: true,
-      message: "Thanks! Your suggestion is waiting for a moderator. Follow it in your account.",
+      message: user
+        ? "Thanks! Your suggestion is waiting for a moderator. Follow it in your account."
+        : "Thanks! A moderator will check your suggestion before the tracklist changes.",
     };
   } catch (error) {
     return fail(error);

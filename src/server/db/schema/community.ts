@@ -114,9 +114,8 @@ export const submissions = pgTable(
     proposedVersion: varchar("proposed_version", { length: 200 }),
     /** Free-text explanation from the submitter (plain text, never rendered as HTML). */
     details: varchar("details", { length: 2000 }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    /** NULL = sent by a visitor without an account (moderated like any other). */
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
     duplicateOfId: uuid("duplicate_of_id").references((): AnyPgColumn => submissions.id, {
       onDelete: "set null",
     }),

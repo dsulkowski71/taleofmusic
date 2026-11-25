@@ -44,6 +44,7 @@ export function MobileNav() {
         ref={buttonRef}
         variant="ghost"
         size="icon"
+        className="text-white hover:bg-white/10 hover:text-white"
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={open ? "Close menu" : "Open menu"}

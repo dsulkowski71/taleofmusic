@@ -1,6 +1,5 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { SuggestForm, type SuggestRow } from "@/features/community/components/suggest-form";
 import { VoteButtons } from "@/features/community/components/vote-buttons";
 import { submissionKindLabels } from "@/features/community/schema";
@@ -99,27 +98,23 @@ export async function CommunitySection({
         </div>
       ) : null}
 
-      {user ? (
-        <SuggestForm
-          // A new row or "Missing a track" link opens the form fresh with that choice.
-          key={suggest}
-          setId={set.id}
-          rows={rows}
-          initialPosition={initialPosition}
-          initialKind={initialKind}
-        />
-      ) : (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-muted-foreground">
-            Sign in to submit an ID, suggest an edit or add a missing track.
-          </p>
-          <Button asChild variant="outline">
-            <Link href={`/sign-in?next=${encodeURIComponent(next)}` as Route}>
-              Sign in to suggest
-            </Link>
-          </Button>
-        </div>
+      {user ? null : (
+        <p className="mt-2 text-sm text-muted-foreground">
+          No account needed — a moderator checks every suggestion.{" "}
+          <Link href={`/sign-in?next=${encodeURIComponent(next)}` as Route} className="underline">
+            Sign in
+          </Link>{" "}
+          to follow yours and vote on others.
+        </p>
       )}
+      <SuggestForm
+        // A new row or "Missing a track" link opens the form fresh with that choice.
+        key={suggest}
+        setId={set.id}
+        rows={rows}
+        initialPosition={initialPosition}
+        initialKind={initialKind}
+      />
     </section>
   );
 }

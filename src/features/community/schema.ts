@@ -68,10 +68,11 @@ export const submissionSchema = z
     artist: text(300),
     title: text(300),
     version: text(200),
-    /** Required: how the person knows (a radio show, an official post, Shazam at 41:20…). */
+    /** Optional note for the moderator. */
     details: text(2000)
-      .min(10, "Explain how you know, in a sentence (at least 10 characters).")
-      .refine(fewLinks, "Use at most two links in the explanation."),
+      .refine(fewLinks, "Use at most two links in the explanation.")
+      .optional()
+      .default(""),
     evidenceUrl,
     website: honeypot,
   })

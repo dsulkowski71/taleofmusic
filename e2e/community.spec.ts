@@ -89,7 +89,7 @@ test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) =
   const item = page.getByRole("listitem").filter({ hasText: setTitle });
   await item.getByRole("link", { name: "I know this track" }).click();
   await expect(page).toHaveURL(/suggest=2/);
-  await page.getByRole("link", { name: "Sign in to suggest" }).click();
+  await page.locator("#suggest").getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Create an account" }).click();
   await page.getByLabel("Name shown with your suggestions").fill(member.name);
   await page.getByLabel("Email").fill(member.email);
@@ -107,10 +107,6 @@ test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) =
   await expect(page.getByLabel("Track in the tracklist")).toHaveValue("2");
   await page.getByLabel("Artist", { exact: true }).fill("Secret Artist");
   await page.getByLabel("Title", { exact: true }).fill(idTitle);
-  await page.getByRole("button", { name: "Send suggestion" }).click();
-  // The explanation is required.
-  await expect(page.getByText("Explain how you know")).toBeVisible();
-  await page.getByLabel("How do you know?").fill("Heard it on the label's radio show.");
   await page.getByRole("button", { name: "Send suggestion" }).click();
   await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
   memberState = await page.context().storageState();
@@ -182,7 +178,6 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
   await expect(page.getByRole("radio", { name: /Suggest an edit/ })).toBeChecked();
   await expect(page.getByLabel("Track in the tracklist")).toHaveValue("3");
   await page.getByLabel("Artist", { exact: true }).fill(`Real Closer ${run}`);
-  await page.getByLabel("How do you know?").fill("The artist's own upload credits them.");
   await page.getByRole("button", { name: "Send suggestion" }).click();
   await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
 
@@ -194,7 +189,6 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
   await page.getByLabel("Time", { exact: true }).fill("6:00");
   await page.getByLabel("Artist", { exact: true }).fill("Gap Artist");
   await page.getByLabel("Title", { exact: true }).fill(`Gap Tune ${run}`);
-  await page.getByLabel("How do you know?").fill("Shazam at 6:00 in the recording.");
   await page.getByRole("button", { name: "Send suggestion" }).click();
   // On failure, the whole section text shows which message the form gave.
   await expect(page.locator("#suggest")).toContainText(
@@ -206,7 +200,6 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
   await page.getByLabel("Time", { exact: true }).fill("6:10");
   await page.getByLabel("Artist", { exact: true }).fill("Someone");
   await page.getByLabel("Title", { exact: true }).fill(`Near Tune ${run}`);
-  await page.getByLabel("How do you know?").fill("I think something plays here too.");
   await page.getByRole("button", { name: "Send suggestion" }).click();
   await expect(page.getByText(/within 15 seconds/)).toBeVisible();
   // What was typed stays in the form after the message.
@@ -421,4 +414,15 @@ test("a member can delete their account", async ({ browser }) => {
   await page.goto("/account");
   await expect(page).toHaveURL(/\/sign-in/);
   await page.context().close();
+});
+
+test("a visitor without an account sends an edit; it waits for a moderator", async ({ page }) => {
+  await page.goto("/sets");
+  await page.getByRole("link", { name: setTitle, exact: true }).click();
+  await expect(page.locator("#suggest")).toContainText("No account needed");
+  await page.getByRole("radio", { name: /Suggest an edit/ }).check();
+  await page.getByLabel("Track in the tracklist").selectOption("1");
+  await page.getByLabel("Title", { exact: true }).fill(`Visitor Fix ${run}`);
+  await page.getByRole("button", { name: "Send suggestion" }).click();
+  await expect(page.getByText(/A moderator will check your suggestion/)).toBeVisible();
 });

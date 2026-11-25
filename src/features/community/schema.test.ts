@@ -26,9 +26,9 @@ describe("submissionSchema", () => {
     expect(submissionSchema.safeParse({ ...base, title: " " }).success).toBe(false);
   });
 
-  it("needs an explanation of at least 10 characters", () => {
-    expect(submissionSchema.safeParse({ ...base, details: "" }).success).toBe(false);
-    expect(submissionSchema.safeParse({ ...base, details: "trust me" }).success).toBe(false);
+  it("needs no explanation (the note for the moderator is optional)", () => {
+    expect(submissionSchema.safeParse({ ...base, details: "" }).success).toBe(true);
+    expect(submissionSchema.safeParse({ ...base, details: undefined }).success).toBe(true);
   });
 
   it("lets an edit leave artist and title empty (keeps the current ones)", () => {
