@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   index,
   integer,
@@ -39,10 +40,16 @@ export const users = pgTable(
     role: userRole("role").notNull().default("user"),
     status: userStatus("status").notNull().default("active"),
     lastSignInAt: timestamp("last_sign_in_at", { withTimezone: true }),
+    /** Set when the person opened a link sent to this address. */
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    /** Public profile page (/members/<slug>) — off unless the person turns it on. */
+    profilePublic: boolean("profile_public").notNull().default(false),
+    profileSlug: varchar("profile_slug", { length: 80 }),
     ...timestamps,
   },
   (t) => [
     unique("users_email_unique").on(t.email),
+    unique("users_profile_slug_unique").on(t.profileSlug),
     check("users_email_lowercase", sql`${t.email} = lower(${t.email})`),
     check("users_display_name_not_blank", sql`length(trim(${t.displayName})) > 0`),
   ],
@@ -234,4 +241,32 @@ export const contentReports = pgTable(
     index("content_reports_status_idx").on(t.status, t.createdAt),
     check("content_reports_path", sql`${t.pagePath} ~ '^/'`),
   ],
+);
+
+export const emailTokenPurpose = pgEnum("email_token_purpose", [
+  "sign_in",
+  "verify_email",
+  "reset_password",
+  "change_email",
+]);
+
+/**
+ * One-time links sent by email. Only a SHA-256 hash of the token is stored; a token works once
+ * and only until it expires.
+ */
+export const emailTokens = pgTable(
+  "email_tokens",
+  {
+    tokenHash: varchar("token_hash", { length: 64 }).primaryKey(),
+    purpose: emailTokenPurpose("purpose").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** For change_email: the new address (becomes the account email when the link is opened). */
+    newEmail: varchar("new_email", { length: 254 }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("email_tokens_user_idx").on(t.userId, t.purpose)],
 );

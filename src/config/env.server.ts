@@ -36,6 +36,17 @@ const serverEnvSchema = z.object({
    * (all requests from one address) use a higher value.
    */
   RATE_LIMIT_SCALE: z.preprocess(emptyToUndefined, z.coerce.number().min(1).max(1000).default(1)),
+  /**
+   * How emails are sent: "smtp" (production), "file" (tests: JSON files in MAIL_OUTBOX_DIR),
+   * "log" (development: printed to the server log). Unset = email features are off.
+   */
+  MAIL_TRANSPORT: z.preprocess(emptyToUndefined, z.enum(["smtp", "file", "log"]).optional()),
+  MAIL_FROM: z.preprocess(emptyToUndefined, z.string().max(200).default("TALEOFMUSIC <contact@taleofmusic.com>")),
+  SMTP_HOST: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
+  SMTP_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65535).default(465)),
+  SMTP_USER: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
+  SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
+  MAIL_OUTBOX_DIR: z.preprocess(emptyToUndefined, z.string().max(500).optional()),
   /** Secret for /api/maintenance (daily cron). Unset = the endpoint is off. */
   MAINTENANCE_TOKEN: z.preprocess(emptyToUndefined, z.string().min(24).max(256).optional()),
 });
@@ -62,6 +73,13 @@ export const serverEnv = parseServerEnv({
   SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED,
   RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE,
   MAINTENANCE_TOKEN: process.env.MAINTENANCE_TOKEN,
+  MAIL_TRANSPORT: process.env.MAIL_TRANSPORT,
+  MAIL_FROM: process.env.MAIL_FROM,
+  SMTP_HOST: process.env.SMTP_HOST,
+  SMTP_PORT: process.env.SMTP_PORT,
+  SMTP_USER: process.env.SMTP_USER,
+  SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+  MAIL_OUTBOX_DIR: process.env.MAIL_OUTBOX_DIR,
 });
 
 /** True when the database connection string is set. */

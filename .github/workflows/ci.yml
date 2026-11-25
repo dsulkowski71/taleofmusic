@@ -50,10 +50,12 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [ -f pnpm-lock.yaml ]; then
+          # Pull requests must ship an up-to-date lockfile. On pushes a dependency change
+          # updates the lockfile, which the formatting step below commits.
+          if [ -f pnpm-lock.yaml ] && [ "${{ github.event_name }}" = "pull_request" ]; then
             pnpm install --frozen-lockfile
           else
-            pnpm install
+            pnpm install --no-frozen-lockfile
           fi
 
       # Migrations are generated from src/server/db/schema. On pushes they are committed below;
@@ -133,6 +135,8 @@ jobs:
           ADMIN_PASSWORD: ci-only-password-not-a-secret
           SET_IMPORT_FETCH_ENABLED: "false"
           RATE_LIMIT_SCALE: "50"
+          MAIL_TRANSPORT: file
+          MAIL_OUTBOX_DIR: ${{ github.workspace }}/test-results/outbox
 
       # Screenshots for visual review, kept on a separate branch (never merged into main).
       - name: Publish page screenshots to ci-screenshots branch

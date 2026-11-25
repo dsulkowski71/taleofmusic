@@ -257,7 +257,7 @@ export type SubmissionSummary = {
   snapshot: string | null;
   proposal: { artist: string; title: string; version: string | null };
   details: string | null;
-  submitter: { id: string; displayName: string };
+  submitter: { id: string; displayName: string; profileSlug: string | null };
   votes: { up: number; down: number };
   duplicateOfId: string | null;
   createdAt: Date;
@@ -281,6 +281,8 @@ const summaryFields = {
   details: submissions.details,
   userId: users.id,
   displayName: users.displayName,
+  /** Public profile address, only when the member made the profile public. */
+  profileSlug: sql<string | null>`CASE WHEN ${users.profilePublic} THEN ${users.profileSlug} END`,
   duplicateOfId: submissions.duplicateOfId,
   createdAt: submissions.createdAt,
   updatedAt: submissions.updatedAt,
@@ -313,7 +315,7 @@ function toSummary(r: SummaryRow): SubmissionSummary {
     snapshot: r.snapshot,
     proposal: { artist: r.artist ?? "", title: r.title ?? "", version: r.version },
     details: r.details,
-    submitter: { id: r.userId, displayName: r.displayName },
+    submitter: { id: r.userId, displayName: r.displayName, profileSlug: r.profileSlug },
     votes: { up: r.up, down: r.down },
     duplicateOfId: r.duplicateOfId,
     createdAt: r.createdAt,
@@ -547,4 +549,74 @@ export async function listOpenIds(db: DbExecutor, limit = 100) {
     )
     .orderBy(desc(djSets.publishedAt), asc(tracklistEntries.position))
     .limit(limit);
+}
+
+/* ---------- Public profiles ---------- */
+
+export type PublicProfile = {
+  displayName: string;
+  memberSince: Date;
+  accepted: number;
+  contributions: {
+    id: string;
+    kind: SubmissionKind;
+    setSlug: string;
+    setTitle: string;
+    artist: string;
+    title: string;
+    acceptedAt: Date;
+  }[];
+};
+
+/**
+ * A member's public page: only when they turned it on, and only public facts — display name,
+ * member since, and suggestions accepted into published sets. Never email or open suggestions.
+ */
+export async function getPublicProfile(db: DbExecutor, slug: string): Promise<PublicProfile | null> {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+  const [user] = await db
+    .select({ id: users.id, displayName: users.displayName, createdAt: users.createdAt })
+    .from(users)
+    .where(and(eq(users.profileSlug, slug), eq(users.profilePublic, true), eq(users.status, "active")));
+  if (!user) return null;
+  const rows = await db
+    .select({
+      id: submissions.id,
+      kind: submissions.kind,
+      setSlug: djSets.slug,
+      setTitle: djSets.displayTitle,
+      artist: submissions.proposedArtist,
+      title: submissions.proposedTitle,
+      acceptedAt: submissions.updatedAt,
+    })
+    .from(submissions)
+    .innerJoin(djSets, eq(djSets.id, submissions.djSetId))
+    .where(
+      and(
+        eq(submissions.userId, user.id),
+        eq(submissions.status, "accepted"),
+        eq(djSets.visibility, "published"),
+      ),
+    )
+    .orderBy(desc(submissions.updatedAt))
+    .limit(200);
+  return {
+    displayName: user.displayName,
+    memberSince: user.createdAt,
+    accepted: rows.length,
+    contributions: rows.map((r) => ({ ...r, artist: r.artist ?? "", title: r.title ?? "" })),
+  };
+}
+
+/** Counts for the member's own account page. */
+export async function contributionStats(db: DbExecutor, userId: string) {
+  const rows = await db
+    .select({ status: submissions.status, n: count() })
+    .from(submissions)
+    .where(eq(submissions.userId, userId))
+    .groupBy(submissions.status);
+  const by = Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<SubmissionStatus, number>>;
+  const total = rows.reduce((sum, r) => sum + r.n, 0);
+  const open = (by.submitted ?? 0) + (by.under_review ?? 0) + (by.needs_evidence ?? 0);
+  return { total, open, accepted: by.accepted ?? 0, rejected: by.rejected ?? 0, duplicate: by.duplicate ?? 0 };
 }

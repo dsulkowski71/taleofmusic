@@ -70,7 +70,14 @@ export async function CommunitySection({
                   </span>
                   <span className="text-muted-foreground">
                     {" "}
-                    · suggested by {item.submitter.displayName}
+                    · suggested by{" "}
+                    {item.submitter.profileSlug ? (
+                      <Link href={`/members/${item.submitter.profileSlug}` as Route} className="underline">
+                        {item.submitter.displayName}
+                      </Link>
+                    ) : (
+                      item.submitter.displayName
+                    )}
                   </span>
                 </span>
                 {user && user.id !== item.submitter.id ? (

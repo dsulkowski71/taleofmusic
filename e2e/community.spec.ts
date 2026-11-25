@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { latestLink } from "./mail";
 
 /** Accounts, ID Hunter, suggestions and moderation. Disposable test database; synthetic data. */
 const username = process.env.ADMIN_USERNAME ?? "";
@@ -68,6 +69,12 @@ test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) =
   await page.getByRole("button", { name: "Create account" }).click();
   // Back on the set, at the form, with the ID row chosen.
   await expect(page).toHaveURL(/\/sets\/.+suggest=2/);
+  const setUrl = page.url();
+  // Suggestions need a confirmed email: open the link from the welcome email.
+  await page.goto(await latestLink(member.email, /Confirm your email/));
+  await page.getByRole("button", { name: "Confirm my email" }).click();
+  await expect(page.getByText("Your email address is confirmed.")).toBeVisible();
+  await page.goto(setUrl);
   await expect(page.getByRole("radio", { name: /Identify an ID/ })).toBeChecked();
   await expect(page.getByLabel("Track in the tracklist")).toHaveValue("2");
   await page.getByLabel("Artist", { exact: true }).fill("Secret Artist");
@@ -189,7 +196,7 @@ test("legal pages are linked and readable", async ({ page }) => {
 
 test("a member can delete their account", async ({ browser }) => {
   const page = await memberPage(browser);
-  await page.goto("/account");
+  await page.goto("/account/settings");
   await page.getByLabel("Your password").fill("wrong-password-here");
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
   await page.getByRole("button", { name: "Delete my account" }).click();

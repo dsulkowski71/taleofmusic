@@ -15,6 +15,9 @@ export type CurrentUser = {
   displayName: string;
   email: string;
   role: "user" | "moderator" | "admin";
+  emailVerified: boolean;
+  profileSlug: string | null;
+  profilePublic: boolean;
 };
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -54,12 +57,29 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       email: users.email,
       role: users.role,
       status: users.status,
+      emailVerifiedAt: users.emailVerifiedAt,
+      profileSlug: users.profileSlug,
+      profilePublic: users.profilePublic,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
   if (!row || row.status !== "active") return null;
-  return { id: row.id, displayName: row.displayName, email: row.email, role: row.role };
+  return {
+    id: row.id,
+    displayName: row.displayName,
+    email: row.email,
+    role: row.role,
+    emailVerified: Boolean(row.emailVerifiedAt),
+    profileSlug: row.profileSlug,
+    profilePublic: row.profilePublic,
+  };
+}
+
+/** Hash of the current session token (to keep this device signed in after a password change). */
+export async function currentSessionHash(): Promise<string | undefined> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? hashToken(token) : undefined;
 }
 
 export function canModerate(user: CurrentUser | null): boolean {

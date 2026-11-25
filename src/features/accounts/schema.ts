@@ -5,13 +5,20 @@ export const MIN_PASSWORD_LENGTH = 10;
 /** Hidden field bots tend to fill in; people never see it. Must stay empty. */
 export const honeypot = z.string().max(0, "Leave this field empty.").optional().default("");
 
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Use at least 2 characters.")
+  .max(40, "Use at most 40 characters.")
+  .regex(/^[\p{L}\p{N} ._'-]+$/u, "Use letters, numbers, spaces, dots, dashes or underscores.");
+
+export const profileSchema = z.object({
+  displayName: displayNameSchema,
+  profilePublic: z.boolean(),
+});
+
 export const signUpSchema = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(2, "Use at least 2 characters.")
-    .max(40, "Use at most 40 characters.")
-    .regex(/^[\p{L}\p{N} ._'-]+$/u, "Use letters, numbers, spaces, dots, dashes or underscores."),
+  displayName: displayNameSchema,
   email: z
     .string()
     .trim()

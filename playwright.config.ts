@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -7,6 +8,9 @@ const baseURL = `http://127.0.0.1:${PORT}`;
  * End-to-end tests run against the real production server (standalone build),
  * the same way the app runs on SEOHOST. Run `pnpm build` before `pnpm test:e2e`.
  */
+/** Where test emails land; e2e/mail.ts reads them (same rule). */
+const OUTBOX_DIR = process.env.MAIL_OUTBOX_DIR ?? path.join(process.cwd(), "test-results", "outbox");
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -35,6 +39,9 @@ export default defineConfig({
       ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "",
       SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED ?? "false",
       RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE ?? "50",
+      // Emails are written as files the tests read (never sent).
+      MAIL_TRANSPORT: "file",
+      MAIL_OUTBOX_DIR: OUTBOX_DIR,
     },
   },
 });
