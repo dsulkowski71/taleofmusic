@@ -13,9 +13,9 @@ describe("Button", () => {
   it("renders its child element when asChild is set", () => {
     render(
       <Button asChild>
-        <a href="/artists">Artists</a>
+        <a href="#artists">Artists</a>
       </Button>,
     );
-    expect(screen.getByRole("link", { name: "Artists" })).toHaveAttribute("href", "/artists");
+    expect(screen.getByRole("link", { name: "Artists" })).toHaveAttribute("href", "#artists");
   });
 });
