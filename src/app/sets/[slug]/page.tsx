@@ -196,8 +196,9 @@ export default async function SetPage({ params, searchParams }: Props) {
       </nav>
 
       <header className="mt-6 border-b border-border pb-8">
-        <h1 className="font-display max-w-4xl text-3xl leading-[1.05] text-balance sm:text-5xl">
-          {heading}
+        <h1 className="font-display max-w-4xl text-3xl leading-[1.05] text-balance sm:text-4xl lg:text-5xl">
+          {/* The dash stays at the end of a line, never at the start of the next one. */}
+          {heading.replace(/ ([-–—]) /g, "\u00a0$1 ")}
         </h1>
         <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {set.performers.length > 0 ? (
