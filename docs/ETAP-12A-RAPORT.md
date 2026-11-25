@@ -40,38 +40,38 @@ i z testami w `e2e/` oraz `*.test.ts`.
 
 ## Luki — przepływy społeczności
 
-| # | Luka (dowód w kodzie) | Prio | Ryzyko | Pliki |
-| --- | --- | --- | --- | --- |
-| S1 | **Zapis seta w edytorze kasuje `officially_confirmed`.** `saveEntries` usuwa i wstawia wiersze od nowa z `officiallyConfirmed: false` (`set-service.ts` ~l.153). Dziś nic nie ustawia tej flagi, więc problem jest uśpiony, ale wybuchnie przy pierwszym potwierdzeniu. Brak też sposobu na ustawienie flagi w edytorze. | P1 | utrata danych | `server/sets/set-service.ts`, `features/set-editor/*` |
-| S2 | **Nie da się wycofać własnego otwartego zgłoszenia.** Brak statusu `withdrawn` i akcji. | P1 | niski | `schema/community.ts` (enum), `submissions.ts`, `account/actions.ts`, `account/submissions/[id]` |
-| S3 | **Duplikaty „brakującego utworu” są blokowane tylko przy identycznym tekście.** Fingerprint zawiera dokładną sekundę, a zakres ±15 s nie jest sprawdzany. | P1 | spam w kolejce | `submissions.ts` (`createSubmission`) |
-| S4 | **Wyjaśnienie (`details`) jest opcjonalne.** Zakres 12B wymaga go dla poprawek i brakujących utworów. | P1 | słabe zgłoszenia | `features/community/schema.ts` |
-| S5 | **Wiersze tracklisty nie mają linku „Suggest an edit” / „Submit an ID”.** Komentarz w `suggest-form.tsx` zakłada link z tracklisty, ale istnieje tylko link z ID Hunter (`?suggest=`). | P1 | konwersja | `features/dj-sets/components/tracklist.tsx` |
-| S6 | **Kolejka moderacji jest jedna dla wszystkiego**, bez filtra rodzaju, wyszukiwania i stron (limit 100). Brak osobnej kolejki „Edits & missing tracks”. | P1 | pozycje znikają za limitem | `submissions.ts` (`listModerationQueue`), `moderation/page.tsx`, `admin/moderation` |
-| S7 | Nazwy akcji różnią się od zakresu 12B („Identify an ID”, „Correct a track”, „Add a missing track”, „Report a problem”). Do ujednolicenia: Submit an ID / Suggest an Edit / Missing a track / Report an Error. | P2 | spójność | `suggest-form.tsx`, `sets/[slug]/page.tsx`, `report/page.tsx`, `site-footer.tsx` |
-| S8 | „Your contributions” i ID Hunter mają limit 100 bez stron. | P2 | skala | `listUserSubmissions`, `listOpenIds`, `account/page.tsx`, `id-hunter/page.tsx` |
-| S9 | Decyzje moderacji są w `submission_events`, ale nie w dzienniku panelu (`admin_audit_log`). Pulpit nie pokazuje ich wśród ostatnich decyzji. | P2 | audyt rozproszony | `moderation/actions.ts`, `server/admin/audit.ts` |
-| S10 | Otwarte zgłoszenia do seta, który usunięto lub cofnięto do szkicu, zostają w kolejce. | P3 | szum | `moderateSubmission`, `removeSetAction` |
+| #   | Luka (dowód w kodzie)                                                                                                                                                                                                                                                                                                    | Prio | Ryzyko                     | Pliki                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | -------------------------- | ------------------------------------------------------------------------------------------------ |
+| S1  | **Zapis seta w edytorze kasuje `officially_confirmed`.** `saveEntries` usuwa i wstawia wiersze od nowa z `officiallyConfirmed: false` (`set-service.ts` ~l.153). Dziś nic nie ustawia tej flagi, więc problem jest uśpiony, ale wybuchnie przy pierwszym potwierdzeniu. Brak też sposobu na ustawienie flagi w edytorze. | P1   | utrata danych              | `server/sets/set-service.ts`, `features/set-editor/*`                                            |
+| S2  | **Nie da się wycofać własnego otwartego zgłoszenia.** Brak statusu `withdrawn` i akcji.                                                                                                                                                                                                                                  | P1   | niski                      | `schema/community.ts` (enum), `submissions.ts`, `account/actions.ts`, `account/submissions/[id]` |
+| S3  | **Duplikaty „brakującego utworu” są blokowane tylko przy identycznym tekście.** Fingerprint zawiera dokładną sekundę, a zakres ±15 s nie jest sprawdzany.                                                                                                                                                                | P1   | spam w kolejce             | `submissions.ts` (`createSubmission`)                                                            |
+| S4  | **Wyjaśnienie (`details`) jest opcjonalne.** Zakres 12B wymaga go dla poprawek i brakujących utworów.                                                                                                                                                                                                                    | P1   | słabe zgłoszenia           | `features/community/schema.ts`                                                                   |
+| S5  | **Wiersze tracklisty nie mają linku „Suggest an edit” / „Submit an ID”.** Komentarz w `suggest-form.tsx` zakłada link z tracklisty, ale istnieje tylko link z ID Hunter (`?suggest=`).                                                                                                                                   | P1   | konwersja                  | `features/dj-sets/components/tracklist.tsx`                                                      |
+| S6  | **Kolejka moderacji jest jedna dla wszystkiego**, bez filtra rodzaju, wyszukiwania i stron (limit 100). Brak osobnej kolejki „Edits & missing tracks”.                                                                                                                                                                   | P1   | pozycje znikają za limitem | `submissions.ts` (`listModerationQueue`), `moderation/page.tsx`, `admin/moderation`              |
+| S7  | Nazwy akcji różnią się od zakresu 12B („Identify an ID”, „Correct a track”, „Add a missing track”, „Report a problem”). Do ujednolicenia: Submit an ID / Suggest an Edit / Missing a track / Report an Error.                                                                                                            | P2   | spójność                   | `suggest-form.tsx`, `sets/[slug]/page.tsx`, `report/page.tsx`, `site-footer.tsx`                 |
+| S8  | „Your contributions” i ID Hunter mają limit 100 bez stron.                                                                                                                                                                                                                                                               | P2   | skala                      | `listUserSubmissions`, `listOpenIds`, `account/page.tsx`, `id-hunter/page.tsx`                   |
+| S9  | Decyzje moderacji są w `submission_events`, ale nie w dzienniku panelu (`admin_audit_log`). Pulpit nie pokazuje ich wśród ostatnich decyzji.                                                                                                                                                                             | P2   | audyt rozproszony          | `moderation/actions.ts`, `server/admin/audit.ts`                                                 |
+| S10 | Otwarte zgłoszenia do seta, który usunięto lub cofnięto do szkicu, zostają w kolejce.                                                                                                                                                                                                                                    | P3   | szum                       | `moderateSubmission`, `removeSetAction`                                                          |
 
 ## Luki — SEO
 
-| # | Luka (dowód w kodzie) | Prio | Ryzyko | Pliki |
-| --- | --- | --- | --- | --- |
-| E1 | **Description seta pomija festiwal, datę i miejsce**, choć te fakty są w rekordzie (`setDescription` dostaje tylko tytuł, liczbę utworów i platformy). | P1 | CTR | `features/dj-sets/seo.ts`, `sets/[slug]/page.tsx` |
-| E2 | **JSON-LD seta nie ma daty występu ani miejsca/wydarzenia.** Jest tylko `datePublished` dodania do serwisu. | P2 | bogatsze wyniki | `seo.ts` (`buildSetJsonLd`) |
-| E3 | **Brak BreadcrumbList w JSON-LD na stronach artysty i utworu**, choć okruszki są widoczne na stronie. Pozostałe strony je mają. | P2 | spójność | `features/artists/json-ld.ts`, `artists/[slug]`, `tracks/[slug]` |
-| E4 | Okruszki strony seta są ręcznie zakodowane i nie używają wspólnego `Breadcrumbs`. | P3 | utrzymanie | `sets/[slug]/page.tsx` |
-| E5 | **Listy publiczne (`/sets`, `/artists`, `/tracks`, `/festivals`, `/events`) pokazują maks. 50 pozycji bez stron.** Starsze strony są osiągalne tylko z sitemap i linków. | P1 | crawl/odkrywanie | `public-sets.ts`, `catalog/*`, strony list |
-| E6 | Sitemap to jeden plik. Przy >50 000 adresów łącznie trzeba podzielić na indeks sitemap (`generateSitemaps`). Na start nieistotne. | P3 | skala | `app/sitemap.ts` |
-| E7 | Brak domyślnego obrazu OG. Strony bez miniatury udostępniają się bez obrazka. | P2 | social | `app/opengraph-image.tsx` (nowy) |
-| E8 | JSON-LD seta jest generowany dla każdego opublikowanego seta (także noindex), a artysty i utworu tylko dla indeksowalnych. Do ujednolicenia; reguła 12B mówi „opublikowane”. | P3 | spójność | strony j.w. |
+| #   | Luka (dowód w kodzie)                                                                                                                                                        | Prio | Ryzyko           | Pliki                                                            |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------- | ---------------------------------------------------------------- |
+| E1  | **Description seta pomija festiwal, datę i miejsce**, choć te fakty są w rekordzie (`setDescription` dostaje tylko tytuł, liczbę utworów i platformy).                       | P1   | CTR              | `features/dj-sets/seo.ts`, `sets/[slug]/page.tsx`                |
+| E2  | **JSON-LD seta nie ma daty występu ani miejsca/wydarzenia.** Jest tylko `datePublished` dodania do serwisu.                                                                  | P2   | bogatsze wyniki  | `seo.ts` (`buildSetJsonLd`)                                      |
+| E3  | **Brak BreadcrumbList w JSON-LD na stronach artysty i utworu**, choć okruszki są widoczne na stronie. Pozostałe strony je mają.                                              | P2   | spójność         | `features/artists/json-ld.ts`, `artists/[slug]`, `tracks/[slug]` |
+| E4  | Okruszki strony seta są ręcznie zakodowane i nie używają wspólnego `Breadcrumbs`.                                                                                            | P3   | utrzymanie       | `sets/[slug]/page.tsx`                                           |
+| E5  | **Listy publiczne (`/sets`, `/artists`, `/tracks`, `/festivals`, `/events`) pokazują maks. 50 pozycji bez stron.** Starsze strony są osiągalne tylko z sitemap i linków.     | P1   | crawl/odkrywanie | `public-sets.ts`, `catalog/*`, strony list                       |
+| E6  | Sitemap to jeden plik. Przy >50 000 adresów łącznie trzeba podzielić na indeks sitemap (`generateSitemaps`). Na start nieistotne.                                            | P3   | skala            | `app/sitemap.ts`                                                 |
+| E7  | Brak domyślnego obrazu OG. Strony bez miniatury udostępniają się bez obrazka.                                                                                                | P2   | social           | `app/opengraph-image.tsx` (nowy)                                 |
+| E8  | JSON-LD seta jest generowany dla każdego opublikowanego seta (także noindex), a artysty i utworu tylko dla indeksowalnych. Do ujednolicenia; reguła 12B mówi „opublikowane”. | P3   | spójność         | strony j.w.                                                      |
 
 ## Luki — odtwarzacz
 
-| # | Luka | Prio | Pliki |
-| --- | --- | --- | --- |
-| O1 | Po kliknięciu „Play” osadzenia mają `autoplay=1` / `auto_play=true`. Kliknięcie jest zgodą użytkownika, ale zakres 12B mówi „bez autoplay”. Do decyzji: zostawić odtwarzanie po kliknięciu czy wymagać drugiego kliknięcia w samym playerze. | P2 | `seo.ts` (`embedUrlFor`) |
-| O2 | Brak komunikatu awaryjnego przy załadowanym playerze, np. „Player not loading? Listen on …”. Link „Listen on” jest niżej na stronie. | P1 | `set-player.tsx` |
+| #   | Luka                                                                                                                                                                                                                                         | Prio | Pliki                    |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------ |
+| O1  | Po kliknięciu „Play” osadzenia mają `autoplay=1` / `auto_play=true`. Kliknięcie jest zgodą użytkownika, ale zakres 12B mówi „bez autoplay”. Do decyzji: zostawić odtwarzanie po kliknięciu czy wymagać drugiego kliknięcia w samym playerze. | P2   | `seo.ts` (`embedUrlFor`) |
+| O2  | Brak komunikatu awaryjnego przy załadowanym playerze, np. „Player not loading? Listen on …”. Link „Listen on” jest niżej na stronie.                                                                                                         | P1   | `set-player.tsx`         |
 
 ## Dokumentacja i wdrożenie
 
@@ -112,8 +112,8 @@ Poza zakresem 12B: S10, E4, E6, E8, aktualizacja `BAZA-DANYCH.md` (zrobię przy 
 
 ## Testy w tym etapie
 
-| Obszar | Wynik |
-| --- | --- |
-| Przegląd kodu stron, serwisów, SEO i testów | VERIFIED (ręcznie, wyniki wyżej) |
-| Zmiany w kodzie / migracjach / produkcji | brak (zgodnie z zakresem) |
-| Nowe testy automatyczne | nie dotyczy — etap bez zmian w kodzie |
+| Obszar                                      | Wynik                                 |
+| ------------------------------------------- | ------------------------------------- |
+| Przegląd kodu stron, serwisów, SEO i testów | VERIFIED (ręcznie, wyniki wyżej)      |
+| Zmiany w kodzie / migracjach / produkcji    | brak (zgodnie z zakresem)             |
+| Nowe testy automatyczne                     | nie dotyczy — etap bez zmian w kodzie |
