@@ -347,6 +347,7 @@ export async function occasionLinksOf(db: DbExecutor, setId: string): Promise<Oc
       editionId: djSets.festivalEditionId,
       eventId: djSets.eventId,
       festivalId: festivalEditions.festivalId,
+      venueId: djSets.venueId,
     })
     .from(djSets)
     .leftJoin(festivalEditions, eq(festivalEditions.id, djSets.festivalEditionId))
@@ -355,7 +356,9 @@ export async function occasionLinksOf(db: DbExecutor, setId: string): Promise<Oc
     festivalIds: new Set(),
     editionIds: new Set(),
     eventIds: new Set(),
+    venueIds: new Set(),
   };
+  if (row?.venueId) links.venueIds.add(row.venueId);
   if (row?.editionId) links.editionIds.add(row.editionId);
   if (row?.festivalId) links.festivalIds.add(row.festivalId);
   if (row?.eventId) links.eventIds.add(row.eventId);
