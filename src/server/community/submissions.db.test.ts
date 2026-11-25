@@ -50,7 +50,7 @@ const source: EditorSource = {
 async function account(name: string) {
   const result = await signUp(db, {
     displayName: name,
-    email: `${name.toLowerCase()}-${tag}@example.com`,
+    email: `${name.toLowerCase()}@example.com`,
     password: "a-long-test-password",
   });
   if (!result.ok) throw new Error(result.message);
