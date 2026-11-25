@@ -9,9 +9,10 @@ test.describe.configure({ mode: "serial" });
 
 const word = `qz${Date.now().toString(36)}`;
 const performer = `Ámelié Search ${word}`;
-const tracklist = Array.from({ length: 5 }, (_, i) => `0${i + 1}. Search Artist ${i} - Search Tune ${i} | 0${i}:00`).join(
-  "\n",
-);
+const tracklist = Array.from(
+  { length: 5 },
+  (_, i) => `0${i + 1}. Search Artist ${i} - Search Tune ${i} | 0${i}:00`,
+).join("\n");
 
 test.describe("setup", () => {
   test.use({ httpCredentials: { username, password } });
@@ -91,7 +92,9 @@ test("the suggestion API is limited and never indexed", async ({ request }) => {
   const short = await request.get("/api/search?q=a");
   expect(short.status()).toBe(200);
   expect(await short.json()).toEqual({ groups: [] });
-  const response = await request.get(`/api/search?q=${encodeURIComponent(`amelie ${word}`)}&type=evil`);
+  const response = await request.get(
+    `/api/search?q=${encodeURIComponent(`amelie ${word}`)}&type=evil`,
+  );
   expect(response.headers()["x-robots-tag"]).toContain("noindex");
   expect(response.headers()["cache-control"]).toContain("no-store");
   const body = (await response.json()) as { groups: { kind: string; hits: { href: string }[] }[] };

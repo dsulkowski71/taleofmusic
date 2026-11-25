@@ -9,7 +9,10 @@ import {
 
 describe("parseQuery", () => {
   it("normalises case, diacritics and punctuation like stored names", () => {
-    expect(parseQuery("  Amélie LENS ")).toMatchObject({ normalized: "amelie lens", display: "Amélie LENS" });
+    expect(parseQuery("  Amélie LENS ")).toMatchObject({
+      normalized: "amelie lens",
+      display: "Amélie LENS",
+    });
     expect(parseQuery("Łódź")?.normalized).toBe("lodz");
     expect(parseQuery("Above & Beyond")?.words).toContain("and");
   });
@@ -35,20 +38,32 @@ describe("parseQuery", () => {
 describe("searchParamsSchema", () => {
   it("falls back to defaults for invalid values", () => {
     expect(
-      searchParamsSchema.parse({ q: ["x", "y"], type: "drop table", page: "9999", sort: "evil", year: "abc", at: "?" }),
+      searchParamsSchema.parse({
+        q: ["x", "y"],
+        type: "drop table",
+        page: "9999",
+        sort: "evil",
+        year: "abc",
+        at: "?",
+      }),
     ).toEqual({ q: "x", type: "all", page: 1, sort: "relevance", year: undefined, at: "any" });
     expect(searchParamsSchema.parse({ page: String(MAX_PAGE) }).page).toBe(MAX_PAGE);
-    expect(searchParamsSchema.parse({ type: "set", year: "2025" })).toMatchObject({ type: "set", year: 2025 });
+    expect(searchParamsSchema.parse({ type: "set", year: "2025" })).toMatchObject({
+      type: "set",
+      year: 2025,
+    });
   });
 });
 
 describe("searchHref", () => {
   it("keeps only non-default parameters", () => {
     expect(searchHref({ q: "techno" })).toBe("/search?q=techno");
-    expect(searchHref({ q: "techno", type: "set", page: 2, sort: "newest", year: 2024, at: "festival" })).toBe(
-      "/search?q=techno&type=set&page=2&sort=newest&year=2024&at=festival",
-    );
+    expect(
+      searchHref({ q: "techno", type: "set", page: 2, sort: "newest", year: 2024, at: "festival" }),
+    ).toBe("/search?q=techno&type=set&page=2&sort=newest&year=2024&at=festival");
     // Set filters don't leak into other result types.
-    expect(searchHref({ q: "techno", type: "artist", sort: "newest" })).toBe("/search?q=techno&type=artist");
+    expect(searchHref({ q: "techno", type: "artist", sort: "newest" })).toBe(
+      "/search?q=techno&type=artist",
+    );
   });
 });

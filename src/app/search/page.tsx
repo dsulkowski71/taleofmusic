@@ -142,7 +142,11 @@ function SetFiltersForm({ params, years }: { params: SearchParams; years: number
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         Year played
-        <select name="year" defaultValue={params.year ? String(params.year) : ""} className={select}>
+        <select
+          name="year"
+          defaultValue={params.year ? String(params.year) : ""}
+          className={select}
+        >
           <option value="">Any year</option>
           {years.map((year) => (
             <option key={year} value={year}>
@@ -174,7 +178,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const header = (
     <>
       <PageHeader title={display ? `Results for “${display}”` : "Search"} />
-      <Omnibox key={display} className="mt-10 max-w-4xl" defaultValue={display} autoFocus={!display} />
+      <Omnibox
+        key={display}
+        className="mt-10 max-w-4xl"
+        defaultValue={display}
+        autoFocus={!display}
+      />
     </>
   );
   const wrap = (body: React.ReactNode) => (

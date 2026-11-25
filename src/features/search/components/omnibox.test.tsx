@@ -25,7 +25,14 @@ describe("Omnibox", () => {
           {
             kind: "artist",
             total: 1,
-            hits: [{ kind: "artist", href: "/artists/amelie-lens", title: "Amélie Lens", subtitle: "3 DJ sets" }],
+            hits: [
+              {
+                kind: "artist",
+                href: "/artists/amelie-lens",
+                title: "Amélie Lens",
+                subtitle: "3 DJ sets",
+              },
+            ],
           },
         ],
       }),
@@ -55,11 +62,15 @@ describe("Omnibox", () => {
   });
 
   it("shows an error state when suggestions fail", async () => {
-    fetchMock.mockResolvedValue(Response.json({ error: "Too many searches. Try again in a moment." }, { status: 429 }));
+    fetchMock.mockResolvedValue(
+      Response.json({ error: "Too many searches. Try again in a moment." }, { status: 429 }),
+    );
     render(<Omnibox />);
     fireEvent.focus(getInput());
     fireEvent.change(getInput(), { target: { value: "techno" } });
-    expect(await screen.findByText("Too many searches. Try again in a moment.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Too many searches. Try again in a moment."),
+    ).toBeInTheDocument();
   });
 
   it("searches when free text is submitted", async () => {

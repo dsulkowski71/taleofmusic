@@ -19,7 +19,10 @@ export function createRateLimiter(options: { limit: number; windowMs: number; ma
       if (window.hits.length >= options.limit) {
         const oldest = window.hits[0] ?? now;
         windows.set(key, window);
-        return { ok: false, retryAfterSeconds: Math.max(1, Math.ceil((oldest + options.windowMs - now) / 1000)) };
+        return {
+          ok: false,
+          retryAfterSeconds: Math.max(1, Math.ceil((oldest + options.windowMs - now) / 1000)),
+        };
       }
       window.hits.push(now);
       // Re-insert so the Map keeps keys in least-recently-used order.

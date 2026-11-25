@@ -102,7 +102,10 @@ export default async function VenuePage({ params }: Props) {
                     {event.name}
                   </Link>
                   {event.startsOn ? (
-                    <time dateTime={event.startsOn} className="tabular text-sm text-muted-foreground">
+                    <time
+                      dateTime={event.startsOn}
+                      className="tabular text-sm text-muted-foreground"
+                    >
                       {formatDay(event.startsOn)}
                     </time>
                   ) : null}

@@ -51,7 +51,9 @@ export function SetCard({ set }: { set: DjSetSummary }) {
         ) : null}
         <div className="flex gap-1.5">
           <dt className="sr-only">Tracklist</dt>
-          <dd className="tabular">{formatTrackCount(set.trackCount, set.unidentifiedCount, set.verifiedCount)}</dd>
+          <dd className="tabular">
+            {formatTrackCount(set.trackCount, set.unidentifiedCount, set.verifiedCount)}
+          </dd>
         </div>
         {set.sources.length > 0 ? (
           <div className="flex gap-1.5">

@@ -1,4 +1,14 @@
-import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
 import {
   COUNT_CAP,
   GROUP_LIMIT,
@@ -10,14 +20,7 @@ import {
   type SetSort,
 } from "@/features/search/query";
 import type { DjSetSummary } from "@/features/dj-sets/types";
-import {
-  artists,
-  djSets,
-  events,
-  festivals,
-  tracks,
-  venues,
-} from "@/server/db/schema";
+import { artists, djSets, events, festivals, tracks, venues } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
 import { summarizeSets } from "@/server/sets/public-sets";
 
@@ -360,7 +363,14 @@ async function hitsFor(db: DbExecutor, kind: SearchKind, ids: string[]): Promise
       return ids.flatMap((id) => {
         const r = byId.get(id);
         return r
-          ? [{ kind, href: `/festivals/${r.slug}`, title: r.name, subtitle: r.years ? `Editions: ${r.years}` : null }]
+          ? [
+              {
+                kind,
+                href: `/festivals/${r.slug}`,
+                title: r.name,
+                subtitle: r.years ? `Editions: ${r.years}` : null,
+              },
+            ]
           : [];
       });
     }
@@ -386,9 +396,10 @@ async function hitsFor(db: DbExecutor, kind: SearchKind, ids: string[]): Promise
                 kind,
                 href: `/events/${r.slug}`,
                 title: r.name,
-                subtitle: [r.startsOn, [r.venue, r.city].filter(Boolean).join(", ")]
-                  .filter(Boolean)
-                  .join(" · ") || null,
+                subtitle:
+                  [r.startsOn, [r.venue, r.city].filter(Boolean).join(", ")]
+                    .filter(Boolean)
+                    .join(" · ") || null,
               },
             ]
           : [];

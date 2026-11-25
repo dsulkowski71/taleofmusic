@@ -25,7 +25,10 @@ export async function GET(request: NextRequest) {
   const query = parseQuery(params.q);
   if (!query) return NextResponse.json({ groups: [] }, { headers });
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Search is not available right now." }, { status: 503, headers });
+    return NextResponse.json(
+      { error: "Search is not available right now." },
+      { status: 503, headers },
+    );
   }
   try {
     const result = await searchGrouped(getDb(), query, SUGGESTION_LIMIT);
@@ -34,7 +37,12 @@ export async function GET(request: NextRequest) {
         groups: result.groups.map((group) => ({
           kind: group.kind,
           total: group.total,
-          hits: group.hits.map(({ kind, href, title, subtitle }) => ({ kind, href, title, subtitle })),
+          hits: group.hits.map(({ kind, href, title, subtitle }) => ({
+            kind,
+            href,
+            title,
+            subtitle,
+          })),
         })),
       },
       { headers },

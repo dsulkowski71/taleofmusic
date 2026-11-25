@@ -412,7 +412,9 @@ export async function summarizeSets(db: DbExecutor, ids: string[]): Promise<DjSe
         artistNames: performerRows.filter((p) => p.djSetId === set.id).map((p) => p.name),
         eventLabel,
         performedOn: set.performedOn ?? undefined,
-        sources: [...new Set(sourceRows.filter((s) => s.djSetId === set.id).map((s) => s.platform))],
+        sources: [
+          ...new Set(sourceRows.filter((s) => s.djSetId === set.id).map((s) => s.platform)),
+        ],
         trackCount: entries.length,
         unidentifiedCount: entries.filter((e) => e.identification === "unidentified").length,
         verifiedCount: entries.filter(

@@ -59,11 +59,14 @@ const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
 /** URL parameters of /search and /api/search. Invalid values fall back to defaults. */
 export const searchParamsSchema = z.object({
   q: z.preprocess(first, z.string().max(2048).catch("").default("")),
-  type: z.preprocess(first, z.enum(["all", ...SEARCH_KINDS]).catch("all").default("all")),
-  page: z.preprocess(
+  type: z.preprocess(
     first,
-    z.coerce.number().int().min(1).max(MAX_PAGE).catch(1).default(1),
+    z
+      .enum(["all", ...SEARCH_KINDS])
+      .catch("all")
+      .default("all"),
   ),
+  page: z.preprocess(first, z.coerce.number().int().min(1).max(MAX_PAGE).catch(1).default(1)),
   sort: z.preprocess(first, z.enum(SET_SORTS).catch("relevance").default("relevance")),
   year: z.preprocess(
     first,

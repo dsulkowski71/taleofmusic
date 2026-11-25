@@ -192,7 +192,12 @@ export function Omnibox({
                   No matches yet — press Enter to search everything.
                 </p>
               ) : null}
-              <ul id={listId} role="listbox" aria-label="Suggestions" className="max-h-96 overflow-y-auto">
+              <ul
+                id={listId}
+                role="listbox"
+                aria-label="Suggestions"
+                className="max-h-96 overflow-y-auto"
+              >
                 {suggestions.status === "done"
                   ? suggestions.groups.map((group) => (
                       <li key={group.kind} role="presentation">
