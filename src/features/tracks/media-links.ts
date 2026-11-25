@@ -30,7 +30,11 @@ function platformOf(hostname: string): MediaPlatform | null {
   if (host === "www.beatport.com" || host === "beatport.com") return "beatport";
   if (host === "open.spotify.com") return "spotify";
   if (host === "music.apple.com") return "apple_music";
-  if (["www.youtube.com", "youtube.com", "music.youtube.com", "youtu.be", "m.youtube.com"].includes(host))
+  if (
+    ["www.youtube.com", "youtube.com", "music.youtube.com", "youtu.be", "m.youtube.com"].includes(
+      host,
+    )
+  )
     return "youtube";
   if (host === "soundcloud.com" || host === "on.soundcloud.com") return "soundcloud";
   if (host === "bandcamp.com" || /^[a-z0-9-]+\.bandcamp\.com$/.test(host)) return "bandcamp";
@@ -39,8 +43,7 @@ function platformOf(hostname: string): MediaPlatform | null {
 }
 
 export type MediaLinkCheck =
-  | { ok: true; platform: MediaPlatform; url: string }
-  | { ok: false; message: string };
+  { ok: true; platform: MediaPlatform; url: string } | { ok: false; message: string };
 
 /**
  * Accepts only https links to a known music service, without credentials, and returns a
@@ -81,7 +84,10 @@ export function searchLinks(
   artist: string | null,
   title: string | null,
 ): { platform: MediaPlatform; name: string; url: string }[] {
-  const query = [artist, title].filter((v) => v && v.trim()).join(" ").trim();
+  const query = [artist, title]
+    .filter((v) => v && v.trim())
+    .join(" ")
+    .trim();
   if (!query || !title) return [];
   const q = encodeURIComponent(query);
   const urls: Record<MediaPlatform, string> = {

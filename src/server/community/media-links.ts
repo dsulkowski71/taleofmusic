@@ -1,17 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import {
-  checkMediaLink,
-  MEDIA_PLATFORMS,
-  type MediaPlatform,
-} from "@/features/tracks/media-links";
-import {
-  djSets,
-  tracklistEntries,
-  trackMediaLinks,
-  tracks,
-  users,
-} from "@/server/db/schema";
+import { checkMediaLink, MEDIA_PLATFORMS, type MediaPlatform } from "@/features/tracks/media-links";
+import { djSets, tracklistEntries, trackMediaLinks, tracks, users } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
 
 type Fail = { ok: false; message: string; field?: string };
@@ -113,17 +103,15 @@ export async function listPendingMediaLinks(db: DbExecutor, limit = 100) {
     .where(eq(trackMediaLinks.status, "pending"))
     .orderBy(asc(trackMediaLinks.createdAt), asc(trackMediaLinks.id))
     .limit(limit);
-  return rows.map(
-    (r): PendingMediaLink => ({
-      id: r.id,
-      platform: r.platform,
-      url: r.url,
-      track: { slug: r.trackSlug, title: r.trackTitle, version: r.trackVersion },
-      set: r.setSlug && r.setTitle ? { slug: r.setSlug, title: r.setTitle } : null,
-      submitter: r.submitter,
-      createdAt: r.createdAt,
-    }),
-  );
+  return rows.map((r): PendingMediaLink => ({
+    id: r.id,
+    platform: r.platform,
+    url: r.url,
+    track: { slug: r.trackSlug, title: r.trackTitle, version: r.trackVersion },
+    set: r.setSlug && r.setTitle ? { slug: r.setSlug, title: r.setTitle } : null,
+    submitter: r.submitter,
+    createdAt: r.createdAt,
+  }));
 }
 
 export async function pendingMediaLinkCount(db: DbExecutor): Promise<number> {
@@ -169,7 +157,8 @@ export async function acceptedLinksBySlug(
   for (const row of rows) {
     const list = (result[row.slug] ??= []);
     // One link per service is enough on the page.
-    if (!list.some((l) => l.platform === row.platform)) list.push({ platform: row.platform, url: row.url });
+    if (!list.some((l) => l.platform === row.platform))
+      list.push({ platform: row.platform, url: row.url });
   }
   for (const list of Object.values(result)) {
     list.sort((a, b) => MEDIA_PLATFORMS.indexOf(a.platform) - MEDIA_PLATFORMS.indexOf(b.platform));

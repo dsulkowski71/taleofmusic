@@ -236,7 +236,9 @@ test("row menu: copy a link, find the track, add a media link that shows after a
   const editor = await editorPage(browser);
   await editor.goto("/admin/media-links");
   await editor.getByRole("button", { name: `Accept Spotify link for ${idTitle}` }).click();
-  await expect(editor.getByRole("button", { name: `Accept Spotify link for ${idTitle}` })).toHaveCount(0);
+  await expect(
+    editor.getByRole("button", { name: `Accept Spotify link for ${idTitle}` }),
+  ).toHaveCount(0);
   await editor.context().close();
 
   const visitor = await browser.newPage();

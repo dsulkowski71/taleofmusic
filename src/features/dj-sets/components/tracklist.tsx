@@ -59,9 +59,10 @@ export function Tracklist({
               : null;
           const isId = entry.identification === "unidentified";
           const links = entry.trackSlug ? (mediaLinks[entry.trackSlug] ?? []) : [];
-          const label = isId && !entry.title
-            ? `Track ${entry.position}: ID`
-            : `Track ${entry.position}: ${[entry.artist, entry.title].filter(Boolean).join(" – ")}`;
+          const label =
+            isId && !entry.title
+              ? `Track ${entry.position}: ID`
+              : `Track ${entry.position}: ${[entry.artist, entry.title].filter(Boolean).join(" – ")}`;
           return (
             <li
               key={entry.position}

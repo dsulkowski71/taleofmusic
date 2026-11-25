@@ -43,6 +43,13 @@
       "when": 1795612662627,
       "tag": "0005_jazzy_the_fallen",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795616594209,
+      "tag": "0006_yielding_roulette",
+      "breakpoints": true
     }
   ]
 }

@@ -21,7 +21,12 @@ export function MediaLinkActions({ linkId, label }: { linkId: string; label: str
     });
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button size="sm" disabled={pending} onClick={() => decide("accepted")} aria-label={`Accept ${label}`}>
+      <Button
+        size="sm"
+        disabled={pending}
+        onClick={() => decide("accepted")}
+        aria-label={`Accept ${label}`}
+      >
         Accept
       </Button>
       <Button

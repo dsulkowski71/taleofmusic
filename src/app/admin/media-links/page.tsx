@@ -53,10 +53,14 @@ export default async function MediaLinksPage() {
                     </a>
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {item.set ? <>From {item.set.title} · </> : null}by {item.submitter ?? "deleted account"}
+                    {item.set ? <>From {item.set.title} · </> : null}by{" "}
+                    {item.submitter ?? "deleted account"}
                   </p>
                 </div>
-                <MediaLinkActions linkId={item.id} label={`${mediaPlatformNames[item.platform]} link for ${track}`} />
+                <MediaLinkActions
+                  linkId={item.id}
+                  label={`${mediaPlatformNames[item.platform]} link for ${track}`}
+                />
               </li>
             );
           })}

@@ -32,7 +32,11 @@ export function TrackActions(props: Props) {
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !menuRef.current?.contains(event.target as Node)) {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : !menuRef.current?.contains(event.target as Node)
+      ) {
         setOpen(false);
       }
     };
