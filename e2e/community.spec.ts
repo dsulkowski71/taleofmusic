@@ -166,7 +166,8 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
   await page.getByLabel("Title", { exact: true }).fill(`Gap Tune ${run}`);
   await page.getByLabel("How do you know?").fill("Shazam at 6:00 in the recording.");
   await page.getByRole("button", { name: "Send suggestion" }).click();
-  await expect(page.getByText(/Your suggestion is waiting for a moderator/)).toBeVisible();
+  // On failure, the whole section text shows which message the form gave.
+  await expect(page.locator("#suggest")).toContainText("Your suggestion is waiting for a moderator");
 
   // A second missing track 10 seconds away is the same suggestion.
   await page.goto(page.url().replace(/\?.*$/, "") + "?suggest=missing#suggest");
