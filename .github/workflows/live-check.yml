@@ -1,0 +1,73 @@
+name: Live site check
+
+# Opens the live site the way visitors do and checks pages, links, security, search-engine tags
+# and accessibility. Read-only: it creates nothing on the site and never touches the database
+# directly. Runs after every deployment, every morning, and on demand.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy to SEOHOST"]
+    types: [completed]
+  schedule:
+    - cron: "17 5 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-check
+  cancel-in-progress: true
+
+jobs:
+  live:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIVE_URL: https://taleofmusic.com
+      # Switch to "true" together with SITE_INDEXABLE on the server.
+      LIVE_EXPECT_INDEXABLE: "false"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Check the live site
+        id: live
+        continue-on-error: true
+        run: pnpm test:live
+
+      - name: Write the report
+        if: always()
+        run: |
+          node scripts/live-report.mjs test-results/live.json > /tmp/live-report.md || echo "# No report: the tests did not run" > /tmp/live-report.md
+          cat /tmp/live-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish report and screenshots to the live-reports branch
+        if: always()
+        run: |
+          mkdir -p /tmp/publish/screenshots
+          cp /tmp/live-report.md /tmp/publish/README.md
+          cp test-results/live-shots/*.png /tmp/publish/screenshots/ 2>/dev/null || true
+          cd /tmp/publish
+          git init -q -b live-reports
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Live check $(date -u '+%Y-%m-%d %H:%M') for ${GITHUB_SHA::7} [skip ci]"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live-reports
+
+      - name: Fail when a check failed
+        if: steps.live.outcome == 'failure'
+        run: exit 1
