@@ -300,28 +300,30 @@ export default async function SetPage({ params, searchParams }: Props) {
       <SetPlayer set={playable} />
 
       <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <section aria-labelledby="tracklist-heading" className="min-w-0">
-        <h2 id="tracklist-heading" className="font-display text-2xl sm:text-3xl">
-          Tracklist
-        </h2>
-        <Tracklist
-          entries={set.entries}
-          youtubeUrl={youtube?.url ?? null}
-          suggestPath={set.visibility === "published" ? `/sets/${set.slug}` : undefined}
-          actions={
-            set.visibility === "published" ? { setId: set.id, signedIn: Boolean(user) } : undefined
-          }
-          mediaLinks={mediaLinks}
+        <section aria-labelledby="tracklist-heading" className="min-w-0">
+          <h2 id="tracklist-heading" className="font-display text-2xl sm:text-3xl">
+            Tracklist
+          </h2>
+          <Tracklist
+            entries={set.entries}
+            youtubeUrl={youtube?.url ?? null}
+            suggestPath={set.visibility === "published" ? `/sets/${set.slug}` : undefined}
+            actions={
+              set.visibility === "published"
+                ? { setId: set.id, signedIn: Boolean(user) }
+                : undefined
+            }
+            mediaLinks={mediaLinks}
+          />
+        </section>
+        <IdPanel
+          slug={set.slug}
+          playable={playable}
+          canSuggest={published}
+          ids={set.entries
+            .filter((e) => e.identification === "unidentified")
+            .map((e) => ({ position: e.position, startSeconds: e.startSeconds }))}
         />
-      </section>
-      <IdPanel
-        slug={set.slug}
-        playable={playable}
-        canSuggest={published}
-        ids={set.entries
-          .filter((e) => e.identification === "unidentified")
-          .map((e) => ({ position: e.position, startSeconds: e.startSeconds }))}
-      />
       </div>
 
       {set.visibility === "published" ? (

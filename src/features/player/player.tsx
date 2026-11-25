@@ -76,8 +76,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       playFrom,
       previous: () => step(-1),
       next: () => step(1),
-      chooseSource: (sourceIndex) =>
-        setState((s) => (s ? { ...s, sourceIndex, seek: s.seek } : s)),
+      chooseSource: (sourceIndex) => setState((s) => (s ? { ...s, sourceIndex, seek: s.seek } : s)),
       stop: () => setState(null),
     }),
     [state, play, playFrom, step],

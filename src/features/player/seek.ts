@@ -18,7 +18,9 @@ type SoundCloudWidget = {
 declare global {
   interface Window {
     Mixcloud?: { PlayerWidget: (iframe: HTMLIFrameElement) => MixcloudWidget };
-    SC?: { Widget: ((iframe: HTMLIFrameElement) => SoundCloudWidget) & { Events: { READY: string } } };
+    SC?: {
+      Widget: ((iframe: HTMLIFrameElement) => SoundCloudWidget) & { Events: { READY: string } };
+    };
   }
 }
 

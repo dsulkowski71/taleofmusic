@@ -35,14 +35,15 @@ export function IdPanel({
       </h2>
       {ids.length === 0 ? (
         <p className="mt-2 text-sm">
-          Every track in this set has a name. Spotted a wrong one? Use “Suggest an edit” on its
-          row.
+          Every track in this set has a name. Spotted a wrong one? Use “Suggest an edit” on its row.
         </p>
       ) : (
         <>
           <p className="mt-2 text-sm">
             {ids.length === 1 ? "One track" : `${ids.length} tracks`} nobody has named yet.
-            {playable ? " Listen to the moment, then tell us what plays." : " Tell us what plays."}{" "}
+            {playable
+              ? " Listen to the moment, then tell us what plays."
+              : " Tell us what plays."}{" "}
             A moderator checks it before the tracklist changes.
           </p>
           <ol className="mt-4 divide-y divide-black/15 border-y border-black/15">
