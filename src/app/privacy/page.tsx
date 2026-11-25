@@ -1,6 +1,9 @@
 import { LegalPage, OperatorDetails } from "@/components/layout/legal-page";
 import { buildMetadata } from "@/lib/seo/metadata";
 
+// Rendered per request so SITE_INDEXABLE (read at runtime) applies to the robots meta tag.
+export const dynamic = "force-dynamic";
+
 export const metadata = buildMetadata({
   title: "Privacy Policy",
   description: "What personal data TALEOFMUSIC.COM processes, why, for how long, and your rights.",
