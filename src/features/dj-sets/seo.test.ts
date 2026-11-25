@@ -270,7 +270,7 @@ describe("JSON-LD", () => {
     const [playlist, breadcrumbs] = buildSetJsonLd(base);
     expect(playlist).toMatchObject({
       "@type": "MusicPlaylist",
-      name: "A – B Tracklist",
+      name: "A – B",
       url: base.url,
     });
     expect(playlist).not.toHaveProperty("track");
