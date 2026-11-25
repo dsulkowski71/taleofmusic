@@ -106,7 +106,12 @@ export function ModerationQueue({
           ))}
         </ul>
       </nav>
-      <form method="get" action={base} role="search" className="mt-4 flex flex-wrap items-end gap-3">
+      <form
+        method="get"
+        action={base}
+        role="search"
+        className="mt-4 flex flex-wrap items-end gap-3"
+      >
         {queue !== "all" ? <input type="hidden" name="queue" value={queue} /> : null}
         {status !== "open" ? <input type="hidden" name="status" value={status} /> : null}
         <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold">

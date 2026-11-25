@@ -57,27 +57,27 @@ export function SetPlayer({ sources, title }: { sources: PlayerSource[]; title: 
 
       {loaded ? (
         <>
-        <iframe
-          key={active.embedUrl}
-          src={active.embedUrl}
-          title={`${title} on ${active.platformName}`}
-          className={cn("rounded-lg border-0 bg-card", frameClass[active.platform])}
-          allow="encrypted-media; picture-in-picture; fullscreen"
-          referrerPolicy="strict-origin-when-cross-origin"
-          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
-          loading="lazy"
-        />
-        <p className="mt-2 text-sm text-muted-foreground">
-          Player not loading or blocked?{" "}
-          <a
-            href={active.url}
-            rel="nofollow noopener noreferrer"
-            target="_blank"
-            className="text-primary underline"
-          >
-            Listen on {active.platformName}
-          </a>
-        </p>
+          <iframe
+            key={active.embedUrl}
+            src={active.embedUrl}
+            title={`${title} on ${active.platformName}`}
+            className={cn("rounded-lg border-0 bg-card", frameClass[active.platform])}
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+            loading="lazy"
+          />
+          <p className="mt-2 text-sm text-muted-foreground">
+            Player not loading or blocked?{" "}
+            <a
+              href={active.url}
+              rel="nofollow noopener noreferrer"
+              target="_blank"
+              className="text-primary underline"
+            >
+              Listen on {active.platformName}
+            </a>
+          </p>
         </>
       ) : (
         <div
@@ -100,7 +100,8 @@ export function SetPlayer({ sources, title }: { sources: PlayerSource[]; title: 
             <Play aria-hidden="true" /> Play on {active.platformName}
           </Button>
           <p className="relative max-w-md text-sm text-foreground/80">
-            Loads the {active.platformName} player, which may set its own cookies. Press play in it to listen.
+            Loads the {active.platformName} player, which may set its own cookies. Press play in it
+            to listen.
           </p>
         </div>
       )}

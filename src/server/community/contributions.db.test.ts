@@ -26,7 +26,16 @@ let carol = "";
 let dave = "";
 
 const row = (artist: string, title: string, timestamp: string, extra: Partial<EditorEntry> = {}) =>
-  ({ timestamp, artist, title, version: "", isId: false, verified: false, raw: "", ...extra }) as EditorEntry;
+  ({
+    timestamp,
+    artist,
+    title,
+    version: "",
+    isId: false,
+    verified: false,
+    raw: "",
+    ...extra,
+  }) as EditorEntry;
 
 const source: EditorSource = {
   platform: "mixcloud",
@@ -140,8 +149,14 @@ describe("suggest an edit", () => {
       base({ kind: "correction", position: 3, artist: `Right Artist ${tag}` }),
     );
     if (!result.ok) throw new Error(result.message);
-    const [saved] = await db.select().from(submissions).where(eq(submissions.id, result.submissionId));
-    expect(saved).toMatchObject({ proposedArtist: `Right Artist ${tag}`, proposedTitle: `Second Tune ${tag}` });
+    const [saved] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, result.submissionId));
+    expect(saved).toMatchObject({
+      proposedArtist: `Right Artist ${tag}`,
+      proposedTitle: `Second Tune ${tag}`,
+    });
     // Nothing changes in the tracklist before a moderator accepts.
     const [entry] = await db
       .select()
@@ -168,7 +183,12 @@ describe("missing a track", () => {
     const first = await createSubmission(
       db,
       { id: carol },
-      base({ kind: "missing_track", timestamp: "12:00", artist: "Gap Artist", title: `Gap ${tag}` }),
+      base({
+        kind: "missing_track",
+        timestamp: "12:00",
+        artist: "Gap Artist",
+        title: `Gap ${tag}`,
+      }),
     );
     expect(first.ok).toBe(true);
     const near = await createSubmission(
@@ -209,7 +229,9 @@ describe("withdrawing", () => {
       base({ kind: "identification", position: 2, artist: "Mystery", title: `Mystery ${tag}` }),
     );
     if (!created.ok) throw new Error(created.message);
-    expect(await withdrawSubmission(db, { id: dave }, created.submissionId)).toMatchObject({ ok: false });
+    expect(await withdrawSubmission(db, { id: dave }, created.submissionId)).toMatchObject({
+      ok: false,
+    });
     expect(await withdrawSubmission(db, { id: carol }, "not-a-uuid")).toMatchObject({ ok: false });
     expect(await withdrawSubmission(db, { id: carol }, created.submissionId)).toEqual({ ok: true });
 
@@ -217,8 +239,12 @@ describe("withdrawing", () => {
     expect(detail?.status).toBe("withdrawn");
     expect(detail?.events.at(-1)).toMatchObject({ toStatus: "withdrawn" });
     // Closed now: no second withdrawal, no votes, no moderation.
-    expect(await withdrawSubmission(db, { id: carol }, created.submissionId)).toMatchObject({ ok: false });
-    expect(await voteOnSubmission(db, { id: dave }, created.submissionId, 1)).toMatchObject({ ok: false });
+    expect(await withdrawSubmission(db, { id: carol }, created.submissionId)).toMatchObject({
+      ok: false,
+    });
+    expect(await voteOnSubmission(db, { id: dave }, created.submissionId, 1)).toMatchObject({
+      ok: false,
+    });
     expect(
       await moderateSubmission(db, moderator, {
         submissionId: created.submissionId,

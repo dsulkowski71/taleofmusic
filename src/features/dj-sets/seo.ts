@@ -37,11 +37,7 @@ const dayFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-const fold = (value: string) =>
-  value
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+const fold = (value: string) => value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** "Played at Tomorrowland 2025, Boom on 21 July 2025." — facts the title doesn't already say. */
 export function setOccasionSentence(input: {

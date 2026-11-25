@@ -21,7 +21,10 @@ const DESCRIPTION =
 const loadSets = cache(async (page: number) => {
   if (!isDatabaseConfigured()) return { sets: [], hasMore: false, indexable: false };
   const db = getDb();
-  const [sets, indexable] = await Promise.all([listPublishedSets(db, PUBLIC_PAGE_SIZE + 1, (page - 1) * PUBLIC_PAGE_SIZE), hasIndexableSets(db)]);
+  const [sets, indexable] = await Promise.all([
+    listPublishedSets(db, PUBLIC_PAGE_SIZE + 1, (page - 1) * PUBLIC_PAGE_SIZE),
+    hasIndexableSets(db),
+  ]);
   return {
     sets: sets.slice(0, PUBLIC_PAGE_SIZE),
     hasMore: sets.length > PUBLIC_PAGE_SIZE,

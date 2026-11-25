@@ -32,13 +32,13 @@ export function SuggestForm({ setId, rows, initialPosition, initialKind }: Props
   const hasIds = rows.some((row) => row.isId);
   const [kind, setKind] = useState<SubmissionKind>(
     initialKind ??
-    (initialRow
-      ? initialRow.isId
-        ? "identification"
-        : "correction"
-      : hasIds
-        ? "identification"
-        : "missing_track"),
+      (initialRow
+        ? initialRow.isId
+          ? "identification"
+          : "correction"
+        : hasIds
+          ? "identification"
+          : "missing_track"),
   );
   const [state, action, pending] = useActionState<FormState, FormData>(
     submitSuggestionAction,

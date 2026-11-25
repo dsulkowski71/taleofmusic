@@ -195,7 +195,10 @@ test("a member suggests an edit from a row, adds a missing track and withdraws i
   const item = editor.getByRole("listitem").filter({ hasText: `Real Closer ${run}` });
   await expect(item).toContainText("Now: Closer – Last Tune");
   await expect(editor.getByRole("listitem").filter({ hasText: `Gap Tune ${run}` })).toHaveCount(0);
-  await editor.screenshot({ path: "test-results/screens/stage12b-edits-queue.png", fullPage: true });
+  await editor.screenshot({
+    path: "test-results/screens/stage12b-edits-queue.png",
+    fullPage: true,
+  });
   await editor.goto(`/admin/moderation?queue=ids&q=${run}&status=accepted`);
   await expect(editor.getByRole("link", { name: `Secret Artist – ${idTitle}` })).toBeVisible();
   await editor.context().close();
