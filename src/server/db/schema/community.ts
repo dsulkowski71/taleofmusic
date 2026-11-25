@@ -199,3 +199,39 @@ export const submissionVotes = pgTable(
     check("submission_votes_value", sql`${t.value} IN (-1, 1)`),
   ],
 );
+
+export const reportReason = pgEnum("report_reason", [
+  "copyright",
+  "wrong_information",
+  "personal_data",
+  "abuse",
+  "other",
+]);
+export const reportStatus = pgEnum("report_status", ["open", "resolved", "dismissed"]);
+
+/**
+ * Notices about content on the site (copyright, wrong facts, personal data, abuse) — the
+ * notice-and-action channel. Anyone can send one; only the editor sees them.
+ */
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reason: reportReason("reason").notNull(),
+    /** Page on this site the notice is about (path only, e.g. /sets/…). */
+    pagePath: varchar("page_path", { length: 500 }).notNull(),
+    details: varchar("details", { length: 4000 }).notNull(),
+    /** Optional, for a reply. Deleted together with the report. */
+    contactEmail: varchar("contact_email", { length: 254 }),
+    reporterName: varchar("reporter_name", { length: 120 }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    status: reportStatus("status").notNull().default("open"),
+    resolutionNote: varchar("resolution_note", { length: 1000 }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("content_reports_status_idx").on(t.status, t.createdAt),
+    check("content_reports_path", sql`${t.pagePath} ~ '^/'`),
+  ],
+);

@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { toAppError, isAppError } from "@/lib/errors";
-import { signIn, signUp } from "@/server/auth/accounts";
-import { endSession, getCurrentUser, startSession } from "@/server/auth/session";
+import { deleteAccount, signIn, signUp } from "@/server/auth/accounts";
+import { endSession, getCurrentUser, SESSION_COOKIE, startSession } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 import { clientKey } from "@/server/search/rate-limit";
 import {
@@ -142,6 +142,44 @@ export async function voteAction(submissionId: string, value: -1 | 0 | 1): Promi
     const result = await voteOnSubmission(getDb(), user, submissionId, value);
     if (!result.ok) return result;
     return { ok: true, message: "Vote saved." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function deleteAccountAction(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, message: "Sign in again to delete your account." };
+    if (!signInLimiter.take(`${clientKey(await headers())}|delete|${user.id}`).ok) {
+      return { ok: false, message: "Too many attempts. Wait 15 minutes and try again." };
+    }
+    if (form.get("confirm") !== "DELETE") {
+      return { ok: false, field: "confirm", message: "Type DELETE to confirm." };
+    }
+    const result = await deleteAccount(getDb(), user.id, String(form.get("password") ?? ""));
+    if (!result.ok) return { ...result, field: "password" };
+    (await cookies()).delete(SESSION_COOKIE);
+  } catch (error) {
+    return fail(error);
+  }
+  redirect("/?account=deleted" as never);
+}
+
+export async function reportAction(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    if (!isDatabaseConfigured()) return { ok: false, message: "Reporting is not available right now — please email us." };
+    if (!submitLimiter.take(`report|${clientKey(await headers())}`).ok) {
+      return { ok: false, message: "Too many reports from your network. Please email us instead." };
+    }
+    const user = await getCurrentUser();
+    const result = await createReport(
+      getDb(),
+      fields(form, ["reason", "page", "details", "name", "email", "goodFaith", "website"]),
+      user?.id ?? null,
+    );
+    if (!result.ok) return result;
+    return { ok: true, message: "Thank you. Your report was received and will be reviewed." };
   } catch (error) {
     return fail(error);
   }

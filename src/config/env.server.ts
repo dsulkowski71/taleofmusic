@@ -36,6 +36,8 @@ const serverEnvSchema = z.object({
    * (all requests from one address) use a higher value.
    */
   RATE_LIMIT_SCALE: z.preprocess(emptyToUndefined, z.coerce.number().min(1).max(1000).default(1)),
+  /** Secret for /api/maintenance (daily cron). Unset = the endpoint is off. */
+  MAINTENANCE_TOKEN: z.preprocess(emptyToUndefined, z.string().min(24).max(256).optional()),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -59,6 +61,7 @@ export const serverEnv = parseServerEnv({
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
   SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED,
   RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE,
+  MAINTENANCE_TOKEN: process.env.MAINTENANCE_TOKEN,
 });
 
 /** True when the database connection string is set. */

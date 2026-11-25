@@ -35,8 +35,21 @@ export function SiteFooter() {
           </ul>
         </nav>
       </div>
-      <div className="mx-auto max-w-6xl px-4 pb-10 text-sm text-muted-foreground sm:px-6">
-        © {year} {siteConfig.domain}
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pb-10 text-sm text-muted-foreground sm:px-6">
+        <span>
+          © {year} {siteConfig.domain}
+        </span>
+        <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
+          <Link href="/terms" className="hover:text-primary">
+            Terms
+          </Link>
+          <Link href="/privacy" className="hover:text-primary">
+            Privacy
+          </Link>
+          <Link href="/report" className="hover:text-primary">
+            Report a problem
+          </Link>
+        </nav>
       </div>
     </footer>
   );

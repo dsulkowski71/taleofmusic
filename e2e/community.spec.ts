@@ -145,3 +145,50 @@ test("the editor can make a member a moderator", async ({ browser }) => {
   await page.screenshot({ path: "test-results/screens/stage09-queue.png", fullPage: true });
   await page.context().close();
 });
+
+test("a visitor reports a page and the editor sees it", async ({ browser, page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Report a problem" }).click();
+  await page.getByLabel("Page address").fill(`/search?q=report-${run}`);
+  await page.getByLabel("Details").fill(`Report ${run}: the second track is by another artist.`);
+  await page.getByRole("button", { name: "Send report" }).click();
+  await expect(page.getByText("Thank you. Your report was received")).toBeVisible();
+
+  const editor = await editorPage(browser);
+  await editor.goto("/admin/reports");
+  const item = editor.getByRole("listitem").filter({ hasText: `Report ${run}` });
+  await expect(item).toBeVisible();
+  await item.getByRole("button", { name: "Resolved" }).click();
+  await expect(editor.getByRole("listitem").filter({ hasText: `Report ${run}` })).toHaveCount(0);
+  await editor.context().close();
+});
+
+test("legal pages are linked and readable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "YouTube Terms of Service" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/t/terms",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { level: 1, name: "Terms of Use" })).toBeVisible();
+});
+
+test("a member can delete their account", async ({ browser }) => {
+  const page = await memberPage(browser);
+  await page.goto("/account");
+  await page.getByLabel("Your password").fill("wrong-password-here");
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByText("The password is incorrect.")).toBeVisible();
+  await page.getByLabel("Your password").fill(member.password);
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL(/account=deleted/);
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/sign-in/);
+  await page.context().close();
+});

@@ -87,6 +87,19 @@ export function AuthForm({ mode, next }: AuthFormProps) {
           {state.message}
         </FormMessage>
       ) : null}
+      {mode === "sign-up" ? (
+        <p className="text-sm text-muted-foreground">
+          By creating an account you accept the{" "}
+          <Link href="/terms" className="text-primary hover:underline">
+            terms
+          </Link>{" "}
+          and confirm you are at least 16. How we handle your data:{" "}
+          <Link href="/privacy" className="text-primary hover:underline">
+            privacy policy
+          </Link>
+          .
+        </p>
+      ) : null}
       <Button type="submit" size="lg" disabled={pending}>
         {mode === "sign-in" ? "Sign in" : "Create account"}
       </Button>

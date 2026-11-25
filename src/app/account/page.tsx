@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { DeleteAccountForm } from "@/features/accounts/components/delete-account-form";
 import { StatusBadge } from "@/features/community/components/status-badge";
 import { submissionKindLabels } from "@/features/community/schema";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -82,6 +83,21 @@ export default async function AccountPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="delete-heading" className="mt-16 max-w-4xl border-t border-border pt-8">
+        <h2 id="delete-heading" className="text-lg font-bold">
+          Delete your account
+        </h2>
+        <p className="mt-2 max-w-[65ch] text-sm text-muted-foreground">
+          Your account, suggestions, votes and evidence are deleted for good. Corrections already
+          accepted into tracklists stay, without your name. See the{" "}
+          <Link href="/privacy" className="text-primary hover:underline">
+            privacy policy
+          </Link>
+          .
+        </p>
+        <DeleteAccountForm />
       </section>
     </div>
   );

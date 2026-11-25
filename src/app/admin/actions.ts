@@ -17,6 +17,8 @@ import {
   type AutofilledPreview,
 } from "@/server/import/autofill";
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
+import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
+import { closeReport } from "@/server/community/reports";
 import { changeSetSlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet, type SaveResult } from "@/server/sets/set-service";
 
@@ -51,6 +53,8 @@ export async function previewImportAction(
     });
     if (!outcome.ok) return outcome;
     const db = isDatabaseConfigured() ? getDb() : null;
+    // Housekeeping on the way: drop YouTube texts older than the API policy allows.
+    if (db) await purgeExpiredYoutubeData(db).catch((error: unknown) => console.error(error));
     return { ok: true, preview: await autofillPreview(db, outcome.preview, text) };
   } catch (error) {
     return failure(error);
@@ -191,6 +195,26 @@ export async function setUserAccessAction(
       if (parsed.status === "banned") await tx.delete(sessions).where(eq(sessions.userId, id));
     });
     revalidatePath("/admin/users");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function closeReportAction(
+  reportId: string,
+  status: "resolved" | "dismissed",
+  note: string,
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await requireAdmin();
+    await closeReport(
+      getDb(),
+      z.uuid().parse(reportId),
+      z.enum(["resolved", "dismissed"]).parse(status),
+      z.string().max(1000).parse(note),
+    );
+    revalidatePath("/admin/reports");
     return { ok: true };
   } catch (error) {
     return failure(error);

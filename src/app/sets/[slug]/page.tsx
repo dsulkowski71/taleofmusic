@@ -275,6 +275,15 @@ export default async function SetPage({ params, searchParams }: Props) {
           ))}
         </ul>
       </section>
+      <p className="mt-12 text-sm text-muted-foreground">
+        Something wrong on this page?{" "}
+        <Link
+          href={`/report?page=${encodeURIComponent(`/sets/${set.slug}`)}` as Route}
+          className="text-primary hover:underline"
+        >
+          Report a problem
+        </Link>
+      </p>
     </article>
   );
 }
