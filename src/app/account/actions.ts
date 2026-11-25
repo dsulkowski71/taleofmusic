@@ -16,6 +16,7 @@ import {
   voteLimiter,
 } from "@/server/community/rate-limits";
 import { addEvidence, createSubmission, voteOnSubmission } from "@/server/community/submissions";
+import { createReport } from "@/server/community/reports";
 
 export type FormState = { ok: boolean; message: string; field?: string } | null;
 
