@@ -179,6 +179,10 @@ test("legal pages are linked and readable", async ({ page }) => {
   );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+  await expect(page.getByRole("link", { name: "contact@taleofmusic.com" }).first()).toHaveAttribute(
+    "href",
+    "mailto:contact@taleofmusic.com",
+  );
   await page.goto("/terms");
   await expect(page.getByRole("heading", { level: 1, name: "Terms of Use" })).toBeVisible();
 });
