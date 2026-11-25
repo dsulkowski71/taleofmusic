@@ -197,13 +197,14 @@ test("legal pages are linked and readable", async ({ page }) => {
 test("a member can delete their account", async ({ browser }) => {
   const page = await memberPage(browser);
   await page.goto("/account/settings");
-  await page.getByLabel("Your password").fill("wrong-password-here");
-  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-  await page.getByRole("button", { name: "Delete my account" }).click();
+  const zone = page.getByRole("region", { name: "Delete your account" });
+  await zone.getByLabel("Your password").fill("wrong-password-here");
+  await zone.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await zone.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByText("The password is incorrect.")).toBeVisible();
-  await page.getByLabel("Your password").fill(member.password);
-  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-  await page.getByRole("button", { name: "Delete my account" }).click();
+  await zone.getByLabel("Your password").fill(member.password);
+  await zone.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await zone.getByRole("button", { name: "Delete my account" }).click();
   await expect(page).toHaveURL(/account=deleted/);
   await page.goto("/account");
   await expect(page).toHaveURL(/\/sign-in/);

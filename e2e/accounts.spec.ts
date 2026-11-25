@@ -60,7 +60,8 @@ test("an unknown address gets the same answer (no account probing)", async ({ pa
 test("resetting a forgotten password", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
-  await page.getByLabel("Email").fill(person.email);
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await page.getByLabel("Email", { exact: true }).fill(person.email);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByText(/If an account uses this address/)).toBeVisible();
   await page.goto(await latestLink(person.email, /Reset your password/));
