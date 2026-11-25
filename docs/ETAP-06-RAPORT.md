@@ -15,6 +15,7 @@ artysta). Ten sam tytuł, wersja i wykonawcy → ten sam utwór (bez duplikatu).
 wykonawców → nowy utwór + pozycja do sprawdzenia.
 
 **Strony publiczne:**
+
 - `/artists` i `/artists/[slug]` — profil: nazwa, „Also known as” (aliasy), sety, zweryfikowane utwory
   z liczbą odtworzeń.
 - `/tracks` i `/tracks/[slug]` — utwór: wykonawcy (linki do profili), remikser, lista setów z czasem
@@ -23,6 +24,7 @@ wykonawców → nowy utwór + pozycja do sprawdzenia.
   „Verified”.
 
 **Widoczność i indeksowanie (osobno od istnienia rekordu):**
+
 - Artysta jest publiczny, gdy ma opublikowany set albo zweryfikowany utwór w opublikowanym secie.
   Indeksowany, gdy ma zaindeksowany set albo ≥ 3 zweryfikowane odtworzenia; inaczej noindex.
 - Utwór jest publiczny po pierwszym opublikowanym secie, a indeksowany od 2 setów.
@@ -35,6 +37,7 @@ wykonawców → nowy utwór + pozycja do sprawdzenia.
 - Listy `/artists` i `/tracks` są noindex, dopóki nie ma w nich ani jednej strony indeksowanej.
 
 **Panel redakcji:**
+
 - `/admin/artists` — lista ze stanem strony.
 - `/admin/artists/[id]` — aliasy (dodaj/usuń). Alias zajęty przez innego artystę jest odrzucany
   z podpowiedzią, by scalić przez kolejkę.
@@ -44,16 +47,16 @@ wykonawców → nowy utwór + pozycja do sprawdzenia.
 
 ## Testy
 
-| Obszar | Wynik |
-|---|---|
-| Lint (0 ostrzeżeń), formatowanie, typecheck | VERIFIED |
-| Testy jednostkowe — 255 (m.in. kredyty, zasady SEO artystów/utworów, JSON-LD, walidacja „Verified”) | VERIFIED |
-| Migracje Drizzle (2× na pustej bazie) | VERIFIED |
-| Testy na PostgreSQL — 50 (zweryfikowany wiersz → utwór, brak duplikatów, podobny tytuł → kolejka bez scalenia, podział kolaboracji, indeksowanie po 2. secie i cofnięcie po zdjęciu seta, aliasy i rozpoznawanie przez alias, scalenie artystów i utworów z przekierowaniem, „Different” bez scalenia) | VERIFIED |
-| Build produkcyjny + brak sekretów w plikach przeglądarki | VERIFIED |
-| E2E — 56 (nowe: link z seta do strony utworu, profil artysty indeksowany z JSON-LD, listy i sitemap, alias w panelu → na profilu, kolejka → scalenie → przekierowanie, axe na profilu) | VERIFIED |
-| Zrzuty ekranu (profil artysty, kolejka) — obejrzane | VERIFIED |
-| Działanie na serwerze SEOHOST | NOT VERIFIED (wdrożenie dopiero po Twojej zgodzie) |
+| Obszar                                                                                                                                                                                                                                                                                                 | Wynik                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Lint (0 ostrzeżeń), formatowanie, typecheck                                                                                                                                                                                                                                                            | VERIFIED                                           |
+| Testy jednostkowe — 255 (m.in. kredyty, zasady SEO artystów/utworów, JSON-LD, walidacja „Verified”)                                                                                                                                                                                                    | VERIFIED                                           |
+| Migracje Drizzle (2× na pustej bazie)                                                                                                                                                                                                                                                                  | VERIFIED                                           |
+| Testy na PostgreSQL — 50 (zweryfikowany wiersz → utwór, brak duplikatów, podobny tytuł → kolejka bez scalenia, podział kolaboracji, indeksowanie po 2. secie i cofnięcie po zdjęciu seta, aliasy i rozpoznawanie przez alias, scalenie artystów i utworów z przekierowaniem, „Different” bez scalenia) | VERIFIED                                           |
+| Build produkcyjny + brak sekretów w plikach przeglądarki                                                                                                                                                                                                                                               | VERIFIED                                           |
+| E2E — 56 (nowe: link z seta do strony utworu, profil artysty indeksowany z JSON-LD, listy i sitemap, alias w panelu → na profilu, kolejka → scalenie → przekierowanie, axe na profilu)                                                                                                                 | VERIFIED                                           |
+| Zrzuty ekranu (profil artysty, kolejka) — obejrzane                                                                                                                                                                                                                                                    | VERIFIED                                           |
+| Działanie na serwerze SEOHOST                                                                                                                                                                                                                                                                          | NOT VERIFIED (wdrożenie dopiero po Twojej zgodzie) |
 
 ## Ograniczenia i uwagi
 
