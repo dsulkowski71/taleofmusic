@@ -213,7 +213,7 @@ export async function setLikeAction(
     revalidatePath("/account/saved");
     return { ok: true, likes: result.likes };
   } catch (error) {
-    return fail(error);
+    return fail(error) ?? { ok: false };
   }
 }
 
