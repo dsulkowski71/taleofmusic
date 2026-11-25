@@ -1,6 +1,6 @@
 # Baza danych — model i zasady
 
-PostgreSQL na serwerze SEOHOST. Schemat opisany w TypeScripcie (Drizzle ORM) w `src/server/db/schema/`,
+PostgreSQL na serwerze SEOHOST (bez Supabase). Schemat opisany w TypeScripcie (Drizzle ORM) w `src/server/db/schema/`,
 migracje SQL w `drizzle/` (generowane przez `pnpm db:generate`, nigdy edytowane ręcznie bez potrzeby).
 
 ## Najważniejsze zasady
@@ -44,13 +44,22 @@ migracje SQL w `drizzle/` (generowane przez `pnpm db:generate`, nigdy edytowane 
 | `dj_sets`                                            | wykonania DJ-skie                                                            |
 | `dj_set_artists`                                     | kto grał (performer / b2b / guest)                                           |
 | `set_sources`                                        | gdzie posłuchać (YouTube / SoundCloud / Mixcloud), oryginalne tytuły i opisy |
-| `tracklist_entries`                                  | pozycje tracklisty z czasem startu                                           |
+| `tracklist_entries`                                  | pozycje tracklisty z czasem startu, sposobem zagrania (`play_style`) i „w/”  |
+| `users`, `sessions`, `email_tokens`                  | konta, sesje (tylko hash tokenu), jednorazowe linki e-mail (tylko hash)      |
+| `submissions`, `submission_evidence`                 | zgłoszenia społeczności (ID, edycja, brakujący utwór) i dowody               |
+| `submission_events`, `submission_votes`              | historia każdej zmiany statusu i głosy (opinie — nic nie zatwierdzają)       |
+| `content_reports`                                    | zgłoszenia problemów (prawa autorskie, błędne dane, dane osobowe)            |
+| `track_media_links`                                  | linki do utworu w sklepach/serwisach — widoczne dopiero po akceptacji        |
+| `set_daily_views`, `view_salts`, `view_seen`         | odtworzenia bez ciasteczek: sumy dzienne; sól i skróty kasowane po 2 dniach  |
+| `set_likes`, `track_likes`                           | zapisane (polubione) sety i utwory członków                                  |
+| `admin_audit_log`                                    | dziennik decyzji z panelu (kto, co, stan przed i po)                         |
 
 ## Kontrola dostępu (zamiast RLS z Supabase)
 
 Przeglądarka nigdy nie łączy się z bazą. Wszystkie zapytania idą przez kod serwera (`src/server/`),
 który sprawdza uprawnienia. Jedno hasło do bazy (`DATABASE_URL`) jest tylko w zmiennych serwera —
-CI sprawdza, że nie trafia do plików przeglądarki. Użytkownicy i role dojdą w etapach 09–11.
+CI sprawdza, że nie trafia do plików przeglądarki. Role (`user` / `moderator` / `admin`) są czytane
+z bazy na podstawie sesji przy każdej stronie i akcji; dane wysłane z przeglądarki nie nadają uprawnień.
 
 ## Polecenia
 
@@ -67,3 +76,5 @@ CI sprawdza, że nie trafia do plików przeglądarki. Użytkownicy i role dojdą
 - Bez rozszerzeń (`unaccent`, `pg_trgm` nie są wymagane) — normalizacja nazw jest w kodzie aplikacji,
   bo na hostingu współdzielonym instalacja rozszerzeń może być niedostępna.
 - Pula połączeń aplikacji: maks. 5 (limit hostingu współdzielonego).
+- Codzienne zadanie (`POST /api/maintenance` z `MAINTENANCE_TOKEN`) usuwa dane YouTube starsze niż
+  30 dni oraz sól i skróty odtworzeń z poprzednich dni.
