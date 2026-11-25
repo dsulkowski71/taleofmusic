@@ -45,7 +45,10 @@ export default async function SavedPage() {
             <ul className="mt-3 divide-y divide-border border-y border-border">
               {sets.map((set) => (
                 <li key={set.slug} className="py-3">
-                  <Link href={`/sets/${set.slug}` as Route} className="font-semibold hover:text-primary">
+                  <Link
+                    href={`/sets/${set.slug}` as Route}
+                    className="font-semibold hover:text-primary"
+                  >
                     {set.title}
                   </Link>
                 </li>

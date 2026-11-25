@@ -30,15 +30,15 @@ export default function PrivacyPage() {
           hour.
         </li>
         <li>
-          We count plays of set pages without cookies. When a page has been open for a few
-          seconds, we combine your network address and browser name with a random value that
-          changes every day and keep only a one-way code, so the same visit isn&apos;t counted
-          twice that day. The address itself is never stored, and the daily value and codes are
-          deleted after two days. Only the total number of plays per set and day is kept.
+          We count plays of set pages without cookies. When a page has been open for a few seconds,
+          we combine your network address and browser name with a random value that changes every
+          day and keep only a one-way code, so the same visit isn&apos;t counted twice that day. The
+          address itself is never stored, and the daily value and codes are deleted after two days.
+          Only the total number of plays per set and day is kept.
         </li>
         <li>
-          When you save (like) a set or track, we store that with your account so it appears in
-          your saved list and counts towards the charts. You can remove it at any time.
+          When you save (like) a set or track, we store that with your account so it appears in your
+          saved list and counts towards the charts. You can remove it at any time.
         </li>
         <li>We do not use analytics or advertising cookies, and we do not sell personal data.</li>
       </ul>

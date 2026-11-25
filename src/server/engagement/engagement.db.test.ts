@@ -120,13 +120,14 @@ describe("likes", () => {
     expect((await savedItems(db, a)).sets.map((s) => s.title)).toEqual([`Engage Set ${tag} 1`]);
 
     await setLike(db, b, "set", setId, true);
-    expect((await mostLikedSets(db, { limit: 100 })).some((s) => s.title === `Engage Set ${tag} 1`)).toBe(
-      false,
-    );
+    expect(
+      (await mostLikedSets(db, { limit: 100 })).some((s) => s.title === `Engage Set ${tag} 1`),
+    ).toBe(false);
     await setLike(db, c, "set", setId, true);
-    expect((await mostLikedSets(db, { limit: 100 })).find((s) => s.title === `Engage Set ${tag} 1`)?.count).toBe(
-      3,
-    );
+    expect(
+      (await mostLikedSets(db, { limit: 100 })).find((s) => s.title === `Engage Set ${tag} 1`)
+        ?.count,
+    ).toBe(3);
     expect(await setLike(db, a, "set", setId, false)).toEqual({ ok: true, likes: 2 });
     expect(await likeCount(db, "set", setId)).toBe(2);
   });

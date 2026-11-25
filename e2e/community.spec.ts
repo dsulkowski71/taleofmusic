@@ -261,12 +261,19 @@ test("plays are counted once per visitor and members can save a set", async ({ b
   await visitor.getByRole("link", { name: setTitle }).first().click();
   const setUrl = visitor.url();
   // Signed out: the heart leads to sign-in.
-  await expect(visitor.getByRole("link", { name: /Save/ })).toHaveAttribute("href", /\/sign-in\?next=/);
-  const counted = visitor.waitForRequest((r) => r.url().endsWith("/api/views"), { timeout: 15_000 });
+  await expect(visitor.getByRole("link", { name: /Save/ })).toHaveAttribute(
+    "href",
+    /\/sign-in\?next=/,
+  );
+  const counted = visitor.waitForRequest((r) => r.url().endsWith("/api/views"), {
+    timeout: 15_000,
+  });
   await counted;
   await visitor.waitForTimeout(500);
   await visitor.reload();
-  const plays = visitor.locator("dt", { hasText: "Plays, last 30 days" }).locator("xpath=following-sibling::dd");
+  const plays = visitor
+    .locator("dt", { hasText: "Plays, last 30 days" })
+    .locator("xpath=following-sibling::dd");
   await expect(plays).toHaveText("1");
   await visitorContext.close();
 
