@@ -23,7 +23,7 @@ export async function closeOtherReviews(db: DbExecutor, sourceId: string, keepId
 /** Old addresses of the merged record (and its earlier redirects) point to the target. */
 export async function redirectSlugs(
   db: DbExecutor,
-  kind: "artist" | "track" | "festival" | "event",
+  kind: "artist" | "track" | "festival" | "event" | "venue",
   sourceId: string,
   sourceSlug: string,
   targetId: string,

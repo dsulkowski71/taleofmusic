@@ -6,6 +6,7 @@ import {
   listIndexableEditions,
   listIndexableEvents,
   listIndexableFestivals,
+  listIndexableVenues,
 } from "@/server/catalog/occasion-pages";
 import { listIndexableTracks } from "@/server/catalog/tracks";
 import { getDb } from "@/server/db/client";
@@ -33,6 +34,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Editions live under their festival; the list page is already covered above.
     { path: "/festivals", load: listIndexableEditions, priority: 0.6, listPage: false },
     { path: "/events", load: listIndexableEvents, priority: 0.5, listPage: true },
+    // Venues have no list page yet.
+    { path: "/venues", load: listIndexableVenues, priority: 0.4, listPage: false },
   ] as const;
   for (const section of sections) {
     try {

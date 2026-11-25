@@ -46,7 +46,13 @@ export type PublicSet = {
     editionPath: string | null;
   } | null;
   stage: { name: string } | null;
-  venue: { name: string; city: string | null; countryCode: string | null } | null;
+  venue: {
+    name: string;
+    city: string | null;
+    countryCode: string | null;
+    /** Public venue page, when it is public. */
+    path: string | null;
+  } | null;
   sources: {
     platform: SetPlatformId;
     url: string;
@@ -110,6 +116,8 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
       venueName: venues.name,
       venueCity: venues.city,
       venueCountry: venues.countryCode,
+      venueSlug: venues.slug,
+      venueVisibility: venues.visibility,
     })
     .from(djSets)
     .leftJoin(events, eq(events.id, djSets.eventId))
@@ -192,7 +200,12 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
         : null,
     stage: row.stageName ? { name: row.stageName } : null,
     venue: row.venueName
-      ? { name: row.venueName, city: row.venueCity, countryCode: row.venueCountry }
+      ? {
+          name: row.venueName,
+          city: row.venueCity,
+          countryCode: row.venueCountry,
+          path: row.venueVisibility === "published" ? `/venues/${row.venueSlug}` : null,
+        }
       : null,
     sources,
     entries: entries.map(({ trackSlug, trackVisibility, ...entry }) => ({
@@ -330,19 +343,40 @@ export async function changeSetSlug(
 /** Published (listed) sets for /sets, newest first. Unlisted sets are not listed. */
 export async function listPublishedSets(db: DbExecutor, limit = 50): Promise<DjSetSummary[]> {
   const sets = await db
-    .select({
-      id: djSets.id,
-      slug: djSets.slug,
-      displayTitle: djSets.displayTitle,
-      performedOn: djSets.performedOn,
-    })
+    .select({ id: djSets.id })
     .from(djSets)
     .innerJoin(entities, eq(entities.id, djSets.id))
     .where(and(eq(djSets.visibility, "published"), isNull(entities.mergedIntoId)))
     .orderBy(desc(djSets.publishedAt))
     .limit(limit);
-  if (sets.length === 0) return [];
-  const ids = sets.map((s) => s.id);
+  return summarizeSets(
+    db,
+    sets.map((s) => s.id),
+  );
+}
+
+/**
+ * Card data for the given published sets, in the given order. Only confirmed facts:
+ * the occasion label comes from the editor's links, never from the platform title.
+ */
+export async function summarizeSets(db: DbExecutor, ids: string[]): Promise<DjSetSummary[]> {
+  if (ids.length === 0) return [];
+  const sets = await db
+    .select({
+      id: djSets.id,
+      slug: djSets.slug,
+      displayTitle: djSets.displayTitle,
+      performedOn: djSets.performedOn,
+      eventName: events.name,
+      festivalName: festivals.name,
+      festivalYear: festivalEditions.year,
+      festivalLabel: festivalEditions.label,
+    })
+    .from(djSets)
+    .leftJoin(events, eq(events.id, djSets.eventId))
+    .leftJoin(festivalEditions, eq(festivalEditions.id, djSets.festivalEditionId))
+    .leftJoin(festivals, eq(festivals.id, festivalEditions.festivalId))
+    .where(and(inArray(djSets.id, ids), eq(djSets.visibility, "published")));
 
   const performerRows = await db
     .select({ djSetId: djSetArtists.djSetId, name: artists.name, position: djSetArtists.position })
@@ -355,21 +389,37 @@ export async function listPublishedSets(db: DbExecutor, limit = 50): Promise<DjS
     .from(setSources)
     .where(inArray(setSources.djSetId, ids));
   const entryRows = await db
-    .select({ djSetId: tracklistEntries.djSetId, identification: tracklistEntries.identification })
+    .select({
+      djSetId: tracklistEntries.djSetId,
+      identification: tracklistEntries.identification,
+      officiallyConfirmed: tracklistEntries.officiallyConfirmed,
+    })
     .from(tracklistEntries)
     .where(inArray(tracklistEntries.djSetId, ids));
 
-  return sets.map((set) => {
+  const byId = new Map(sets.map((set) => [set.id, set]));
+  return ids.flatMap((id) => {
+    const set = byId.get(id);
+    if (!set) return [];
     const entries = entryRows.filter((e) => e.djSetId === set.id);
-    return {
-      slug: set.slug,
-      displayTitle: set.displayTitle,
-      artistNames: performerRows.filter((p) => p.djSetId === set.id).map((p) => p.name),
-      performedOn: set.performedOn ?? undefined,
-      sources: [...new Set(sourceRows.filter((s) => s.djSetId === set.id).map((s) => s.platform))],
-      trackCount: entries.length,
-      unidentifiedCount: entries.filter((e) => e.identification === "unidentified").length,
-    };
+    const eventLabel = set.festivalName
+      ? [set.festivalName, set.festivalYear, set.festivalLabel].filter(Boolean).join(" ")
+      : (set.eventName ?? undefined);
+    return [
+      {
+        slug: set.slug,
+        displayTitle: set.displayTitle,
+        artistNames: performerRows.filter((p) => p.djSetId === set.id).map((p) => p.name),
+        eventLabel,
+        performedOn: set.performedOn ?? undefined,
+        sources: [...new Set(sourceRows.filter((s) => s.djSetId === set.id).map((s) => s.platform))],
+        trackCount: entries.length,
+        unidentifiedCount: entries.filter((e) => e.identification === "unidentified").length,
+        verifiedCount: entries.filter(
+          (e) => e.identification === "identified" || e.officiallyConfirmed,
+        ).length,
+      },
+    ];
   });
 }
 

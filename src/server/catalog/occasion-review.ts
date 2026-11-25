@@ -11,6 +11,7 @@ import {
   refreshEditionPublication,
   refreshEventPublication,
   refreshFestivalPublication,
+  refreshVenuePublication,
 } from "@/server/catalog/occasions";
 import { djSets, events, festivalEditions, festivals, stages, venues } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
@@ -238,6 +239,7 @@ export async function mergeVenue(
     targetId,
     targetNameNormalized: target.nameNormalized,
   });
+  await redirectSlugs(db, "venue", sourceId, source.slug, targetId);
   await closeOtherReviews(db, sourceId, candidateId);
   await mergeEntities(db, {
     kind: "venue",
@@ -246,4 +248,6 @@ export async function mergeVenue(
     reason: "Same venue (editor review)",
     matchCandidateId: candidateId,
   });
+  await refreshVenuePublication(db, sourceId);
+  await refreshVenuePublication(db, targetId);
 }

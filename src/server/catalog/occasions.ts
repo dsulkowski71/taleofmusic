@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { OccasionValues, SetFormValues } from "@/features/set-editor/schema";
 import { editionSlugBase, evaluateOccasionPage } from "@/features/occasions/seo";
 import { normalizeName } from "@/lib/text/normalize";
@@ -35,6 +35,7 @@ export type OccasionLinks = {
   festivalIds: Set<string>;
   editionIds: Set<string>;
   eventIds: Set<string>;
+  venueIds: Set<string>;
 };
 
 /* ---------- Candidates ---------- */
@@ -459,7 +460,7 @@ export async function occasionForEditor(db: DbExecutor, setId: string): Promise<
 
 /* ---------- Publication ---------- */
 
-async function setCounts(db: DbExecutor, where: ReturnType<typeof eq>) {
+async function setCounts(db: DbExecutor, where: SQL) {
   const [row] = await db
     .select({
       published: sql<number>`count(*) filter (where ${djSets.visibility} = 'published')`.mapWith(
@@ -530,6 +531,38 @@ export async function refreshOccasions(db: DbExecutor, links: OccasionLinks) {
   for (const id of links.editionIds) await refreshEditionPublication(db, id);
   for (const id of links.festivalIds) await refreshFestivalPublication(db, id);
   for (const id of links.eventIds) await refreshEventPublication(db, id);
+  for (const id of links.venueIds) await refreshVenuePublication(db, id);
+}
+
+/** A venue page lists sets played there directly or at its events and festival editions. */
+export function setsAtVenue(venueId: string) {
+  return or(
+    eq(djSets.venueId, venueId),
+    inArray(djSets.eventId, eventsAtVenue(venueId)),
+    inArray(djSets.festivalEditionId, editionsAtVenue(venueId)),
+  );
+}
+
+function eventsAtVenue(venueId: string) {
+  return sql`(select ${events.id} from ${events} where ${events.venueId} = ${venueId})`;
+}
+
+function editionsAtVenue(venueId: string) {
+  return sql`(select ${festivalEditions.id} from ${festivalEditions} where ${festivalEditions.venueId} = ${venueId})`;
+}
+
+export async function refreshVenuePublication(db: DbExecutor, venueId: string) {
+  const counts = await setCounts(db, setsAtVenue(venueId) ?? eq(djSets.venueId, venueId));
+  const result = evaluateOccasionPage({
+    isMerged: await isMerged(db, venueId),
+    publishedSets: counts.published,
+    indexableSets: counts.indexable,
+  });
+  await db
+    .update(venues)
+    .set({ visibility: result.visibility, indexable: result.indexable })
+    .where(eq(venues.id, venueId));
+  return result;
 }
 
 export function mergeLinks(...all: OccasionLinks[]): OccasionLinks {
@@ -537,6 +570,7 @@ export function mergeLinks(...all: OccasionLinks[]): OccasionLinks {
     festivalIds: new Set(all.flatMap((l) => [...l.festivalIds])),
     editionIds: new Set(all.flatMap((l) => [...l.editionIds])),
     eventIds: new Set(all.flatMap((l) => [...l.eventIds])),
+    venueIds: new Set(all.flatMap((l) => [...l.venueIds])),
   };
 }
 

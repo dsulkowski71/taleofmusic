@@ -1,14 +1,66 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Omnibox } from "@/features/search/components/omnibox";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-const getInput = () => screen.getByRole("textbox", { name: "Search or paste a link" });
+const getInput = () => screen.getByRole("combobox", { name: "Search or paste a link" });
+
+const fetchMock = vi.fn();
 
 describe("Omnibox", () => {
-  beforeEach(() => push.mockReset());
+  beforeEach(() => {
+    push.mockReset();
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(Response.json({ groups: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows debounced suggestions and opens one with the keyboard", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        groups: [
+          {
+            kind: "artist",
+            total: 1,
+            hits: [{ kind: "artist", href: "/artists/amelie-lens", title: "Amélie Lens", subtitle: "3 DJ sets" }],
+          },
+        ],
+      }),
+    );
+    render(<Omnibox />);
+    const input = getInput();
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "am" } });
+    fireEvent.change(input, { target: { value: "amelie" } });
+    const option = await screen.findByRole("option", { name: /Amélie Lens/ });
+    // Only the last value was sent, after the debounce.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/search?q=amelie");
+    expect(input).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", option.id);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledWith("/artists/amelie-lens");
+  });
+
+  it("does not ask for suggestions for a one-letter query or a link", async () => {
+    render(<Omnibox />);
+    fireEvent.change(getInput(), { target: { value: "a" } });
+    fireEvent.change(getInput(), { target: { value: "https://soundcloud.com/some-dj/some-set" } });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows an error state when suggestions fail", async () => {
+    fetchMock.mockResolvedValue(Response.json({ error: "Too many searches. Try again in a moment." }, { status: 429 }));
+    render(<Omnibox />);
+    fireEvent.focus(getInput());
+    fireEvent.change(getInput(), { target: { value: "techno" } });
+    expect(await screen.findByText("Too many searches. Try again in a moment.")).toBeInTheDocument();
+  });
 
   it("searches when free text is submitted", async () => {
     render(<Omnibox />);

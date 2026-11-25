@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link2, Search } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
@@ -15,6 +15,8 @@ import {
   resolveOmniboxIntent,
   type OmniboxValues,
 } from "@/features/search/omnibox-schema";
+import { kindLabels } from "@/features/search/query";
+import { useSuggestions, type Suggestion } from "@/features/search/components/use-suggestions";
 import { cn } from "@/lib/utils";
 
 type OmniboxProps = {
@@ -24,6 +26,8 @@ type OmniboxProps = {
   size?: "default" | "large";
   autoFocus?: boolean;
   className?: string;
+  /** Show live suggestions while typing (debounced). */
+  suggest?: boolean;
 };
 
 const DEFAULT_HINT =
@@ -39,10 +43,14 @@ export function Omnibox({
   size = "default",
   autoFocus = false,
   className,
+  suggest = true,
 }: OmniboxProps) {
   const router = useRouter();
   const inputId = useId();
   const messageId = useId();
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
 
   const form = useForm<OmniboxValues>({
     resolver: zodResolver(omniboxSchema),
@@ -55,6 +63,34 @@ export function Omnibox({
   const isLink = looksLikeUrl(value);
   const detected = isLink ? parseSetUrl(value) : null;
   const error = form.formState.errors.q?.message;
+  const suggestions = useSuggestions(value, suggest && !isLink);
+  const options: Suggestion[] =
+    suggestions.status === "done" ? suggestions.groups.flatMap((group) => group.hits) : [];
+  const showList = open && suggestions.status !== "idle";
+  const optionId = (index: number) => `${listId}-option-${index}`;
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      setOpen(false);
+      setActive(-1);
+      return;
+    }
+    if (!showList || options.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((current) => (current + 1) % options.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((current) => (current <= 0 ? options.length - 1 : current - 1));
+    } else if (event.key === "Enter" && active >= 0) {
+      const option = options[active];
+      if (option) {
+        event.preventDefault();
+        setOpen(false);
+        router.push(option.href as Route);
+      }
+    }
+  };
 
   const hint = detected?.ok
     ? `${setPlatforms[detected.platform].name} link — press Enter to add this set.`
@@ -112,12 +148,95 @@ export function Omnibox({
             placeholder="Artist, set, track — or a link"
             aria-invalid={error ? true : undefined}
             aria-describedby={messageId}
+            role={suggest ? "combobox" : undefined}
+            aria-autocomplete={suggest ? "list" : undefined}
+            aria-expanded={suggest ? showList : undefined}
+            aria-controls={suggest ? listId : undefined}
+            aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
+            onKeyDown={onKeyDown}
+            onFocus={() => setOpen(true)}
             className={cn(
               "border-2 pl-12 focus-visible:border-primary",
               large ? "h-14 text-lg md:text-lg" : "h-12",
             )}
-            {...form.register("q")}
+            {...form.register("q", {
+              onChange: () => {
+                setOpen(true);
+                setActive(-1);
+              },
+              onBlur: () => {
+                // Let a click on a suggestion land before the list closes.
+                window.setTimeout(() => setOpen(false), 150);
+              },
+            })}
           />
+          {suggest ? (
+            <div
+              className={cn(
+                "absolute top-full right-0 left-0 z-30 mt-2 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg",
+                !showList && "hidden",
+              )}
+            >
+              {suggestions.status === "loading" ? (
+                <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
+                  Searching…
+                </p>
+              ) : null}
+              {suggestions.status === "error" ? (
+                <p className="px-4 py-3 text-sm text-destructive" role="status">
+                  {suggestions.message}
+                </p>
+              ) : null}
+              {suggestions.status === "done" && options.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
+                  No matches yet — press Enter to search everything.
+                </p>
+              ) : null}
+              <ul id={listId} role="listbox" aria-label="Suggestions" className="max-h-96 overflow-y-auto">
+                {suggestions.status === "done"
+                  ? suggestions.groups.map((group) => (
+                      <li key={group.kind} role="presentation">
+                        <p
+                          role="presentation"
+                          className="px-4 pt-3 pb-1 text-xs font-semibold text-muted-foreground"
+                        >
+                          {kindLabels[group.kind].many}
+                        </p>
+                        <ul role="group" aria-label={kindLabels[group.kind].many}>
+                          {group.hits.map((hit) => {
+                            const index = options.indexOf(hit);
+                            return (
+                              <li
+                                key={hit.href}
+                                id={optionId(index)}
+                                role="option"
+                                aria-selected={index === active}
+                                className={cn(
+                                  "cursor-pointer px-4 py-2",
+                                  index === active ? "bg-accent" : "hover:bg-accent",
+                                )}
+                                onMouseDown={(event) => {
+                                  event.preventDefault();
+                                  setOpen(false);
+                                  router.push(hit.href as Route);
+                                }}
+                              >
+                                <span className="block truncate font-medium">{hit.title}</span>
+                                {hit.subtitle ? (
+                                  <span className="block truncate text-xs text-muted-foreground">
+                                    {hit.subtitle}
+                                  </span>
+                                ) : null}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </li>
+                    ))
+                  : null}
+              </ul>
+            </div>
+          ) : null}
         </div>
         <Button type="submit" size="lg" className={cn(large ? "h-14 px-8 text-lg" : "h-12")}>
           {isLink ? "Add this set" : "Search"}

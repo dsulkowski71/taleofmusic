@@ -87,7 +87,7 @@ test.describe("mobile navigation", () => {
 test.describe("search and add a set", () => {
   test("text search goes to the results page", async ({ page }) => {
     await page.goto("/");
-    const input = page.getByRole("textbox", { name: "Search or paste a link" });
+    const input = page.getByRole("combobox", { name: "Search or paste a link" });
     await input.fill("closing set");
     await expect(page.getByRole("button", { name: "Search", exact: true })).toBeVisible();
     await input.press("Enter");
@@ -98,7 +98,7 @@ test.describe("search and add a set", () => {
 
   test("pasting a set link switches to adding the set", async ({ page }) => {
     await page.goto("/");
-    const input = page.getByRole("textbox", { name: "Search or paste a link" });
+    const input = page.getByRole("combobox", { name: "Search or paste a link" });
     await input.fill("https://soundcloud.com/some-dj/some-set");
     await expect(page.getByRole("button", { name: "Add this set" })).toBeVisible();
     await expect(page.getByText(/SoundCloud link — press Enter/)).toBeVisible();
@@ -109,7 +109,7 @@ test.describe("search and add a set", () => {
 
   test("unsupported links show a clear error", async ({ page }) => {
     await page.goto("/");
-    const input = page.getByRole("textbox", { name: "Search or paste a link" });
+    const input = page.getByRole("combobox", { name: "Search or paste a link" });
     await input.fill("https://example.com/a/b");
     await input.press("Enter");
     await expect(
@@ -129,7 +129,7 @@ test.describe("search and add a set", () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/");
-    await page.getByRole("textbox", { name: "Search or paste a link" }).fill("no js");
+    await page.getByRole("combobox", { name: "Search or paste a link" }).fill("no js");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page).toHaveURL("/search?q=no+js");
     await context.close();

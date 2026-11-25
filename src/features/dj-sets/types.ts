@@ -17,4 +17,6 @@ export type DjSetSummary = {
   trackCount: number;
   /** Tracks still marked as ID (unidentified). */
   unidentifiedCount: number;
+  /** Tracks checked by an editor (or confirmed); the rest are proposals. */
+  verifiedCount?: number;
 };

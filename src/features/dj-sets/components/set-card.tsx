@@ -11,9 +11,15 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-function formatTrackCount(count: number, unidentified: number): string {
+function formatTrackCount(count: number, unidentified: number, verified?: number): string {
   const tracks = `${count} ${count === 1 ? "track" : "tracks"}`;
-  return unidentified > 0 ? `${tracks}, ${unidentified} unidentified` : tracks;
+  const parts = [tracks];
+  // Unverified tracklists are labelled as such, never presented as fact.
+  if (verified !== undefined && count > 0) {
+    parts.push(verified === 0 ? "not verified yet" : `${verified} verified`);
+  }
+  if (unidentified > 0) parts.push(`${unidentified} unidentified`);
+  return parts.join(", ");
 }
 
 /** One DJ set in a list. The whole title is the link; details stay plain text. */
@@ -45,7 +51,7 @@ export function SetCard({ set }: { set: DjSetSummary }) {
         ) : null}
         <div className="flex gap-1.5">
           <dt className="sr-only">Tracklist</dt>
-          <dd className="tabular">{formatTrackCount(set.trackCount, set.unidentifiedCount)}</dd>
+          <dd className="tabular">{formatTrackCount(set.trackCount, set.unidentifiedCount, set.verifiedCount)}</dd>
         </div>
         {set.sources.length > 0 ? (
           <div className="flex gap-1.5">

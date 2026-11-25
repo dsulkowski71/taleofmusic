@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { slugSchema } from "@/lib/validation/common";
 import {
   aliases,
@@ -14,6 +14,7 @@ import {
   venues,
 } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
+import { setsAtVenue } from "@/server/catalog/occasions";
 
 /**
  * Public festival, edition and event pages. Only published records are shown; merged records
@@ -46,7 +47,7 @@ async function finalId(db: DbExecutor, id: string): Promise<string> {
   return current;
 }
 
-async function redirectTarget(db: DbExecutor, kind: "festival" | "event", slug: string) {
+async function redirectTarget(db: DbExecutor, kind: "festival" | "event" | "venue", slug: string) {
   const [row] = await db
     .select({ entityId: slugRedirects.entityId })
     .from(slugRedirects)
@@ -54,7 +55,7 @@ async function redirectTarget(db: DbExecutor, kind: "festival" | "event", slug: 
   return row ? finalId(db, row.entityId) : null;
 }
 
-async function setsWhere(db: DbExecutor, where: ReturnType<typeof eq>): Promise<OccasionSet[]> {
+async function setsWhere(db: DbExecutor, where: SQL | undefined): Promise<OccasionSet[]> {
   const rows = await db
     .select({
       id: djSets.id,
@@ -365,5 +366,91 @@ export async function listIndexableEvents(db: DbExecutor) {
     .select({ slug: events.slug, updatedAt: events.updatedAt })
     .from(events)
     .where(and(eq(events.visibility, "published"), eq(events.indexable, true)))
+    .limit(10_000);
+}
+
+/* ---------- Venues ---------- */
+
+export type PublicVenue = {
+  slug: string;
+  name: string;
+  city: string | null;
+  countryCode: string | null;
+  indexable: boolean;
+  aliases: string[];
+  events: { slug: string; name: string; startsOn: string | null }[];
+  editions: { path: string; name: string; year: number; label: string | null }[];
+  sets: OccasionSet[];
+};
+
+export async function getPublicVenueBySlug(
+  db: DbExecutor,
+  slug: string,
+): Promise<Lookup<PublicVenue>> {
+  if (!slugSchema.safeParse(slug).success) return { kind: "not_found" };
+  const [row] = await db.select().from(venues).where(eq(venues.slug, slug));
+  const targetId = row ? await finalId(db, row.id) : await redirectTarget(db, "venue", slug);
+  if (!targetId) return { kind: "not_found" };
+  if (!row || targetId !== row.id) {
+    const [target] = await db
+      .select({ slug: venues.slug, visibility: venues.visibility })
+      .from(venues)
+      .where(eq(venues.id, targetId));
+    return target && target.visibility === "published" && target.slug !== slug
+      ? { kind: "redirect", path: `/venues/${target.slug}` }
+      : { kind: "not_found" };
+  }
+  if (row.visibility !== "published") return { kind: "not_found" };
+
+  const eventRows = await db
+    .select({ slug: events.slug, name: events.name, startsOn: events.startsOn })
+    .from(events)
+    .where(and(eq(events.venueId, row.id), eq(events.visibility, "published")))
+    .orderBy(sql`${events.startsOn} desc nulls last`);
+  const editionRows = await db
+    .select({
+      festivalSlug: festivals.slug,
+      slug: festivalEditions.slug,
+      name: festivals.name,
+      year: festivalEditions.year,
+      label: festivalEditions.label,
+    })
+    .from(festivalEditions)
+    .innerJoin(festivals, eq(festivals.id, festivalEditions.festivalId))
+    .where(
+      and(
+        eq(festivalEditions.venueId, row.id),
+        eq(festivalEditions.visibility, "published"),
+        eq(festivals.visibility, "published"),
+      ),
+    )
+    .orderBy(desc(festivalEditions.year));
+
+  return {
+    kind: "found",
+    page: {
+      slug: row.slug,
+      name: row.name,
+      city: row.city,
+      countryCode: row.countryCode,
+      indexable: row.indexable,
+      aliases: await aliasNames(db, row.id),
+      events: eventRows,
+      editions: editionRows.map((e) => ({
+        path: `/festivals/${e.festivalSlug}/${e.slug}`,
+        name: e.name,
+        year: e.year,
+        label: e.label,
+      })),
+      sets: await setsWhere(db, setsAtVenue(row.id)),
+    },
+  };
+}
+
+export async function listIndexableVenues(db: DbExecutor) {
+  return db
+    .select({ slug: venues.slug, updatedAt: venues.updatedAt })
+    .from(venues)
+    .where(and(eq(venues.visibility, "published"), eq(venues.indexable, true)))
     .limit(10_000);
 }
