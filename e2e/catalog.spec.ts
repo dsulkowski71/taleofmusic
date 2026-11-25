@@ -77,7 +77,7 @@ test.describe("public pages", () => {
   test("the performer has an indexable artist page", async ({ page }) => {
     await page.goto(`/sets/${setSlug}`);
     await page.getByRole("link", { name: dj, exact: true }).click();
-    await expect(page).toHaveURL(/\/artists\/[a-z0-9-]+$/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/artists\/[a-z0-9-]+$/);
     artistSlug = new URL(page.url()).pathname.split("/").pop() ?? "";
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(dj);
     await expect(page).toHaveTitle(`${dj} DJ Sets & Tracklists`);
@@ -121,7 +121,7 @@ test("a similar name waits in review and merges only on request", async ({ page 
   await page.getByRole("link", { name: djTypo, exact: true }).click();
   await expect(page.getByText(/possible duplicate/)).toBeVisible();
   await page.getByRole("link", { name: "Open the public page" }).click();
-  await expect(page).toHaveURL(/\/artists\/[a-z0-9-]+$/);
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/artists\/[a-z0-9-]+$/);
   typoSlug = new URL(page.url()).pathname.split("/").pop() ?? "";
   expect(typoSlug).not.toBe(artistSlug);
 
