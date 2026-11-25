@@ -1,4 +1,15 @@
-import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { evaluateTrackPage } from "@/features/artists/seo";
 import { parseArtistCredits, parseRemixCredits, type CreditRole } from "@/features/tracks/credits";
 import { normalizeName } from "@/lib/text/normalize";
@@ -194,7 +205,10 @@ export async function trackFamily(
     .selectDistinct({ id: tracks.id, version: tracks.version })
     .from(tracks)
     .innerJoin(entities, eq(entities.id, tracks.id))
-    .innerJoin(trackArtists, and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")))
+    .innerJoin(
+      trackArtists,
+      and(eq(trackArtists.trackId, tracks.id), eq(trackArtists.role, "main")),
+    )
     .where(
       and(
         eq(tracks.titleNormalized, row.titleNormalized),
@@ -304,7 +318,13 @@ export type PublicTrack = {
   }[];
   otherVersions: { slug: string; title: string; version: string | null }[];
   /** Every public version, original first, with the number of published sets it was in. */
-  versions: { slug: string; title: string; version: string | null; sets: number; current: boolean }[];
+  versions: {
+    slug: string;
+    title: string;
+    version: string | null;
+    sets: number;
+    current: boolean;
+  }[];
 };
 
 export type PublicTrackLookup =
@@ -414,7 +434,13 @@ export async function getPublicTrackBySlug(
           .groupBy(tracks.id)
       : [];
   const versions = versionRows
-    .map((v) => ({ slug: v.slug, title: v.title, version: v.version, sets: v.sets, current: v.id === id }))
+    .map((v) => ({
+      slug: v.slug,
+      title: v.title,
+      version: v.version,
+      sets: v.sets,
+      current: v.id === id,
+    }))
     .sort(
       (x, y) =>
         Number(Boolean(x.version)) - Number(Boolean(y.version)) ||

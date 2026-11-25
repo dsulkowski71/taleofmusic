@@ -20,7 +20,10 @@ export function RebuildTracks() {
         onClick={() =>
           startTransition(async () => {
             const result = await rebuildTrackFamiliesAction();
-            setMessage({ ok: result.ok, text: result.message ?? (result.ok ? "Done." : "Failed.") });
+            setMessage({
+              ok: result.ok,
+              text: result.message ?? (result.ok ? "Done." : "Failed."),
+            });
             router.refresh();
           })
         }
