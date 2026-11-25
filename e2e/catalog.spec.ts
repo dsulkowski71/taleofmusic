@@ -131,6 +131,8 @@ test("a similar name waits in review and merges only on request", async ({ page 
     .filter({ hasText: `${djTypo} (new) may be the same as ${dj} (existing)` });
   await expect(item).toHaveCount(1);
   await item.getByRole("button", { name: /^Same: merge/ }).click();
+  // Destructive: the merge asks for confirmation first.
+  await item.getByRole("button", { name: "Merge", exact: true }).click();
   await expect(item).toHaveCount(0);
 
   const response = await page.goto(`/artists/${typoSlug}`);

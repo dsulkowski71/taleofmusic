@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { setPlatforms, type SetPlatformId } from "@/features/dj-sets/platforms";
 import { PublishControls } from "@/features/set-editor/components/publish-controls";
+import { RemoveSet } from "@/features/catalog-admin/components/remove-set";
 import { SetEditor } from "@/features/set-editor/components/set-editor";
 import { SlugForm } from "@/features/set-editor/components/slug-form";
 import { getDb } from "@/server/db/client";
@@ -116,6 +117,19 @@ export default async function AdminEditSetPage({ params }: Props) {
       </section>
 
       <SetEditor setId={set.id} initialValues={set.form} />
+
+      {set.visibility !== "removed" ? (
+        <section aria-labelledby="remove-heading" className="mt-16 border-t border-border pt-8">
+          <h2 id="remove-heading" className="text-lg font-bold">
+            Remove this set
+          </h2>
+          <p className="mt-2 mb-4 max-w-[65ch] text-sm text-muted-foreground">
+            The page disappears from the site and search engines; artists, tracks and events update.
+            The record and its history stay in the editor.
+          </p>
+          <RemoveSet setId={set.id} title={set.form.displayTitle} />
+        </section>
+      ) : null}
     </>
   );
 }

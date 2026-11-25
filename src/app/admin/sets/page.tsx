@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
+import { AdminPagination, AdminSearchForm } from "@/features/catalog-admin/components/admin-list-controls";
 import { listSets } from "@/server/sets/set-service";
 
 const statusLabels: Record<string, string> = {
@@ -24,7 +25,11 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Warsaw",
 });
 
-export default async function AdminSetsPage() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+const STATUSES = ["draft", "published", "removed"] as const;
+
+export default async function AdminSetsPage({ searchParams }: Props) {
   if (!isDatabaseConfigured()) {
     return (
       <ErrorState
@@ -35,7 +40,13 @@ export default async function AdminSetsPage() {
     );
   }
 
-  const sets = await listSets(getDb());
+  const sp = await searchParams;
+  const q = one(sp.q).slice(0, 100);
+  const status = (STATUSES as readonly string[]).includes(one(sp.status))
+    ? (one(sp.status) as (typeof STATUSES)[number])
+    : undefined;
+  const page = Number(one(sp.page)) || 1;
+  const sets = await listSets(getDb(), { q, status, page });
 
   return (
     <>
@@ -51,6 +62,17 @@ export default async function AdminSetsPage() {
         }
       />
 
+      <AdminSearchForm
+        action="/admin/sets"
+        q={q}
+        status={status ?? ""}
+        statuses={[
+          { value: "", label: "All" },
+          { value: "draft", label: "Drafts" },
+          { value: "published", label: "Published" },
+          { value: "removed", label: "Removed" },
+        ]}
+      />
       {sets.length === 0 ? (
         <EmptyState
           className="mt-10"
@@ -106,6 +128,7 @@ export default async function AdminSetsPage() {
           </tbody>
         </table>
       )}
+      <AdminPagination base="/admin/sets" params={{ q, status }} page={page} hasMore={Boolean(sets.hasMore)} />
     </>
   );
 }

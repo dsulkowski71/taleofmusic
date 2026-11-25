@@ -6,11 +6,14 @@ import { z } from "zod";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { saveSetSchema, type SaveSetInput } from "@/features/set-editor/schema";
 import { isAppError, toAppError } from "@/lib/errors";
+import { ENTITY_KINDS, entityConfig, type EntityKind } from "@/features/admin/entity-config";
+import { recordAudit } from "@/server/admin/audit";
+import { addEntityAlias, removeEntityAlias, updateEntity } from "@/server/catalog/editing";
 import { requireAdmin } from "@/server/admin/require-admin";
-import { addArtistAlias, removeArtistAlias } from "@/server/catalog/artists";
+import { addArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
-import { sessions, users } from "@/server/db/schema";
+import { aliases, contentReports, djSets, matchCandidates, sessions, users } from "@/server/db/schema";
 import {
   autofillPreview,
   splitPastedInput,
@@ -61,15 +64,36 @@ export async function previewImportAction(
   }
 }
 
+async function setTitle(id: string): Promise<string> {
+  const [row] = await getDb().select({ title: djSets.displayTitle }).from(djSets).where(eq(djSets.id, id));
+  return row?.title ?? id;
+}
+
 export async function saveSetAction(input: SaveSetInput): Promise<SaveResult> {
   try {
-    await requireAdmin();
+    const actor = await requireAdmin();
     const parsed = saveSetSchema.safeParse(input);
     if (!parsed.success) {
       return { ok: false, message: "Some fields need attention. Check the highlighted fields." };
     }
     const result = await saveSet(getDb(), parsed.data);
-    if (result.ok) revalidatePath("/admin/sets");
+    if (result.ok) {
+      await recordAudit(getDb(), actor, {
+        action: parsed.data.setId ? "set.update" : "set.create",
+        entityKind: "set",
+        entityId: result.setId,
+        summary: `${parsed.data.setId ? "Saved" : "Created"} set “${parsed.data.form.displayTitle}” (${parsed.data.form.entries.length} rows)`,
+        after: {
+          displayTitle: parsed.data.form.displayTitle,
+          performers: parsed.data.form.performers,
+          performedOn: parsed.data.form.performedOn,
+          occasion: parsed.data.form.occasion ?? null,
+          rows: parsed.data.form.entries.length,
+          verifiedRows: parsed.data.form.entries.filter((e) => e.verified).length,
+        },
+      });
+      revalidatePath("/admin/sets");
+    }
     return result;
   } catch (error) {
     return failure(error);
@@ -80,8 +104,17 @@ const setIdSchema = z.uuid();
 
 export async function publishSetAction(setId: string): Promise<{ ok: boolean; message?: string }> {
   try {
-    await requireAdmin();
-    const result = await publishSet(getDb(), setIdSchema.parse(setId));
+    const actor = await requireAdmin();
+    const id = setIdSchema.parse(setId);
+    const result = await publishSet(getDb(), id);
+    if (result.ok) {
+      await recordAudit(getDb(), actor, {
+        action: "set.publish",
+        entityKind: "set",
+        entityId: id,
+        summary: `Published set “${await setTitle(id)}”`,
+      });
+    }
     revalidatePath("/admin/sets");
     return result;
   } catch (error) {
@@ -93,8 +126,44 @@ export async function unpublishSetAction(
   setId: string,
 ): Promise<{ ok: boolean; message?: string }> {
   try {
-    await requireAdmin();
-    await unpublishSet(getDb(), setIdSchema.parse(setId));
+    const actor = await requireAdmin();
+    const id = setIdSchema.parse(setId);
+    await unpublishSet(getDb(), id);
+    await recordAudit(getDb(), actor, {
+      action: "set.unpublish",
+      entityKind: "set",
+      entityId: id,
+      summary: `Moved set “${await setTitle(id)}” back to draft`,
+    });
+    revalidatePath("/admin/sets");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Takes a set off the site for good (kept for history; its address answers "gone"). */
+export async function removeSetAction(
+  setId: string,
+  confirmTitle: string,
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const actor = await requireAdmin();
+    const id = setIdSchema.parse(setId);
+    const title = await setTitle(id);
+    if (confirmTitle.trim() !== title.trim()) {
+      return { ok: false, message: "Type the set's public name exactly to confirm." };
+    }
+    await getDb().transaction(async (tx) => {
+      await unpublishSet(tx, id);
+      await tx.update(djSets).set({ visibility: "removed", indexable: false }).where(eq(djSets.id, id));
+      await recordAudit(tx, actor, {
+        action: "set.remove",
+        entityKind: "set",
+        entityId: id,
+        summary: `Removed set “${title}” from the site`,
+      });
+    });
     revalidatePath("/admin/sets");
     return { ok: true };
   } catch (error) {
@@ -107,11 +176,25 @@ export async function changeSlugAction(
   slug: string,
 ): Promise<{ ok: true; slug: string } | { ok: false; message: string }> {
   try {
-    await requireAdmin();
+    const actor = await requireAdmin();
     const id = setIdSchema.parse(setId);
     const input = z.string().max(200).parse(slug);
     const db = getDb();
-    const result = await db.transaction((tx) => changeSetSlug(tx, id, input));
+    const result = await db.transaction(async (tx) => {
+      const [before] = await tx.select({ slug: djSets.slug }).from(djSets).where(eq(djSets.id, id));
+      const changed = await changeSetSlug(tx, id, input);
+      if (changed.ok) {
+        await recordAudit(tx, actor, {
+          action: "set.slug",
+          entityKind: "set",
+          entityId: id,
+          summary: `Changed set address /sets/${before?.slug} → /sets/${changed.slug}`,
+          before: { slug: before?.slug },
+          after: { slug: changed.slug },
+        });
+      }
+      return changed;
+    });
     if (result.ok) revalidatePath("/admin/sets");
     return result;
   } catch (error) {
@@ -122,40 +205,30 @@ export async function changeSlugAction(
 type ActionResult = { ok: boolean; message?: string };
 const uuid = z.uuid();
 
-export async function addArtistAliasAction(artistId: string, name: string): Promise<ActionResult> {
-  try {
-    await requireAdmin();
-    const id = uuid.parse(artistId);
-    const alias = z.string().max(200).parse(name);
-    const result = await getDb().transaction((tx) => addArtistAlias(tx, id, alias));
-    if (result.ok) revalidatePath(`/admin/artists/${id}`);
-    return result;
-  } catch (error) {
-    return failure(error);
-  }
-}
-
-export async function removeArtistAliasAction(
-  artistId: string,
-  aliasId: string,
-): Promise<ActionResult> {
-  try {
-    await requireAdmin();
-    const id = uuid.parse(artistId);
-    await removeArtistAlias(getDb(), id, uuid.parse(aliasId));
-    revalidatePath(`/admin/artists/${id}`);
-    return { ok: true };
-  } catch (error) {
-    return failure(error);
-  }
+async function reviewSummary(tx: Parameters<typeof recordAudit>[0], candidateId: string) {
+  const [item] = await tx.select().from(matchCandidates).where(eq(matchCandidates.id, candidateId));
+  return item;
 }
 
 /** "Same record" in the review queue: merges the newer record into the existing one. */
 export async function acceptReviewAction(candidateId: string): Promise<ActionResult> {
   try {
-    await requireAdmin();
+    const actor = await requireAdmin();
     const id = uuid.parse(candidateId);
-    const result = await getDb().transaction((tx) => acceptReview(tx, id));
+    const result = await getDb().transaction(async (tx) => {
+      const item = await reviewSummary(tx, id);
+      const merged = await acceptReview(tx, id);
+      if (merged.ok && item) {
+        await recordAudit(tx, actor, {
+          action: "review.merge",
+          entityKind: item.kind,
+          entityId: item.candidateId,
+          summary: `Merged duplicate ${item.kind} ${item.subjectId} into ${item.candidateId}`,
+          before: { duplicate: item.subjectId, kept: item.candidateId, score: item.score },
+        });
+      }
+      return merged;
+    });
     revalidatePath("/admin/review");
     return result;
   } catch (error) {
@@ -166,8 +239,20 @@ export async function acceptReviewAction(candidateId: string): Promise<ActionRes
 /** "Different records" in the review queue: nothing is merged. */
 export async function rejectReviewAction(candidateId: string): Promise<ActionResult> {
   try {
-    await requireAdmin();
-    await rejectReview(getDb(), uuid.parse(candidateId));
+    const actor = await requireAdmin();
+    const id = uuid.parse(candidateId);
+    await getDb().transaction(async (tx) => {
+      const item = await reviewSummary(tx, id);
+      await rejectReview(tx, id);
+      if (item) {
+        await recordAudit(tx, actor, {
+          action: "review.keep_separate",
+          entityKind: item.kind,
+          entityId: item.subjectId,
+          summary: `Kept ${item.kind} ${item.subjectId} separate from ${item.candidateId}`,
+        });
+      }
+    });
     revalidatePath("/admin/review");
     return { ok: true };
   } catch (error) {
@@ -175,13 +260,13 @@ export async function rejectReviewAction(candidateId: string): Promise<ActionRes
   }
 }
 
-/** Roles and blocking of community accounts (editor password only). */
+/** Roles and blocking of community accounts (admins only). */
 export async function setUserAccessAction(
   userId: string,
   change: { role?: "user" | "moderator" | "admin"; status?: "active" | "banned" },
 ): Promise<{ ok: boolean; message?: string }> {
   try {
-    await requireAdmin();
+    const actor = await requireAdmin();
     const id = z.uuid().parse(userId);
     const parsed = z
       .object({
@@ -189,10 +274,27 @@ export async function setUserAccessAction(
         status: z.enum(["active", "banned"]).optional(),
       })
       .parse(change);
+    if (actor.userId === id) {
+      return { ok: false, message: "You can't change your own role or block yourself." };
+    }
     await getDb().transaction(async (tx) => {
+      const [before] = await tx
+        .select({ name: users.displayName, role: users.role, status: users.status })
+        .from(users)
+        .where(eq(users.id, id));
       await tx.update(users).set(parsed).where(eq(users.id, id));
       // Blocking signs the person out everywhere.
       if (parsed.status === "banned") await tx.delete(sessions).where(eq(sessions.userId, id));
+      await recordAudit(tx, actor, {
+        action: parsed.status ? "member.status" : "member.role",
+        entityKind: "member",
+        entityId: id,
+        summary: parsed.status
+          ? `${parsed.status === "banned" ? "Blocked" : "Unblocked"} member ${before?.name ?? id}`
+          : `Changed role of ${before?.name ?? id}: ${before?.role} → ${parsed.role}`,
+        before: { role: before?.role, status: before?.status },
+        after: parsed,
+      });
     });
     revalidatePath("/admin/users");
     return { ok: true };
@@ -207,14 +309,121 @@ export async function closeReportAction(
   note: string,
 ): Promise<{ ok: boolean; message?: string }> {
   try {
-    await requireAdmin();
-    await closeReport(
-      getDb(),
-      z.uuid().parse(reportId),
-      z.enum(["resolved", "dismissed"]).parse(status),
-      z.string().max(1000).parse(note),
-    );
+    const actor = await requireAdmin();
+    const id = z.uuid().parse(reportId);
+    const decision = z.enum(["resolved", "dismissed"]).parse(status);
+    const text = z.string().max(1000).parse(note);
+    await getDb().transaction(async (tx) => {
+      const [report] = await tx.select().from(contentReports).where(eq(contentReports.id, id));
+      await closeReport(tx, id, decision, text);
+      await recordAudit(tx, actor, {
+        action: `report.${decision}`,
+        entityKind: "report",
+        entityId: id,
+        summary: `${decision === "resolved" ? "Resolved" : "Dismissed"} report about ${report?.pagePath ?? "?"}${text ? `: ${text}` : ""}`,
+      });
+    });
     revalidatePath("/admin/reports");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/* ---------- Catalogue records (artists, tracks, festivals, editions, events, venues) ---------- */
+
+const entityKindSchema = z.enum(ENTITY_KINDS);
+
+export async function updateEntityAction(
+  kind: EntityKind,
+  id: string,
+  values: Record<string, string>,
+): Promise<{ ok: boolean; message?: string; field?: string }> {
+  try {
+    const actor = await requireAdmin();
+    const parsedKind = entityKindSchema.parse(kind);
+    const entityId = uuid.parse(id);
+    const input = z.record(z.string(), z.string().max(400)).parse(values);
+    const result = await getDb().transaction(async (tx) => {
+      const updated = await updateEntity(tx, parsedKind, entityId, input);
+      if (updated.ok && updated.changes.length > 0) {
+        await recordAudit(tx, actor, {
+          action: `${parsedKind}.update`,
+          entityKind: parsedKind,
+          entityId,
+          summary: `Edited ${entityConfig[parsedKind].label.toLowerCase()} “${updated.title}”: ${updated.changes
+            .map((c) => `${c.label} “${c.from || "—"}” → “${c.to || "—"}”`)
+            .join("; ")}`,
+          before: Object.fromEntries(updated.changes.map((c) => [c.field, c.from])),
+          after: Object.fromEntries(updated.changes.map((c) => [c.field, c.to])),
+        });
+      }
+      return updated;
+    });
+    if (!result.ok) return result;
+    revalidatePath(`/admin`, "layout");
+    return { ok: true, message: result.changes.length > 0 ? "Changes saved." : "Nothing to change." };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function addEntityAliasAction(
+  kind: Exclude<EntityKind, "edition">,
+  id: string,
+  name: string,
+): Promise<ActionResult> {
+  try {
+    const actor = await requireAdmin();
+    const parsedKind = z.enum(["artist", "track", "festival", "event", "venue"]).parse(kind);
+    const entityId = uuid.parse(id);
+    const alias = z.string().max(200).parse(name);
+    const result = await getDb().transaction(async (tx) => {
+      const added =
+        parsedKind === "artist"
+          ? await addArtistAlias(tx, entityId, alias)
+          : await addEntityAlias(tx, parsedKind, entityId, alias);
+      if (added.ok) {
+        await recordAudit(tx, actor, {
+          action: "alias.add",
+          entityKind: parsedKind,
+          entityId,
+          summary: `Added alias “${alias.trim()}”`,
+          after: { alias: alias.trim() },
+        });
+      }
+      return added;
+    });
+    revalidatePath(`/admin`, "layout");
+    return result;
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function removeEntityAliasAction(
+  kind: Exclude<EntityKind, "edition">,
+  id: string,
+  aliasId: string,
+): Promise<ActionResult> {
+  try {
+    const actor = await requireAdmin();
+    const parsedKind = z.enum(["artist", "track", "festival", "event", "venue"]).parse(kind);
+    const entityId = uuid.parse(id);
+    const aliasKey = uuid.parse(aliasId);
+    await getDb().transaction(async (tx) => {
+      const name = await removeEntityAlias(tx, entityId, aliasKey);
+      if (name) {
+        await recordAudit(tx, actor, {
+          action: "alias.remove",
+          entityKind: parsedKind,
+          entityId,
+          summary: `Removed alias “${name}”`,
+          before: { alias: name },
+        });
+      }
+    });
+    revalidatePath(`/admin`, "layout");
     return { ok: true };
   } catch (error) {
     return failure(error);

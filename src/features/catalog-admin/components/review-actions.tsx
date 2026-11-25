@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { acceptReviewAction, rejectReviewAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
+import { ConfirmButton } from "@/features/catalog-admin/components/confirm-button";
 
 /** Decision buttons for one possible duplicate. Nothing is merged without this click. */
 export function ReviewActions({
@@ -37,15 +38,15 @@ export function ReviewActions({
   return (
     <div className="flex flex-col gap-2 sm:items-end">
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
+        <ConfirmButton
+          label="Same — merge"
+          ariaLabel={`Same: merge ${subjectName} into ${candidateName}`}
+          variant="default"
+          question={`Merge “${subjectName}” into “${candidateName}”? This can't be undone here.`}
+          confirmLabel="Merge"
           disabled={pending}
-          onClick={() => decide(true)}
-          aria-label={`Same: merge ${subjectName} into ${candidateName}`}
-        >
-          Same — merge
-        </Button>
+          onConfirm={() => decide(true)}
+        />
         <Button
           type="button"
           size="sm"

@@ -3,18 +3,21 @@
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { addArtistAliasAction, removeArtistAliasAction } from "@/app/admin/actions";
+import { addEntityAliasAction, removeEntityAliasAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
+import type { EntityKind } from "@/features/admin/entity-config";
+import { ConfirmButton } from "@/features/catalog-admin/components/confirm-button";
 
 type AliasEditorProps = {
-  artistId: string;
+  kind: Exclude<EntityKind, "edition">;
+  entityId: string;
   aliases: { id: string; name: string }[];
 };
 
-/** Alternative names of one artist. A name used by another artist is refused (merge instead). */
-export function AliasEditor({ artistId, aliases }: AliasEditorProps) {
+/** Alternative names of one record. A name used by another record is refused (merge instead). */
+export function AliasEditor({ kind, entityId, aliases }: AliasEditorProps) {
   const id = useId();
   const router = useRouter();
   const [value, setValue] = useState("");
@@ -24,7 +27,7 @@ export function AliasEditor({ artistId, aliases }: AliasEditorProps) {
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     startTransition(async () => {
-      const result = await addArtistAliasAction(artistId, value);
+      const result = await addEntityAliasAction(kind, entityId, value);
       if (!result.ok) {
         setMessage({ tone: "error", text: result.message ?? "The alias couldn't be added." });
         return;
@@ -37,7 +40,7 @@ export function AliasEditor({ artistId, aliases }: AliasEditorProps) {
 
   const onRemove = (aliasId: string, name: string) => {
     startTransition(async () => {
-      const result = await removeArtistAliasAction(artistId, aliasId);
+      const result = await removeEntityAliasAction(kind, entityId, aliasId);
       setMessage(
         result.ok
           ? { tone: "hint", text: `Alias “${name}” removed.` }
@@ -54,22 +57,18 @@ export function AliasEditor({ artistId, aliases }: AliasEditorProps) {
       ) : (
         <ul aria-label="Aliases" className="flex flex-wrap gap-2">
           {aliases.map((alias) => (
-            <li
-              key={alias.id}
-              className="inline-flex items-center gap-1 rounded-md border border-border py-1 pr-1 pl-3 text-sm"
-            >
+            <li key={alias.id} className="inline-flex items-center gap-1 rounded-md border border-border py-1 pr-1 pl-3 text-sm">
               {alias.name}
-              <Button
-                type="button"
-                variant="ghost"
+              <ConfirmButton
+                label={<X aria-hidden="true" />}
+                ariaLabel={`Remove alias ${alias.name}`}
                 size="icon"
-                className="size-7"
+                variant="ghost"
+                question={`Remove “${alias.name}”?`}
+                confirmLabel="Remove"
                 disabled={pending}
-                onClick={() => onRemove(alias.id, alias.name)}
-                aria-label={`Remove alias ${alias.name}`}
-              >
-                <X aria-hidden="true" />
-              </Button>
+                onConfirm={() => onRemove(alias.id, alias.name)}
+              />
             </li>
           ))}
         </ul>
@@ -93,8 +92,7 @@ export function AliasEditor({ artistId, aliases }: AliasEditorProps) {
           </Button>
         </div>
         <FormMessage id={`${id}-message`} tone={message?.tone ?? "hint"} className="mt-2">
-          {message?.text ??
-            "Another name the artist uses or used, e.g. a former name. Sets and tracks under this name will link here."}
+          {message?.text ?? "Another name the record uses or used. Search and matching will find it under this name too."}
         </FormMessage>
       </form>
     </div>

@@ -215,7 +215,7 @@ describe("editing and publishing", () => {
       form: form({ displayTitle: "Listed Set" }),
     });
     if (!created.ok) throw new Error("save failed");
-    const list = await listSets(db, 500);
+    const list = await listSets(db, { q: "Listed Set" });
     expect(list.find((s) => s.id === created.setId)).toMatchObject({
       displayTitle: "Listed Set",
       entryCount: 2,

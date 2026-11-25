@@ -338,7 +338,15 @@ export type SetListItem = {
 };
 
 /** Sets for the editor's list, newest first. */
-export async function listSets(db: DbExecutor, limit = 100): Promise<SetListItem[]> {
+export const SET_LIST_PAGE_SIZE = 50;
+
+/** Sets for the editor's list, newest first; searchable by name or performer, filterable by status. */
+export async function listSets(
+  db: DbExecutor,
+  options: { q?: string; status?: "draft" | "published" | "removed"; page?: number } = {},
+): Promise<SetListItem[] & { hasMore?: boolean }> {
+  const page = Math.max(1, Math.min(options.page ?? 1, 500));
+  const q = options.q ? normalizeName(options.q) : "";
   const entryCounts = db
     .select({ djSetId: tracklistEntries.djSetId, n: count().as("n") })
     .from(tracklistEntries)
@@ -354,9 +362,22 @@ export async function listSets(db: DbExecutor, limit = 100): Promise<SetListItem
     })
     .from(djSets)
     .leftJoin(entryCounts, eq(entryCounts.djSetId, djSets.id))
-    .orderBy(desc(djSets.updatedAt))
-    .limit(limit);
-  return rows.map((row) => ({ ...row, entryCount: Number(row.n ?? 0) }));
+    .where(
+      and(
+        options.status ? eq(djSets.visibility, options.status) : undefined,
+        q
+          ? or(
+              sql`${djSets.displayTitleNormalized} LIKE ${`%${q}%`}`,
+              sql`EXISTS (SELECT 1 FROM dj_set_artists d JOIN artists a ON a.id = d.artist_id WHERE d.dj_set_id = ${djSets.id} AND a.name_normalized LIKE ${`%${q}%`})`,
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(djSets.updatedAt), desc(djSets.id))
+    .offset((page - 1) * SET_LIST_PAGE_SIZE)
+    .limit(SET_LIST_PAGE_SIZE + 1);
+  const items = rows.slice(0, SET_LIST_PAGE_SIZE).map((row) => ({ ...row, entryCount: Number(row.n ?? 0) }));
+  return Object.assign(items, { hasMore: rows.length > SET_LIST_PAGE_SIZE });
 }
 
 /* ---------- Changes accepted by a moderator ---------- */
