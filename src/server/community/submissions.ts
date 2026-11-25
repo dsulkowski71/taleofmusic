@@ -115,18 +115,18 @@ export async function createSubmission(
     : (entry?.startSeconds ?? null);
 
   // An edit can leave artist or title empty to keep the current one.
-  const keepCurrent = value.kind === "correction" && entry;
-  const artist = value.artist || (keepCurrent ? (entry.rawArtist ?? "") : "");
-  const title = value.title || (keepCurrent ? (entry.rawTitle ?? "") : "");
-  const version = value.version || (keepCurrent ? (entry.rawVersion ?? "") : "");
+  const current = value.kind === "correction" ? entry : undefined;
+  const artist = value.artist || (current?.rawArtist ?? "");
+  const title = value.title || (current?.rawTitle ?? "");
+  const version = value.version || (current?.rawVersion ?? "");
   if (!artist) return { ok: false, field: "artist", message: "Fill in the artist." };
   if (!title) return { ok: false, field: "title", message: "Fill in the title." };
   if (
-    keepCurrent &&
-    normalizeName(artist) === normalizeName(entry.rawArtist ?? "") &&
-    normalizeName(title) === normalizeName(entry.rawTitle ?? "") &&
-    normalizeName(version) === normalizeName(entry.rawVersion ?? "") &&
-    startSeconds === entry.startSeconds
+    current &&
+    normalizeName(artist) === normalizeName(current.rawArtist ?? "") &&
+    normalizeName(title) === normalizeName(current.rawTitle ?? "") &&
+    normalizeName(version) === normalizeName(current.rawVersion ?? "") &&
+    startSeconds === current.startSeconds
   ) {
     return {
       ok: false,
