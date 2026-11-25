@@ -12,7 +12,12 @@ const tones: Record<SubmissionStatus, string> = {
 
 export function StatusBadge({ status }: { status: SubmissionStatus }) {
   return (
-    <span className={cn("inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold", tones[status])}>
+    <span
+      className={cn(
+        "inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+        tones[status],
+      )}
+    >
       {statusLabels[status]}
     </span>
   );

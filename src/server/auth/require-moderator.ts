@@ -14,7 +14,11 @@ export type ModeratorActor = { userId: string | null; role: "moderator" | "admin
 export async function getModerator(): Promise<ModeratorActor | null> {
   const user = await getCurrentUser();
   if (user && canModerate(user)) {
-    return { userId: user.id, role: user.role === "admin" ? "admin" : "moderator", name: user.displayName };
+    return {
+      userId: user.id,
+      role: user.role === "admin" ? "admin" : "moderator",
+      name: user.displayName,
+    };
   }
   const editor = checkAdminAuthorization((await headers()).get("authorization"), {
     username: serverEnv.ADMIN_USERNAME,

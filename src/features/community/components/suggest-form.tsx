@@ -29,11 +29,23 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
   const initialRow = rows.find((row) => row.position === initialPosition);
   const hasIds = rows.some((row) => row.isId);
   const [kind, setKind] = useState<SubmissionKind>(
-    initialRow ? (initialRow.isId ? "identification" : "correction") : hasIds ? "identification" : "missing_track",
+    initialRow
+      ? initialRow.isId
+        ? "identification"
+        : "correction"
+      : hasIds
+        ? "identification"
+        : "missing_track",
   );
-  const [state, action, pending] = useActionState<FormState, FormData>(submitSuggestionAction, null);
-  const choices = rows.filter((row) => !row.confirmed && (kind === "identification" ? row.isId : kind === "correction"));
-  const errorFor = (field: string) => (state && !state.ok && state.field === field ? state.message : null);
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    submitSuggestionAction,
+    null,
+  );
+  const choices = rows.filter(
+    (row) => !row.confirmed && (kind === "identification" ? row.isId : kind === "correction"),
+  );
+  const errorFor = (field: string) =>
+    state && !state.ok && state.field === field ? state.message : null;
   const f = (name: string) => `${id}-${name}`;
 
   if (state?.ok) {
@@ -87,7 +99,11 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
             id={f("position")}
             name="position"
             key={kind}
-            defaultValue={initialRow && choices.includes(initialRow) ? initialRow.position : choices[0]?.position}
+            defaultValue={
+              initialRow && choices.includes(initialRow)
+                ? initialRow.position
+                : choices[0]?.position
+            }
             className="h-10 rounded-md border border-input bg-card px-3 text-sm"
             aria-invalid={errorFor("position") ? true : undefined}
           >
@@ -97,7 +113,9 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
               </option>
             ))}
           </select>
-          {errorFor("position") ? <FormMessage tone="error">{errorFor("position")}</FormMessage> : null}
+          {errorFor("position") ? (
+            <FormMessage tone="error">{errorFor("position")}</FormMessage>
+          ) : null}
         </div>
       ) : null}
 
@@ -106,8 +124,16 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
           <label htmlFor={f("timestamp")} className="text-sm font-semibold">
             {kind === "missing_track" ? "Time" : "Time (optional)"}
           </label>
-          <Input id={f("timestamp")} name="timestamp" placeholder="41:20" maxLength={10} inputMode="numeric" />
-          {errorFor("timestamp") ? <FormMessage tone="error">{errorFor("timestamp")}</FormMessage> : null}
+          <Input
+            id={f("timestamp")}
+            name="timestamp"
+            placeholder="41:20"
+            maxLength={10}
+            inputMode="numeric"
+          />
+          {errorFor("timestamp") ? (
+            <FormMessage tone="error">{errorFor("timestamp")}</FormMessage>
+          ) : null}
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor={f("artist")} className="text-sm font-semibold">
@@ -135,8 +161,17 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
           <label htmlFor={f("evidence")} className="text-sm font-semibold">
             Evidence link (optional)
           </label>
-          <Input id={f("evidence")} name="evidenceUrl" type="url" inputMode="url" placeholder="https://" maxLength={2048} />
-          {errorFor("evidenceUrl") ? <FormMessage tone="error">{errorFor("evidenceUrl")}</FormMessage> : null}
+          <Input
+            id={f("evidence")}
+            name="evidenceUrl"
+            type="url"
+            inputMode="url"
+            placeholder="https://"
+            maxLength={2048}
+          />
+          {errorFor("evidenceUrl") ? (
+            <FormMessage tone="error">{errorFor("evidenceUrl")}</FormMessage>
+          ) : null}
         </div>
       </div>
       <div className="flex flex-col gap-2">
@@ -146,13 +181,15 @@ export function SuggestForm({ setId, rows, initialPosition }: Props) {
         <Textarea id={f("details")} name="details" rows={3} maxLength={2000} />
         {errorFor("details") ? <FormMessage tone="error">{errorFor("details")}</FormMessage> : null}
       </div>
-      {state && !state.ok && !state.field ? <FormMessage tone="error">{state.message}</FormMessage> : null}
+      {state && !state.ok && !state.field ? (
+        <FormMessage tone="error">{state.message}</FormMessage>
+      ) : null}
       <Button type="submit" disabled={pending}>
         Send suggestion
       </Button>
       <p className="text-sm text-muted-foreground">
-        A moderator checks every suggestion before it changes the tracklist. Votes from other members
-        help, but never confirm a track on their own.
+        A moderator checks every suggestion before it changes the tracklist. Votes from other
+        members help, but never confirm a track on their own.
       </p>
     </form>
   );

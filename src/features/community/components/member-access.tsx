@@ -48,7 +48,11 @@ export function MemberAccess({ userId, name, role, status }: Props) {
       >
         {status === "active" ? `Block ${name}` : `Unblock ${name}`}
       </Button>
-      {error ? <span role="alert" className="text-xs text-destructive">{error}</span> : null}
+      {error ? (
+        <span role="alert" className="text-xs text-destructive">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }

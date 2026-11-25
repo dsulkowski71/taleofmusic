@@ -8,7 +8,11 @@ test.skip(!username || !password || !process.env.DATABASE_URL, "Needs ADMIN_* an
 test.describe.configure({ mode: "serial" });
 
 const run = Date.now().toString(36);
-const member = { name: `Hunter ${run}`, email: `hunter-${run}@example.com`, password: "a-long-member-password" };
+const member = {
+  name: `Hunter ${run}`,
+  email: `hunter-${run}@example.com`,
+  password: "a-long-member-password",
+};
 const setTitle = `Community Night ${run} – Warehouse`;
 const idTitle = `Found It ${run}`;
 
@@ -29,9 +33,15 @@ test("the editor publishes a set with an unidentified track", async ({ browser }
   await page.goto("/admin/sets/new");
   await page.getByLabel("Link to the set").fill(`https://www.mixcloud.com/community-dj/${run}/`);
   await page.getByRole("button", { name: "Load details" }).click();
-  await page.getByLabel("Paste a tracklist").fill(
-    ["01. Opener - First Tune | 00:00", "02. ID - ID | 04:30", "03. Closer - Last Tune | 09:00"].join("\n"),
-  );
+  await page
+    .getByLabel("Paste a tracklist")
+    .fill(
+      [
+        "01. Opener - First Tune | 00:00",
+        "02. ID - ID | 04:30",
+        "03. Closer - Last Tune | 09:00",
+      ].join("\n"),
+    );
   await page.getByRole("button", { name: "Add tracks", exact: true }).click();
   // Make sure row 2 is an ID.
   const idBoxes = page.getByLabel("Unidentified (ID)");

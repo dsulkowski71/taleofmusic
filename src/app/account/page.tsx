@@ -29,7 +29,10 @@ export default async function AccountPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title={`Hi, ${user.displayName}`} description="Your suggestions and what moderators decided." />
+      <PageHeader
+        title={`Hi, ${user.displayName}`}
+        description="Your suggestions and what moderators decided."
+      />
       <div className="mt-6 flex flex-wrap gap-3">
         {canModerate(user) ? (
           <Button asChild>

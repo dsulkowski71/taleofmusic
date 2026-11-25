@@ -93,17 +93,27 @@ beforeAll(async () => {
 describe("accounts", () => {
   it("refuses duplicate emails and wrong passwords with one message", async () => {
     expect(
-      await signUp(db, { displayName: "Again", email: `alice${tag}@example.com`, password: "another-long-pass" }),
+      await signUp(db, {
+        displayName: "Again",
+        email: `alice${tag}@example.com`,
+        password: "another-long-pass",
+      }),
     ).toMatchObject({ ok: false });
-    expect(await signIn(db, { email: `alice${tag}@example.com`, password: "wrong-password!" })).toEqual({
+    expect(
+      await signIn(db, { email: `alice${tag}@example.com`, password: "wrong-password!" }),
+    ).toEqual({
       ok: false,
       message: "Email or password is incorrect.",
     });
-    expect(await signIn(db, { email: `nobody${tag}@example.com`, password: "whatever-pass" })).toEqual({
+    expect(
+      await signIn(db, { email: `nobody${tag}@example.com`, password: "whatever-pass" }),
+    ).toEqual({
       ok: false,
       message: "Email or password is incorrect.",
     });
-    expect((await signIn(db, { email: `ALICE${tag}@example.com`, password: "a-long-test-password" })).ok).toBe(true);
+    expect(
+      (await signIn(db, { email: `ALICE${tag}@example.com`, password: "a-long-test-password" })).ok,
+    ).toBe(true);
   });
 });
 
@@ -145,11 +155,33 @@ describe("submission life cycle", () => {
   });
 
   it("asks for evidence, takes it, then accepts — without official confirmation", async () => {
-    expect((await moderateSubmission(db, { userId: alice, role: "user" }, { submissionId: id, action: "accept", note: "" })).ok).toBe(false);
     expect(
-      (await moderateSubmission(db, moderator, { submissionId: id, action: "ask_evidence", note: "Which label?" })).ok,
+      (
+        await moderateSubmission(
+          db,
+          { userId: alice, role: "user" },
+          { submissionId: id, action: "accept", note: "" },
+        )
+      ).ok,
+    ).toBe(false);
+    expect(
+      (
+        await moderateSubmission(db, moderator, {
+          submissionId: id,
+          action: "ask_evidence",
+          note: "Which label?",
+        })
+      ).ok,
     ).toBe(true);
-    expect((await addEvidence(db, { id: alice }, { submissionId: id, url: "", note: "Out on Example Records" })).ok).toBe(true);
+    expect(
+      (
+        await addEvidence(
+          db,
+          { id: alice },
+          { submissionId: id, url: "", note: "Out on Example Records" },
+        )
+      ).ok,
+    ).toBe(true);
     let detail = await getSubmissionDetail(db, id, { userId: alice });
     expect(detail?.status).toBe("under_review");
     expect(detail?.events.find((e) => e.note === "Which label?")?.actor).toBe("Moderator");
@@ -167,7 +199,10 @@ describe("submission life cycle", () => {
       identification: "identified",
       officiallyConfirmed: false,
     });
-    const [track] = await db.select().from(tracks).where(eq(tracks.id, entry?.trackId ?? ""));
+    const [track] = await db
+      .select()
+      .from(tracks)
+      .where(eq(tracks.id, entry?.trackId ?? ""));
     expect(track?.title).toBe(`Hidden Gem ${tag}`);
 
     detail = await getSubmissionDetail(db, id, { userId: alice });
@@ -178,18 +213,35 @@ describe("submission life cycle", () => {
       ["status_changed", "accepted"],
     ]);
     // Closed: no more evidence, votes or decisions.
-    expect((await addEvidence(db, { id: alice }, { submissionId: id, url: "", note: "more" })).ok).toBe(false);
-    expect((await moderateSubmission(db, moderator, { submissionId: id, action: "reject", note: "x" })).ok).toBe(false);
+    expect(
+      (await addEvidence(db, { id: alice }, { submissionId: id, url: "", note: "more" })).ok,
+    ).toBe(false);
+    expect(
+      (await moderateSubmission(db, moderator, { submissionId: id, action: "reject", note: "x" }))
+        .ok,
+    ).toBe(false);
   });
 
   it("inserts an accepted missing track in time order", async () => {
     const result = await createSubmission(
       db,
       { id: bob },
-      suggestion({ kind: "missing_track", position: undefined, timestamp: "12:00", artist: "Middle", title: `Bridge ${tag}` }),
+      suggestion({
+        kind: "missing_track",
+        position: undefined,
+        timestamp: "12:00",
+        artist: "Middle",
+        title: `Bridge ${tag}`,
+      }),
     );
     if (!result.ok) throw new Error(result.message);
-    await db.transaction((tx) => moderateSubmission(tx, moderator, { submissionId: result.submissionId, action: "accept", note: "" }));
+    await db.transaction((tx) =>
+      moderateSubmission(tx, moderator, {
+        submissionId: result.submissionId,
+        action: "accept",
+        note: "",
+      }),
+    );
     const rows = await db
       .select({ position: tracklistEntries.position, title: tracklistEntries.rawTitle })
       .from(tracklistEntries)
@@ -205,30 +257,70 @@ describe("submission life cycle", () => {
   });
 
   it("marks duplicates and rejects with a note shown to the submitter", async () => {
-    const first = await createSubmission(db, { id: alice }, suggestion({ kind: "correction", position: 3, artist: "Right Artist", title: "Second Tune" }));
-    const second = await createSubmission(db, { id: bob }, suggestion({ kind: "correction", position: 3, artist: "Right Artist ", title: "Second Tune", version: "Original Mix" }));
+    const first = await createSubmission(
+      db,
+      { id: alice },
+      suggestion({ kind: "correction", position: 3, artist: "Right Artist", title: "Second Tune" }),
+    );
+    const second = await createSubmission(
+      db,
+      { id: bob },
+      suggestion({
+        kind: "correction",
+        position: 3,
+        artist: "Right Artist ",
+        title: "Second Tune",
+        version: "Original Mix",
+      }),
+    );
     if (!first.ok || !second.ok) throw new Error("setup");
     expect(
-      (await moderateSubmission(db, moderator, { submissionId: second.submissionId, action: "duplicate", note: "", duplicateOfId: "" })).ok,
+      (
+        await moderateSubmission(db, moderator, {
+          submissionId: second.submissionId,
+          action: "duplicate",
+          note: "",
+          duplicateOfId: "",
+        })
+      ).ok,
     ).toBe(false);
     expect(
-      (await moderateSubmission(db, moderator, {
-        submissionId: second.submissionId,
-        action: "duplicate",
-        note: "Same as an earlier suggestion.",
-        duplicateOfId: first.submissionId,
-      })).ok,
+      (
+        await moderateSubmission(db, moderator, {
+          submissionId: second.submissionId,
+          action: "duplicate",
+          note: "Same as an earlier suggestion.",
+          duplicateOfId: first.submissionId,
+        })
+      ).ok,
     ).toBe(true);
-    expect((await moderateSubmission(db, moderator, { submissionId: first.submissionId, action: "reject", note: "" })).ok).toBe(false);
     expect(
-      (await moderateSubmission(db, moderator, { submissionId: first.submissionId, action: "reject", note: "The video shows another artist." })).ok,
+      (
+        await moderateSubmission(db, moderator, {
+          submissionId: first.submissionId,
+          action: "reject",
+          note: "",
+        })
+      ).ok,
+    ).toBe(false);
+    expect(
+      (
+        await moderateSubmission(db, moderator, {
+          submissionId: first.submissionId,
+          action: "reject",
+          note: "The video shows another artist.",
+        })
+      ).ok,
     ).toBe(true);
     const detail = await getSubmissionDetail(db, first.submissionId, { userId: alice });
     expect(detail?.status).toBe("rejected");
     expect(detail?.events.at(-1)?.note).toBe("The video shows another artist.");
     const queue = await listModerationQueue(db);
     expect(queue.find((q) => q.id === first.submissionId)).toBeUndefined();
-    const events = await db.select().from(submissionEvents).where(eq(submissionEvents.submissionId, second.submissionId));
+    const events = await db
+      .select()
+      .from(submissionEvents)
+      .where(eq(submissionEvents.submissionId, second.submissionId));
     expect(events.at(-1)).toMatchObject({ toStatus: "duplicate", actorRole: "admin" });
   });
 
@@ -239,11 +331,19 @@ describe("submission life cycle", () => {
       last = await createSubmission(
         db,
         { id: spammer },
-        suggestion({ kind: "missing_track", position: undefined, timestamp: `${30 + i}:00`, title: `Spam ${i} ${tag}` }),
+        suggestion({
+          kind: "missing_track",
+          position: undefined,
+          timestamp: `${30 + i}:00`,
+          title: `Spam ${i} ${tag}`,
+        }),
       );
     }
     expect(last).toMatchObject({ ok: false });
-    const [count] = await db.select({ n: submissions.id }).from(submissions).where(eq(submissions.userId, spammer));
+    const [count] = await db
+      .select({ n: submissions.id })
+      .from(submissions)
+      .where(eq(submissions.userId, spammer));
     expect(count).toBeTruthy();
   });
 });

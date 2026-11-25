@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
   title: "Create an account",
-  description: "An account lets you suggest track IDs and tracklist corrections and follow what moderators decide.",
+  description:
+    "An account lets you suggest track IDs and tracklist corrections and follow what moderators decide.",
   path: "/sign-up",
   noIndex: true,
 });
@@ -17,11 +18,15 @@ type Props = { searchParams: Promise<{ next?: string | string[] }> };
 
 export default async function Page({ searchParams }: Props) {
   const { next } = await searchParams;
-  const destination = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : undefined;
+  const destination =
+    typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : undefined;
   if (await getCurrentUser()) redirect((destination ?? "/account") as never);
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="Create an account" description="An account lets you suggest track IDs and tracklist corrections and follow what moderators decide." />
+      <PageHeader
+        title="Create an account"
+        description="An account lets you suggest track IDs and tracklist corrections and follow what moderators decide."
+      />
       <AuthForm mode="sign-up" next={destination} />
     </div>
   );

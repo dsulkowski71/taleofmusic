@@ -10,12 +10,20 @@ export async function signUp(db: DbExecutor, input: unknown): Promise<Result> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { ok: false, message: issue?.message ?? "Check the form.", field: String(issue?.path[0] ?? "") };
+    return {
+      ok: false,
+      message: issue?.message ?? "Check the form.",
+      field: String(issue?.path[0] ?? ""),
+    };
   }
   const { email, displayName, password } = parsed.data;
   const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (existing) {
-    return { ok: false, field: "email", message: "An account with this email already exists. Sign in instead." };
+    return {
+      ok: false,
+      field: "email",
+      message: "An account with this email already exists. Sign in instead.",
+    };
   }
   const [created] = await db
     .insert(users)
@@ -23,7 +31,11 @@ export async function signUp(db: DbExecutor, input: unknown): Promise<Result> {
     .onConflictDoNothing({ target: users.email })
     .returning({ id: users.id });
   if (!created) {
-    return { ok: false, field: "email", message: "An account with this email already exists. Sign in instead." };
+    return {
+      ok: false,
+      field: "email",
+      message: "An account with this email already exists. Sign in instead.",
+    };
   }
   return { ok: true, userId: created.id };
 }

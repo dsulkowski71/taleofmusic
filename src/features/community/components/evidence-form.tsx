@@ -18,8 +18,17 @@ export function EvidenceForm({ submissionId }: { submissionId: string }) {
         <label htmlFor={`${id}-url`} className="text-sm font-semibold">
           Link (optional)
         </label>
-        <Input id={`${id}-url`} name="url" type="url" inputMode="url" placeholder="https://" maxLength={2048} />
-        <FormMessage>For example the track on a label page, a video where it plays, or a Shazam result.</FormMessage>
+        <Input
+          id={`${id}-url`}
+          name="url"
+          type="url"
+          inputMode="url"
+          placeholder="https://"
+          maxLength={2048}
+        />
+        <FormMessage>
+          For example the track on a label page, a video where it plays, or a Shazam result.
+        </FormMessage>
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-note`} className="text-sm font-semibold">

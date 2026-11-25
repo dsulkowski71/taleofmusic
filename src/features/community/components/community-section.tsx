@@ -30,7 +30,10 @@ export async function CommunitySection({
   set: PublicSet;
   initialPosition?: number;
 }) {
-  const [user, suggestions] = await Promise.all([getCurrentUser(), openSuggestionsForSet(getDb(), set.id)]);
+  const [user, suggestions] = await Promise.all([
+    getCurrentUser(),
+    openSuggestionsForSet(getDb(), set.id),
+  ]);
   const rows: SuggestRow[] = set.entries.map((entry) => ({
     position: entry.position,
     label: rowLabel(entry),
@@ -50,7 +53,10 @@ export async function CommunitySection({
           <h3 className="text-sm font-semibold">Community suggestions — not confirmed</h3>
           <ul className="mt-2 divide-y divide-border border-y border-border">
             {suggestions.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+              >
                 <span className="min-w-0">
                   <span className="text-muted-foreground">
                     {submissionKindLabels[item.kind]}
@@ -62,7 +68,10 @@ export async function CommunitySection({
                     {item.proposal.artist} – {item.proposal.title}
                     {item.proposal.version ? ` (${item.proposal.version})` : ""}
                   </span>
-                  <span className="text-muted-foreground"> · suggested by {item.submitter.displayName}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · suggested by {item.submitter.displayName}
+                  </span>
                 </span>
                 {user && user.id !== item.submitter.id ? (
                   <VoteButtons submissionId={item.id} up={item.votes.up} down={item.votes.down} />
@@ -85,7 +94,9 @@ export async function CommunitySection({
             Sign in to suggest a track ID, a correction or a missing track.
           </p>
           <Button asChild variant="outline">
-            <Link href={`/sign-in?next=${encodeURIComponent(next)}` as Route}>Sign in to suggest</Link>
+            <Link href={`/sign-in?next=${encodeURIComponent(next)}` as Route}>
+              Sign in to suggest
+            </Link>
           </Button>
         </div>
       )}

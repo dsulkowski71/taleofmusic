@@ -42,20 +42,33 @@ export default async function IdHunterPage() {
           }
         />
       ) : (
-        <ul aria-label="Open IDs" className="mt-8 max-w-4xl divide-y divide-border border-y border-border">
+        <ul
+          aria-label="Open IDs"
+          className="mt-8 max-w-4xl divide-y divide-border border-y border-border"
+        >
           {ids.map((id) => {
             const time = id.startSeconds === null ? null : formatTimestamp(id.startSeconds);
             const listen =
-              id.youtubeUrl && id.startSeconds !== null ? youtubeTimeLink(id.youtubeUrl, id.startSeconds) : null;
+              id.youtubeUrl && id.startSeconds !== null
+                ? youtubeTimeLink(id.youtubeUrl, id.startSeconds)
+                : null;
             return (
-              <li key={`${id.setSlug}-${id.position}`} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <li
+                key={`${id.setSlug}-${id.position}`}
+                className="flex flex-wrap items-center justify-between gap-3 py-4"
+              >
                 <div className="min-w-0">
                   <p className="font-semibold">
                     ID #{id.position}
-                    {time ? <span className="tabular text-muted-foreground"> at {time}</span> : null}
+                    {time ? (
+                      <span className="tabular text-muted-foreground"> at {time}</span>
+                    ) : null}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    <Link href={`/sets/${id.setSlug}` as Route} className="hover:text-primary hover:underline">
+                    <Link
+                      href={`/sets/${id.setSlug}` as Route}
+                      className="hover:text-primary hover:underline"
+                    >
                       {id.setTitle}
                     </Link>
                     {id.suggestions > 0
@@ -72,7 +85,9 @@ export default async function IdHunterPage() {
                     </Button>
                   ) : null}
                   <Button asChild size="sm">
-                    <Link href={`/sets/${id.setSlug}?suggest=${id.position}#suggest` as Route}>I know this track</Link>
+                    <Link href={`/sets/${id.setSlug}?suggest=${id.position}#suggest` as Route}>
+                      I know this track
+                    </Link>
                   </Button>
                 </div>
               </li>

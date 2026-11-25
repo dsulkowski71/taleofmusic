@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { ModerationQueue, parseStatusFilter } from "@/features/community/components/moderation-views";
+import {
+  ModerationQueue,
+  parseStatusFilter,
+} from "@/features/community/components/moderation-views";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getModerator } from "@/server/auth/require-moderator";
 import { listModerationQueue } from "@/server/community/submissions";

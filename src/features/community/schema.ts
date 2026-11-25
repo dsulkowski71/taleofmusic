@@ -20,7 +20,11 @@ export const SUBMISSION_STATUSES = [
   "duplicate",
 ] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
-export const OPEN_STATUSES: readonly SubmissionStatus[] = ["submitted", "under_review", "needs_evidence"];
+export const OPEN_STATUSES: readonly SubmissionStatus[] = [
+  "submitted",
+  "under_review",
+  "needs_evidence",
+];
 
 export const statusLabels: Record<SubmissionStatus, string> = {
   submitted: "Submitted",
@@ -67,10 +71,18 @@ export const submissionSchema = z
   })
   .superRefine((value, ctx) => {
     if (value.timestamp && parseTimestamp(value.timestamp) === null) {
-      ctx.addIssue({ code: "custom", path: ["timestamp"], message: "Use m:ss or h:mm:ss, e.g. 41:20." });
+      ctx.addIssue({
+        code: "custom",
+        path: ["timestamp"],
+        message: "Use m:ss or h:mm:ss, e.g. 41:20.",
+      });
     }
     if (value.kind !== "missing_track" && !value.position) {
-      ctx.addIssue({ code: "custom", path: ["position"], message: "Choose the track in the tracklist." });
+      ctx.addIssue({
+        code: "custom",
+        path: ["position"],
+        message: "Choose the track in the tracklist.",
+      });
     }
     if (value.kind === "missing_track" && !value.timestamp) {
       ctx.addIssue({
@@ -79,8 +91,10 @@ export const submissionSchema = z
         message: "Say when the track plays, e.g. 41:20.",
       });
     }
-    if (!value.artist) ctx.addIssue({ code: "custom", path: ["artist"], message: "Fill in the artist." });
-    if (!value.title) ctx.addIssue({ code: "custom", path: ["title"], message: "Fill in the title." });
+    if (!value.artist)
+      ctx.addIssue({ code: "custom", path: ["artist"], message: "Fill in the artist." });
+    if (!value.title)
+      ctx.addIssue({ code: "custom", path: ["title"], message: "Fill in the title." });
   });
 
 export type SubmissionInput = z.input<typeof submissionSchema>;
@@ -96,7 +110,13 @@ export const evidenceSchema = z
     message: "Add a link or a note.",
   });
 
-export const MODERATION_ACTIONS = ["accept", "reject", "ask_evidence", "under_review", "duplicate"] as const;
+export const MODERATION_ACTIONS = [
+  "accept",
+  "reject",
+  "ask_evidence",
+  "under_review",
+  "duplicate",
+] as const;
 export type ModerationAction = (typeof MODERATION_ACTIONS)[number];
 
 export const moderationActionLabels: Record<ModerationAction, string> = {
@@ -112,7 +132,10 @@ export const moderationSchema = z
     submissionId: z.uuid(),
     action: z.enum(MODERATION_ACTIONS),
     note: text(1000),
-    duplicateOfId: z.uuid().optional().or(z.literal("").transform(() => undefined)),
+    duplicateOfId: z
+      .uuid()
+      .optional()
+      .or(z.literal("").transform(() => undefined)),
     /** The moderator may correct the proposal before accepting it. */
     artist: text(300).optional(),
     title: text(300).optional(),
@@ -120,7 +143,11 @@ export const moderationSchema = z
   })
   .superRefine((value, ctx) => {
     if (value.action === "duplicate" && !value.duplicateOfId) {
-      ctx.addIssue({ code: "custom", path: ["duplicateOfId"], message: "Choose the original submission." });
+      ctx.addIssue({
+        code: "custom",
+        path: ["duplicateOfId"],
+        message: "Choose the original submission.",
+      });
     }
     if ((value.action === "reject" || value.action === "ask_evidence") && !value.note) {
       ctx.addIssue({

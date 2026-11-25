@@ -36,7 +36,11 @@ type Fail = { ok: false; message: string; field?: string };
 
 function firstIssue(error: { issues: { message: string; path: PropertyKey[] }[] }): Fail {
   const issue = error.issues[0];
-  return { ok: false, message: issue?.message ?? "Check the form.", field: String(issue?.path[0] ?? "") };
+  return {
+    ok: false,
+    message: issue?.message ?? "Check the form.",
+    field: String(issue?.path[0] ?? ""),
+  };
 }
 
 const isOpen = (status: SubmissionStatus) => OPEN_STATUSES.includes(status);
@@ -55,24 +59,39 @@ export async function createSubmission(
   const [recent] = await db
     .select({ n: count() })
     .from(submissions)
-    .where(and(eq(submissions.userId, user.id), gt(submissions.createdAt, sql`now() - interval '1 hour'`)));
+    .where(
+      and(
+        eq(submissions.userId, user.id),
+        gt(submissions.createdAt, sql`now() - interval '1 hour'`),
+      ),
+    );
   if ((recent?.n ?? 0) >= SUBMISSIONS_PER_HOUR) {
-    return { ok: false, message: "You've sent a lot of suggestions in the last hour. Try again later." };
+    return {
+      ok: false,
+      message: "You've sent a lot of suggestions in the last hour. Try again later.",
+    };
   }
 
   const [set] = await db
     .select({ id: djSets.id, visibility: djSets.visibility })
     .from(djSets)
     .where(eq(djSets.id, value.setId));
-  if (!set || set.visibility !== "published") return { ok: false, message: "This set isn't available." };
+  if (!set || set.visibility !== "published")
+    return { ok: false, message: "This set isn't available." };
 
   let entry: typeof tracklistEntries.$inferSelect | undefined;
   if (value.kind !== "missing_track") {
     [entry] = await db
       .select()
       .from(tracklistEntries)
-      .where(and(eq(tracklistEntries.djSetId, set.id), eq(tracklistEntries.position, value.position ?? 0)));
-    if (!entry) return { ok: false, field: "position", message: "That track is no longer in the tracklist." };
+      .where(
+        and(
+          eq(tracklistEntries.djSetId, set.id),
+          eq(tracklistEntries.position, value.position ?? 0),
+        ),
+      );
+    if (!entry)
+      return { ok: false, field: "position", message: "That track is no longer in the tracklist." };
     if (value.kind === "identification" && entry.identification !== "unidentified") {
       return {
         ok: false,
@@ -81,13 +100,25 @@ export async function createSubmission(
       };
     }
     if (entry.officiallyConfirmed) {
-      return { ok: false, field: "position", message: "That track was confirmed by the artist or label." };
+      return {
+        ok: false,
+        field: "position",
+        message: "That track was confirmed by the artist or label.",
+      };
     }
   }
 
-  const startSeconds = value.timestamp ? parseTimestamp(value.timestamp) : (entry?.startSeconds ?? null);
+  const startSeconds = value.timestamp
+    ? parseTimestamp(value.timestamp)
+    : (entry?.startSeconds ?? null);
   const fingerprint = normalizeName(
-    [value.kind, entry?.position ?? startSeconds ?? "", value.artist, value.title, value.version].join(" "),
+    [
+      value.kind,
+      entry?.position ?? startSeconds ?? "",
+      value.artist,
+      value.title,
+      value.version,
+    ].join(" "),
   ).slice(0, 200);
   const [same] = await db
     .select({ id: submissions.id })
@@ -100,7 +131,10 @@ export async function createSubmission(
       ),
     );
   if (same) {
-    return { ok: false, message: "Someone already suggested exactly this. You can vote for it instead." };
+    return {
+      ok: false,
+      message: "Someone already suggested exactly this. You can vote for it instead.",
+    };
   }
 
   const [created] = await db
@@ -129,7 +163,9 @@ export async function createSubmission(
     actorRole: "user",
   });
   if (value.evidenceUrl) {
-    await db.insert(submissionEvidence).values({ submissionId: created.id, url: value.evidenceUrl });
+    await db
+      .insert(submissionEvidence)
+      .values({ submissionId: created.id, url: value.evidenceUrl });
   }
   return { ok: true, submissionId: created.id };
 }
@@ -154,7 +190,10 @@ export async function addEvidence(
     .from(submissionEvidence)
     .where(eq(submissionEvidence.submissionId, submission.id));
   if ((items?.n ?? 0) >= MAX_EVIDENCE_ITEMS) {
-    return { ok: false, message: `A submission can have at most ${MAX_EVIDENCE_ITEMS} pieces of evidence.` };
+    return {
+      ok: false,
+      message: `A submission can have at most ${MAX_EVIDENCE_ITEMS} pieces of evidence.`,
+    };
   }
   await db.insert(submissionEvidence).values({
     submissionId: submission.id,
@@ -186,11 +225,14 @@ export async function voteOnSubmission(
 ): Promise<{ ok: true } | Fail> {
   const [submission] = await db.select().from(submissions).where(eq(submissions.id, submissionId));
   if (!submission || !isOpen(submission.status)) return { ok: false, message: "Voting is closed." };
-  if (submission.userId === user.id) return { ok: false, message: "You can't vote on your own suggestion." };
+  if (submission.userId === user.id)
+    return { ok: false, message: "You can't vote on your own suggestion." };
   if (value === 0) {
     await db
       .delete(submissionVotes)
-      .where(and(eq(submissionVotes.submissionId, submissionId), eq(submissionVotes.userId, user.id)));
+      .where(
+        and(eq(submissionVotes.submissionId, submissionId), eq(submissionVotes.userId, user.id)),
+      );
   } else {
     await db
       .insert(submissionVotes)
@@ -326,7 +368,10 @@ export async function getSubmissionDetail(
   options: { userId?: string } = {},
 ): Promise<SubmissionDetail | null> {
   const [row] = await baseQuery(db).where(
-    and(eq(submissions.id, id), options.userId ? eq(submissions.userId, options.userId) : undefined),
+    and(
+      eq(submissions.id, id),
+      options.userId ? eq(submissions.userId, options.userId) : undefined,
+    ),
   );
   if (!row) return null;
   const summary = toSummary(row);
@@ -431,14 +476,19 @@ export async function moderateSubmission(
       .from(submissions)
       .where(eq(submissions.id, value.duplicateOfId ?? ""));
     if (!original || original.id === submission.id || original.djSetId !== submission.djSetId) {
-      return { ok: false, field: "duplicateOfId", message: "Choose another submission for the same set." };
+      return {
+        ok: false,
+        field: "duplicateOfId",
+        message: "Choose another submission for the same set.",
+      };
     }
   }
 
   if (value.action === "accept") {
     const artist = value.artist || submission.proposedArtist || "";
     const title = value.title || submission.proposedTitle || "";
-    if (!artist || !title) return { ok: false, message: "An accepted track needs an artist and a title." };
+    if (!artist || !title)
+      return { ok: false, message: "An accepted track needs an artist and a title." };
     const applied = await applyEntryChange(db, submission.djSetId, {
       kind: submission.kind,
       entryId: submission.tracklistEntryId,
@@ -454,7 +504,10 @@ export async function moderateSubmission(
 
   await db
     .update(submissions)
-    .set({ status: toStatus, duplicateOfId: value.action === "duplicate" ? value.duplicateOfId : null })
+    .set({
+      status: toStatus,
+      duplicateOfId: value.action === "duplicate" ? value.duplicateOfId : null,
+    })
     .where(eq(submissions.id, submission.id));
   await db.insert(submissionEvents).values({
     submissionId: submission.id,
@@ -476,15 +529,20 @@ export async function listOpenIds(db: DbExecutor, limit = 100) {
       setTitle: djSets.displayTitle,
       position: tracklistEntries.position,
       startSeconds: tracklistEntries.startSeconds,
-      suggestions: sql<number>`(SELECT COUNT(*) FROM submissions s WHERE s.dj_set_id = "dj_sets"."id"
+      suggestions:
+        sql<number>`(SELECT COUNT(*) FROM submissions s WHERE s.dj_set_id = "dj_sets"."id"
         AND s.target_position = "tracklist_entries"."position" AND s.kind = 'identification'
         AND s.status IN ('submitted', 'under_review', 'needs_evidence'))`.mapWith(Number),
-      youtubeUrl: sql<string | null>`(SELECT ss.url FROM set_sources ss WHERE ss.dj_set_id = "dj_sets"."id"
+      youtubeUrl: sql<
+        string | null
+      >`(SELECT ss.url FROM set_sources ss WHERE ss.dj_set_id = "dj_sets"."id"
         AND ss.platform = 'youtube' LIMIT 1)`,
     })
     .from(tracklistEntries)
     .innerJoin(djSets, eq(djSets.id, tracklistEntries.djSetId))
-    .where(and(eq(djSets.visibility, "published"), eq(tracklistEntries.identification, "unidentified")))
+    .where(
+      and(eq(djSets.visibility, "published"), eq(tracklistEntries.identification, "unidentified")),
+    )
     .orderBy(desc(djSets.publishedAt), asc(tracklistEntries.position))
     .limit(limit);
 }

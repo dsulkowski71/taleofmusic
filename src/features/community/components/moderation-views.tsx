@@ -61,14 +61,19 @@ export function ModerationQueue({
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
               <div className="min-w-0">
-                <Link href={`${base}/${item.id}` as Route} className="font-semibold hover:text-primary">
+                <Link
+                  href={`${base}/${item.id}` as Route}
+                  className="font-semibold hover:text-primary"
+                >
                   {item.proposal.artist} – {item.proposal.title}
                 </Link>
                 <p className="text-sm text-muted-foreground">
                   {submissionKindLabels[item.kind]}
                   {item.position ? ` · #${item.position}` : ""}
-                  {item.startSeconds !== null ? ` · ${formatTimestamp(item.startSeconds)}` : ""} · {item.set.title} · by{" "}
-                  {item.submitter.displayName} · votes +{item.votes.up}/−{item.votes.down}
+                  {item.startSeconds !== null
+                    ? ` · ${formatTimestamp(item.startSeconds)}`
+                    : ""} · {item.set.title} · by {item.submitter.displayName} · votes +
+                  {item.votes.up}/−{item.votes.down}
                 </p>
               </div>
               <StatusBadge status={item.status} />
@@ -107,7 +112,10 @@ export function ModerationDetail({ item, base }: { item: SubmissionDetail; base:
         <div>
           <dt className="text-muted-foreground">Set</dt>
           <dd className="font-semibold">
-            <Link href={`/sets/${item.set.slug}` as Route} className="hover:text-primary hover:underline">
+            <Link
+              href={`/sets/${item.set.slug}` as Route}
+              className="hover:text-primary hover:underline"
+            >
               {item.set.title}
             </Link>
           </dd>
@@ -136,7 +144,9 @@ export function ModerationDetail({ item, base }: { item: SubmissionDetail; base:
           </dd>
         </div>
       </dl>
-      {item.details ? <p className="mt-6 max-w-[65ch] whitespace-pre-line">{item.details}</p> : null}
+      {item.details ? (
+        <p className="mt-6 max-w-[65ch] whitespace-pre-line">{item.details}</p>
+      ) : null}
       {item.evidence.length > 0 ? (
         <section aria-labelledby="evidence-heading" className="mt-8">
           <h2 id="evidence-heading" className="text-lg font-bold">
@@ -146,7 +156,12 @@ export function ModerationDetail({ item, base }: { item: SubmissionDetail; base:
             {item.evidence.map((e) => (
               <li key={e.id} className="break-words">
                 {e.url ? (
-                  <a href={e.url} rel="nofollow ugc noopener noreferrer" target="_blank" className="text-primary hover:underline">
+                  <a
+                    href={e.url}
+                    rel="nofollow ugc noopener noreferrer"
+                    target="_blank"
+                    className="text-primary hover:underline"
+                  >
                     {e.url}
                   </a>
                 ) : null}

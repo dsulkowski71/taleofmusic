@@ -17,7 +17,8 @@ export function AuthForm({ mode, next }: AuthFormProps) {
     mode === "sign-in" ? signInAction : signUpAction,
     null,
   );
-  const errorFor = (field: string) => (state && !state.ok && state.field === field ? state.message : null);
+  const errorFor = (field: string) =>
+    state && !state.ok && state.field === field ? state.message : null;
   const field = (name: string) => `${id}-${name}`;
 
   return (
@@ -41,7 +42,9 @@ export function AuthForm({ mode, next }: AuthFormProps) {
             maxLength={40}
             aria-invalid={errorFor("displayName") ? true : undefined}
           />
-          {errorFor("displayName") ? <FormMessage tone="error">{errorFor("displayName")}</FormMessage> : null}
+          {errorFor("displayName") ? (
+            <FormMessage tone="error">{errorFor("displayName")}</FormMessage>
+          ) : null}
         </div>
       ) : null}
       <div className="flex flex-col gap-2">
@@ -91,14 +94,20 @@ export function AuthForm({ mode, next }: AuthFormProps) {
         {mode === "sign-in" ? (
           <>
             New here?{" "}
-            <Link href={`/sign-up${next ? `?next=${encodeURIComponent(next)}` : ""}` as never} className="font-semibold text-primary hover:underline">
+            <Link
+              href={`/sign-up${next ? `?next=${encodeURIComponent(next)}` : ""}` as never}
+              className="font-semibold text-primary hover:underline"
+            >
               Create an account
             </Link>
           </>
         ) : (
           <>
             Already have an account?{" "}
-            <Link href={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}` as never} className="font-semibold text-primary hover:underline">
+            <Link
+              href={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}` as never}
+              className="font-semibold text-primary hover:underline"
+            >
               Sign in
             </Link>
           </>

@@ -380,7 +380,12 @@ export function entrySnapshot(entry: {
   rawVersion: string | null;
   startSeconds: number | null;
 }): string {
-  return [entry.rawArtist ?? "", entry.rawTitle ?? "", entry.rawVersion ?? "", entry.startSeconds ?? ""]
+  return [
+    entry.rawArtist ?? "",
+    entry.rawTitle ?? "",
+    entry.rawVersion ?? "",
+    entry.startSeconds ?? "",
+  ]
     .join("|")
     .slice(0, 700);
 }
@@ -417,7 +422,9 @@ export async function applyEntryChange(
     const after =
       change.startSeconds === null
         ? undefined
-        : rows.find((row) => row.startSeconds !== null && row.startSeconds > (change.startSeconds ?? 0));
+        : rows.find(
+            (row) => row.startSeconds !== null && row.startSeconds > (change.startSeconds ?? 0),
+          );
     const position = after?.position ?? rows.length + 1;
     // Make room without breaking the (set, position) uniqueness: move up out of range, then back.
     await db
@@ -440,13 +447,16 @@ export async function applyEntryChange(
       const [row] = await db
         .select()
         .from(tracklistEntries)
-        .where(and(eq(tracklistEntries.djSetId, setId), eq(tracklistEntries.position, change.position)));
+        .where(
+          and(eq(tracklistEntries.djSetId, setId), eq(tracklistEntries.position, change.position)),
+        );
       if (row && entrySnapshot(row) === change.snapshot) entryId = row.id;
     }
     if (!entryId) {
       return {
         ok: false,
-        message: "The tracklist has changed since this was submitted. Edit the set by hand instead.",
+        message:
+          "The tracklist has changed since this was submitted. Edit the set by hand instead.",
       };
     }
     await db

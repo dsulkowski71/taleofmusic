@@ -73,14 +73,19 @@ export default async function SubmissionPage({ params }: Props) {
           <div>
             <dt className="text-muted-foreground">Set</dt>
             <dd className="font-semibold">
-              <Link href={`/sets/${item.set.slug}` as Route} className="hover:text-primary hover:underline">
+              <Link
+                href={`/sets/${item.set.slug}` as Route}
+                className="hover:text-primary hover:underline"
+              >
                 Open the set
               </Link>
             </dd>
           </div>
         ) : null}
       </dl>
-      {item.details ? <p className="mt-6 max-w-[65ch] whitespace-pre-line">{item.details}</p> : null}
+      {item.details ? (
+        <p className="mt-6 max-w-[65ch] whitespace-pre-line">{item.details}</p>
+      ) : null}
 
       <section aria-labelledby="history-heading" className="mt-10 max-w-3xl">
         <h2 id="history-heading" className="text-xl font-bold">
@@ -100,11 +105,18 @@ export default async function SubmissionPage({ params }: Props) {
             {item.evidence.map((evidence) => (
               <li key={evidence.id} className="break-words">
                 {evidence.url ? (
-                  <a href={evidence.url} rel="nofollow ugc noopener noreferrer" target="_blank" className="text-primary hover:underline">
+                  <a
+                    href={evidence.url}
+                    rel="nofollow ugc noopener noreferrer"
+                    target="_blank"
+                    className="text-primary hover:underline"
+                  >
                     {evidence.url}
                   </a>
                 ) : null}
-                {evidence.note ? <span className="block whitespace-pre-line">{evidence.note}</span> : null}
+                {evidence.note ? (
+                  <span className="block whitespace-pre-line">{evidence.note}</span>
+                ) : null}
               </li>
             ))}
           </ul>

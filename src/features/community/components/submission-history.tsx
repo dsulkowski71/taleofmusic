@@ -23,12 +23,20 @@ export function SubmissionHistory({ events }: { events: SubmissionDetail["events
     <ol className="mt-4 space-y-4 border-l border-border pl-5">
       {events.map((event) => (
         <li key={event.id} className="relative">
-          <span className="absolute top-1.5 -left-[25px] size-2.5 rounded-full bg-border" aria-hidden="true" />
+          <span
+            className="absolute top-1.5 -left-[25px] size-2.5 rounded-full bg-border"
+            aria-hidden="true"
+          />
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-semibold">{describe(event)}</span>
-            {event.toStatus && event.action === "status_changed" ? <StatusBadge status={event.toStatus} /> : null}
+            {event.toStatus && event.action === "status_changed" ? (
+              <StatusBadge status={event.toStatus} />
+            ) : null}
             <span className="text-muted-foreground">
-              {event.actor} · <time dateTime={event.createdAt.toISOString()}>{dateTime.format(event.createdAt)} UTC</time>
+              {event.actor} ·{" "}
+              <time dateTime={event.createdAt.toISOString()}>
+                {dateTime.format(event.createdAt)} UTC
+              </time>
             </span>
           </p>
           {event.note ? (

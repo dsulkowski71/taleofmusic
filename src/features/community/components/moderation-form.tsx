@@ -38,19 +38,21 @@ export function ModerationForm({ submissionId, proposal, siblings }: Props) {
       <fieldset>
         <legend className="text-sm font-semibold">Decision</legend>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-          {MODERATION_ACTIONS.filter((a) => a !== "duplicate" || siblings.length > 0).map((value) => (
-            <label key={value} className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="action"
-                value={value}
-                checked={choice === value}
-                onChange={() => setChoice(value)}
-                className="size-4 accent-[var(--primary)]"
-              />
-              {moderationActionLabels[value]}
-            </label>
-          ))}
+          {MODERATION_ACTIONS.filter((a) => a !== "duplicate" || siblings.length > 0).map(
+            (value) => (
+              <label key={value} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="action"
+                  value={value}
+                  checked={choice === value}
+                  onChange={() => setChoice(value)}
+                  className="size-4 accent-[var(--primary)]"
+                />
+                {moderationActionLabels[value]}
+              </label>
+            ),
+          )}
         </div>
       </fieldset>
 
@@ -72,11 +74,16 @@ export function ModerationForm({ submissionId, proposal, siblings }: Props) {
             <label htmlFor={f("version")} className="text-sm font-semibold">
               Version
             </label>
-            <Input id={f("version")} name="version" defaultValue={proposal.version ?? ""} maxLength={200} />
+            <Input
+              id={f("version")}
+              name="version"
+              defaultValue={proposal.version ?? ""}
+              maxLength={200}
+            />
           </div>
           <FormMessage className="sm:col-span-3">
-            Accepting writes this track into the tracklist as verified and links it to its track page.
-            It is not marked as officially confirmed.
+            Accepting writes this track into the tracklist as verified and links it to its track
+            page. It is not marked as officially confirmed.
           </FormMessage>
         </div>
       ) : null}
@@ -86,7 +93,11 @@ export function ModerationForm({ submissionId, proposal, siblings }: Props) {
           <label htmlFor={f("duplicate")} className="text-sm font-semibold">
             Duplicate of
           </label>
-          <select id={f("duplicate")} name="duplicateOfId" className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+          <select
+            id={f("duplicate")}
+            name="duplicateOfId"
+            className="h-10 rounded-md border border-input bg-card px-3 text-sm"
+          >
             {siblings.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
@@ -98,7 +109,8 @@ export function ModerationForm({ submissionId, proposal, siblings }: Props) {
 
       <div className="flex flex-col gap-2">
         <label htmlFor={f("note")} className="text-sm font-semibold">
-          Note to the submitter{choice === "reject" || choice === "ask_evidence" ? "" : " (optional)"}
+          Note to the submitter
+          {choice === "reject" || choice === "ask_evidence" ? "" : " (optional)"}
         </label>
         <Textarea id={f("note")} name="note" rows={3} maxLength={1000} />
       </div>

@@ -9,6 +9,7 @@ i kanoniczne. Szkice i scalone duplikaty nigdy nie trafiają do wyników; każdy
 kanonicznej strony.
 
 **Dopasowanie:**
+
 - normalizacja jak w nazwach w bazie: wielkość liter, znaki diakrytyczne, interpunkcja
   („amelie lens” znajdzie „Amélie Lens”, „gdansk” — „Gdańsk”);
 - aliasy artystów, festiwali, wydarzeń i venue (także nazwy po scaleniu duplikatów);
@@ -50,16 +51,16 @@ publiczną.
 
 ## Testy (GitHub Actions)
 
-| Obszar | Wynik |
-|---|---|
-| Lint, formatowanie, typecheck | VERIFIED |
-| Testy jednostkowe — 292 (parsowanie zapytań i parametrów, limiter, podpowiedzi z debounce/klawiaturą/błędem, wykrywanie danych z tytułów i opisów, auto-uzupełnianie) | VERIFIED |
-| Migracje (2× na pustej bazie) | VERIFIED |
-| Testy na PostgreSQL — 66 (wszystkie typy, diakrytyki, brak szkiców, etykiety niezweryfikowanych tracklist, aliasy i scalone duplikaty, venue po mieście, paginacja 20+2, filtry i sortowanie) | VERIFIED |
-| Build + brak sekretów w plikach przeglądarki | VERIFIED |
-| E2E — 74 (podpowiedzi → strona kanoniczna, grupy wyników + axe, filtry bez JS, stany pustych/krótkich wyszukiwań, limity API, wklejenie opisu z linkiem → wypełniony formularz → zapis) | VERIFIED |
-| Zrzuty (wyniki, podpowiedzi, auto-uzupełnianie) — obejrzane | VERIFIED |
-| Serwer SEOHOST | NOT VERIFIED (wdrożenie po Twojej zgodzie) |
+| Obszar                                                                                                                                                                                        | Wynik                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Lint, formatowanie, typecheck                                                                                                                                                                 | VERIFIED                                   |
+| Testy jednostkowe — 292 (parsowanie zapytań i parametrów, limiter, podpowiedzi z debounce/klawiaturą/błędem, wykrywanie danych z tytułów i opisów, auto-uzupełnianie)                         | VERIFIED                                   |
+| Migracje (2× na pustej bazie)                                                                                                                                                                 | VERIFIED                                   |
+| Testy na PostgreSQL — 66 (wszystkie typy, diakrytyki, brak szkiców, etykiety niezweryfikowanych tracklist, aliasy i scalone duplikaty, venue po mieście, paginacja 20+2, filtry i sortowanie) | VERIFIED                                   |
+| Build + brak sekretów w plikach przeglądarki                                                                                                                                                  | VERIFIED                                   |
+| E2E — 74 (podpowiedzi → strona kanoniczna, grupy wyników + axe, filtry bez JS, stany pustych/krótkich wyszukiwań, limity API, wklejenie opisu z linkiem → wypełniony formularz → zapis)       | VERIFIED                                   |
+| Zrzuty (wyniki, podpowiedzi, auto-uzupełnianie) — obejrzane                                                                                                                                   | VERIFIED                                   |
+| Serwer SEOHOST                                                                                                                                                                                | NOT VERIFIED (wdrożenie po Twojej zgodzie) |
 
 ## Ograniczenia
 

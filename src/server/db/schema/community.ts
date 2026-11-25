@@ -116,12 +116,18 @@ export const submissions = pgTable(
     ...timestamps,
   },
   (t) => [
-    check("submissions_start_non_negative", sql`${t.startSeconds} IS NULL OR ${t.startSeconds} >= 0`),
+    check(
+      "submissions_start_non_negative",
+      sql`${t.startSeconds} IS NULL OR ${t.startSeconds} >= 0`,
+    ),
     check(
       "submissions_duplicate_has_target",
       sql`${t.status} <> 'duplicate' OR ${t.duplicateOfId} IS NOT NULL`,
     ),
-    check("submissions_not_duplicate_of_self", sql`${t.duplicateOfId} IS NULL OR ${t.duplicateOfId} <> ${t.id}`),
+    check(
+      "submissions_not_duplicate_of_self",
+      sql`${t.duplicateOfId} IS NULL OR ${t.duplicateOfId} <> ${t.id}`,
+    ),
     index("submissions_status_idx").on(t.status, t.createdAt),
     index("submissions_set_idx").on(t.djSetId),
     index("submissions_user_idx").on(t.userId, t.createdAt),

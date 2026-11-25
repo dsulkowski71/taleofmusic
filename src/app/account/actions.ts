@@ -15,11 +15,7 @@ import {
   submitLimiter,
   voteLimiter,
 } from "@/server/community/rate-limits";
-import {
-  addEvidence,
-  createSubmission,
-  voteOnSubmission,
-} from "@/server/community/submissions";
+import { addEvidence, createSubmission, voteOnSubmission } from "@/server/community/submissions";
 
 export type FormState = { ok: boolean; message: string; field?: string } | null;
 
@@ -38,7 +34,8 @@ const fields = (form: FormData, names: string[]) =>
   Object.fromEntries(names.map((name) => [name, String(form.get(name) ?? "")]));
 
 export async function signUpAction(_: FormState, form: FormData): Promise<FormState> {
-  if (!isDatabaseConfigured()) return { ok: false, message: "Accounts are not available right now." };
+  if (!isDatabaseConfigured())
+    return { ok: false, message: "Accounts are not available right now." };
   const key = clientKey(await headers());
   if (!signUpLimiter.take(key).ok) {
     return { ok: false, message: "Too many new accounts from your network. Try again later." };
@@ -57,7 +54,8 @@ export async function signUpAction(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function signInAction(_: FormState, form: FormData): Promise<FormState> {
-  if (!isDatabaseConfigured()) return { ok: false, message: "Accounts are not available right now." };
+  if (!isDatabaseConfigured())
+    return { ok: false, message: "Accounts are not available right now." };
   const email = String(form.get("email") ?? "").toLowerCase();
   const key = `${clientKey(await headers())}|${email}`;
   if (!signInLimiter.take(key).ok) {
@@ -89,13 +87,26 @@ export async function submitSuggestionAction(_: FormState, form: FormData): Prom
       return { ok: false, message: "Too many suggestions from your network. Try again later." };
     }
     const input = {
-      ...fields(form, ["setId", "kind", "timestamp", "artist", "title", "version", "details", "evidenceUrl", "website"]),
+      ...fields(form, [
+        "setId",
+        "kind",
+        "timestamp",
+        "artist",
+        "title",
+        "version",
+        "details",
+        "evidenceUrl",
+        "website",
+      ]),
       position: form.get("position") ? String(form.get("position")) : undefined,
     };
     const result = await createSubmission(getDb(), user, input);
     if (!result.ok) return result;
     revalidatePath("/account");
-    return { ok: true, message: "Thanks! Your suggestion is waiting for a moderator. Follow it in your account." };
+    return {
+      ok: true,
+      message: "Thanks! Your suggestion is waiting for a moderator. Follow it in your account.",
+    };
   } catch (error) {
     return fail(error);
   }

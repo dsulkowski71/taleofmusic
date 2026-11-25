@@ -12,7 +12,12 @@ export const signUpSchema = z.object({
     .min(2, "Use at least 2 characters.")
     .max(40, "Use at most 40 characters.")
     .regex(/^[\p{L}\p{N} ._'-]+$/u, "Use letters, numbers, spaces, dots, dashes or underscores."),
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.")).pipe(z.string().max(254)),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Enter a valid email address."))
+    .pipe(z.string().max(254)),
   password: z
     .string()
     .min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters.`)

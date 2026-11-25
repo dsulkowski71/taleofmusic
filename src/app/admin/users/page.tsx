@@ -12,7 +12,13 @@ export const dynamic = "force-dynamic";
 export default async function AdminUsersPage() {
   await requireAdmin();
   if (!isDatabaseConfigured()) {
-    return <ErrorState asPageTitle title="The database isn't connected" description="Set DATABASE_URL on the server." />;
+    return (
+      <ErrorState
+        asPageTitle
+        title="The database isn't connected"
+        description="Set DATABASE_URL on the server."
+      />
+    );
   }
   const members = await getDb()
     .select({
@@ -21,10 +27,14 @@ export default async function AdminUsersPage() {
       email: users.email,
       role: users.role,
       status: users.status,
-      submissions: sql<number>`(SELECT COUNT(*) FROM submissions s WHERE s.user_id = "users"."id")`.mapWith(Number),
-      accepted: sql<number>`(SELECT COUNT(*) FROM submissions s WHERE s.user_id = "users"."id" AND s.status = 'accepted')`.mapWith(
-        Number,
-      ),
+      submissions:
+        sql<number>`(SELECT COUNT(*) FROM submissions s WHERE s.user_id = "users"."id")`.mapWith(
+          Number,
+        ),
+      accepted:
+        sql<number>`(SELECT COUNT(*) FROM submissions s WHERE s.user_id = "users"."id" AND s.status = 'accepted')`.mapWith(
+          Number,
+        ),
     })
     .from(users)
     .orderBy(desc(users.createdAt))
@@ -40,9 +50,15 @@ export default async function AdminUsersPage() {
         <caption className="sr-only">Members</caption>
         <thead className="border-b border-border text-muted-foreground">
           <tr>
-            <th scope="col" className="py-3 pr-4 font-medium">Member</th>
-            <th scope="col" className="py-3 pr-4 font-medium">Suggestions (accepted)</th>
-            <th scope="col" className="py-3 font-medium">Access</th>
+            <th scope="col" className="py-3 pr-4 font-medium">
+              Member
+            </th>
+            <th scope="col" className="py-3 pr-4 font-medium">
+              Suggestions (accepted)
+            </th>
+            <th scope="col" className="py-3 font-medium">
+              Access
+            </th>
           </tr>
         </thead>
         <tbody>

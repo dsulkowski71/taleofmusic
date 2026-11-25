@@ -34,13 +34,22 @@ describe("submissionSchema", () => {
   });
 
   it("blocks spam patterns: filled honeypot, many links, non-https evidence", () => {
-    expect(submissionSchema.safeParse({ ...base, website: "http://spam.example" }).success).toBe(false);
+    expect(submissionSchema.safeParse({ ...base, website: "http://spam.example" }).success).toBe(
+      false,
+    );
     expect(
-      submissionSchema.safeParse({ ...base, details: "https://a.x https://b.x https://c.x" }).success,
+      submissionSchema.safeParse({ ...base, details: "https://a.x https://b.x https://c.x" })
+        .success,
     ).toBe(false);
-    expect(submissionSchema.safeParse({ ...base, evidenceUrl: "javascript:alert(1)" }).success).toBe(false);
-    expect(submissionSchema.safeParse({ ...base, evidenceUrl: "http://example.com" }).success).toBe(false);
-    expect(submissionSchema.safeParse({ ...base, evidenceUrl: "https://example.com/track" }).success).toBe(true);
+    expect(
+      submissionSchema.safeParse({ ...base, evidenceUrl: "javascript:alert(1)" }).success,
+    ).toBe(false);
+    expect(submissionSchema.safeParse({ ...base, evidenceUrl: "http://example.com" }).success).toBe(
+      false,
+    );
+    expect(
+      submissionSchema.safeParse({ ...base, evidenceUrl: "https://example.com/track" }).success,
+    ).toBe(true);
   });
 });
 
@@ -48,7 +57,10 @@ describe("evidenceSchema", () => {
   it("needs a link or a note", () => {
     const id = { submissionId: setId };
     expect(evidenceSchema.safeParse({ ...id, url: "", note: "" }).success).toBe(false);
-    expect(evidenceSchema.safeParse({ ...id, url: "", note: "Heard it on the label's radio show" }).success).toBe(true);
+    expect(
+      evidenceSchema.safeParse({ ...id, url: "", note: "Heard it on the label's radio show" })
+        .success,
+    ).toBe(true);
   });
 });
 
@@ -56,11 +68,18 @@ describe("moderationSchema", () => {
   const item = { submissionId: setId, note: "" };
   it("requires a note when rejecting or asking for evidence", () => {
     expect(moderationSchema.safeParse({ ...item, action: "reject" }).success).toBe(false);
-    expect(moderationSchema.safeParse({ ...item, action: "ask_evidence", note: "Which minute?" }).success).toBe(true);
+    expect(
+      moderationSchema.safeParse({ ...item, action: "ask_evidence", note: "Which minute?" })
+        .success,
+    ).toBe(true);
   });
   it("requires the original for duplicates", () => {
-    expect(moderationSchema.safeParse({ ...item, action: "duplicate", duplicateOfId: "" }).success).toBe(false);
-    expect(moderationSchema.safeParse({ ...item, action: "duplicate", duplicateOfId: setId }).success).toBe(true);
+    expect(
+      moderationSchema.safeParse({ ...item, action: "duplicate", duplicateOfId: "" }).success,
+    ).toBe(false);
+    expect(
+      moderationSchema.safeParse({ ...item, action: "duplicate", duplicateOfId: setId }).success,
+    ).toBe(true);
   });
   it("has no action that confirms a track officially", () => {
     expect(moderationSchema.safeParse({ ...item, action: "confirm" }).success).toBe(false);
@@ -69,9 +88,22 @@ describe("moderationSchema", () => {
 
 describe("signUpSchema", () => {
   it("normalises the email and checks the password length", () => {
-    const parsed = signUpSchema.parse({ displayName: "Track Hunter", email: " Me@Example.COM ", password: "long-enough-1" });
+    const parsed = signUpSchema.parse({
+      displayName: "Track Hunter",
+      email: " Me@Example.COM ",
+      password: "long-enough-1",
+    });
     expect(parsed.email).toBe("me@example.com");
-    expect(signUpSchema.safeParse({ displayName: "X", email: "me@example.com", password: "short" }).success).toBe(false);
-    expect(signUpSchema.safeParse({ displayName: "<script>", email: "me@example.com", password: "long-enough-1" }).success).toBe(false);
+    expect(
+      signUpSchema.safeParse({ displayName: "X", email: "me@example.com", password: "short" })
+        .success,
+    ).toBe(false);
+    expect(
+      signUpSchema.safeParse({
+        displayName: "<script>",
+        email: "me@example.com",
+        password: "long-enough-1",
+      }).success,
+    ).toBe(false);
   });
 });
