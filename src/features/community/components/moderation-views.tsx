@@ -177,6 +177,11 @@ export function ModerationDetail({ item, base }: { item: SubmissionDetail; base:
         </h2>
         <SubmissionHistory events={item.events} />
       </section>
+      {!open ? (
+        <p className="mt-8 text-sm text-muted-foreground" role="status">
+          Closed — the decision is in the history above.
+        </p>
+      ) : null}
       {open ? (
         <section aria-labelledby="decision-heading" className="mt-8">
           <h2 id="decision-heading" className="text-lg font-bold">

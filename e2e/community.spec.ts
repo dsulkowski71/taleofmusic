@@ -115,13 +115,9 @@ test("the editor asks for evidence; the member sees the note and adds it", async
   await editor.reload();
   await editor.getByRole("radio", { name: "Accept" }).check();
   await editor.getByRole("button", { name: "Save decision" }).click();
-  const outcome = editor
-    .getByText(/Saved\./)
-    .or(editor.getByRole("alert").filter({ hasText: /\w/ }));
-  await expect(outcome.first()).toBeVisible();
-  // Print the message if it isn't the success one (helps diagnose CI failures).
-  const text = (await outcome.first().textContent()) ?? "";
-  expect(text, text).toMatch(/Saved\./);
+  // The decision closes the submission: the form is replaced by the final status.
+  await expect(editor.getByText("Closed — the decision is in the history above.")).toBeVisible();
+  await expect(editor.getByText("Accepted").first()).toBeVisible();
   await editor.screenshot({ path: "test-results/screens/stage09-moderation.png", fullPage: true });
   await editor.context().close();
 });
