@@ -57,7 +57,10 @@ export function AliasEditor({ kind, entityId, aliases }: AliasEditorProps) {
       ) : (
         <ul aria-label="Aliases" className="flex flex-wrap gap-2">
           {aliases.map((alias) => (
-            <li key={alias.id} className="inline-flex items-center gap-1 rounded-md border border-border py-1 pr-1 pl-3 text-sm">
+            <li
+              key={alias.id}
+              className="inline-flex items-center gap-1 rounded-md border border-border py-1 pr-1 pl-3 text-sm"
+            >
               {alias.name}
               <ConfirmButton
                 label={<X aria-hidden="true" />}
@@ -92,7 +95,8 @@ export function AliasEditor({ kind, entityId, aliases }: AliasEditorProps) {
           </Button>
         </div>
         <FormMessage id={`${id}-message`} tone={message?.tone ?? "hint"} className="mt-2">
-          {message?.text ?? "Another name the record uses or used. Search and matching will find it under this name too."}
+          {message?.text ??
+            "Another name the record uses or used. Search and matching will find it under this name too."}
         </FormMessage>
       </form>
     </div>

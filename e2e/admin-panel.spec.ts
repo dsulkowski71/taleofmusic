@@ -9,7 +9,11 @@ test.describe.configure({ mode: "serial" });
 const run = Date.now().toString(36);
 const venue = `Panel Hall ${run}`;
 const setTitle = `Panel DJ ${run} – Panel Night`;
-const member = { name: `Panel Member ${run}`, email: `panel-${run}@example.com`, password: "panel-long-password" };
+const member = {
+  name: `Panel Member ${run}`,
+  email: `panel-${run}@example.com`,
+  password: "panel-long-password",
+};
 let memberState: Awaited<ReturnType<ReturnType<Page["context"]>["storageState"]>> | undefined;
 
 async function editor(browser: Browser) {
@@ -60,13 +64,20 @@ test("editing a venue shows the changes before saving, and is audited", async ({
   const review = admin.getByRole("region", { name: "Review changes" });
   await expect(review).toContainText("City");
   await expect(review).toContainText("Rotterdam");
-  await admin.screenshot({ path: "test-results/screens/stage11-review-changes.png", fullPage: true });
+  await admin.screenshot({
+    path: "test-results/screens/stage11-review-changes.png",
+    fullPage: true,
+  });
   await review.getByRole("button", { name: "Save changes" }).click();
   await expect(admin.getByText("Changes saved.")).toBeVisible();
-  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText("City “—” → “Rotterdam”");
+  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText(
+    "City “—” → “Rotterdam”",
+  );
 
   await admin.goto(`/admin/audit?q=${encodeURIComponent(venue)}`);
-  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText(`Edited venue “${venue}”`);
+  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText(
+    `Edited venue “${venue}”`,
+  );
   await admin.context().close();
 });
 
@@ -85,7 +96,9 @@ test("an account with the admin role can use the editor", async ({ browser }) =>
   await admin.getByLabel(`Role of ${member.name}`).selectOption("admin");
   await expect(admin.getByLabel(`Role of ${member.name}`)).toHaveValue("admin");
   await admin.goto("/admin/audit");
-  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText(`Changed role of ${member.name}: user → admin`);
+  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText(
+    `Changed role of ${member.name}: user → admin`,
+  );
   await admin.context().close();
 
   const context = await browser.newContext({ storageState: memberState });
@@ -109,7 +122,8 @@ test("removing a set needs its exact name", async ({ browser }) => {
   await button.click();
   await expect(admin).toHaveURL(/\/admin\/sets$/);
   await admin.goto(`/admin/audit?q=${encodeURIComponent(setTitle)}`);
-  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText(`Removed set “${setTitle}”`);
+  await expect(admin.getByRole("list", { name: "Audit log" })).toContainText(
+    `Removed set “${setTitle}”`,
+  );
   await admin.context().close();
 });
-

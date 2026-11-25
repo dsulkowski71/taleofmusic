@@ -11,7 +11,12 @@ import {
 import { editionName } from "@/features/occasions/seo";
 import { normalizeName } from "@/lib/text/normalize";
 import { refreshArtistPublication } from "@/server/catalog/artists";
-import { refreshEditionPublication, refreshEventPublication, refreshFestivalPublication, refreshVenuePublication } from "@/server/catalog/occasions";
+import {
+  refreshEditionPublication,
+  refreshEventPublication,
+  refreshFestivalPublication,
+  refreshVenuePublication,
+} from "@/server/catalog/occasions";
 import { refreshTrackPublication } from "@/server/catalog/tracks";
 import {
   aliases,
@@ -50,10 +55,7 @@ type Row = {
 
 const pattern = (q: string) => `%${normalizeName(q)}%`;
 
-function statusWhere(
-  filter: EntityStatusFilter,
-  t: { visibility: AnyPgColumn },
-): SQL | undefined {
+function statusWhere(filter: EntityStatusFilter, t: { visibility: AnyPgColumn }): SQL | undefined {
   switch (filter) {
     case "public":
       return and(eq(t.visibility, "published"), isNull(entities.mergedIntoId));
@@ -88,7 +90,9 @@ export async function listEntities(
         .select({
           id: artists.id,
           name: artists.name,
-          subtitle: sql<string | null>`(SELECT COUNT(*)::text || ' sets' FROM dj_set_artists d WHERE d.artist_id = ${artists.id})`,
+          subtitle: sql<
+            string | null
+          >`(SELECT COUNT(*)::text || ' sets' FROM dj_set_artists d WHERE d.artist_id = ${artists.id})`,
           visibility: artists.visibility,
           indexable: artists.indexable,
           mergedIntoId: entities.mergedIntoId,
@@ -111,7 +115,9 @@ export async function listEntities(
         .select({
           id: tracks.id,
           name: sql<string>`${tracks.title} || COALESCE(' (' || ${tracks.version} || ')', '')`,
-          subtitle: sql<string | null>`(SELECT string_agg(a.name, ', ') FROM track_artists ta JOIN artists a ON a.id = ta.artist_id WHERE ta.track_id = ${tracks.id} AND ta.role = 'main')`,
+          subtitle: sql<
+            string | null
+          >`(SELECT string_agg(a.name, ', ') FROM track_artists ta JOIN artists a ON a.id = ta.artist_id WHERE ta.track_id = ${tracks.id} AND ta.role = 'main')`,
           visibility: tracks.visibility,
           indexable: tracks.indexable,
           mergedIntoId: entities.mergedIntoId,
@@ -140,7 +146,9 @@ export async function listEntities(
         .select({
           id: festivals.id,
           name: festivals.name,
-          subtitle: sql<string | null>`(SELECT string_agg(fe.year::text || COALESCE(' ' || fe.label, ''), ', ' ORDER BY fe.year DESC) FROM festival_editions fe WHERE fe.festival_id = ${festivals.id})`,
+          subtitle: sql<
+            string | null
+          >`(SELECT string_agg(fe.year::text || COALESCE(' ' || fe.label, ''), ', ' ORDER BY fe.year DESC) FROM festival_editions fe WHERE fe.festival_id = ${festivals.id})`,
           visibility: festivals.visibility,
           indexable: festivals.indexable,
           mergedIntoId: entities.mergedIntoId,
@@ -172,7 +180,12 @@ export async function listEntities(
         .from(festivalEditions)
         .innerJoin(festivals, eq(festivals.id, festivalEditions.festivalId))
         .innerJoin(entities, eq(entities.id, festivalEditions.id))
-        .where(and(q ? sql`${festivals.nameNormalized} LIKE ${pattern(q)}` : undefined, statusWhere(status, festivalEditions)))
+        .where(
+          and(
+            q ? sql`${festivals.nameNormalized} LIKE ${pattern(q)}` : undefined,
+            statusWhere(status, festivalEditions),
+          ),
+        )
         .orderBy(asc(festivals.nameNormalized), desc(festivalEditions.year))
         .offset(paging.offset)
         .limit(paging.limit);
@@ -205,7 +218,9 @@ export async function listEntities(
         .select({
           id: venues.id,
           name: venues.name,
-          subtitle: sql<string | null>`NULLIF(concat_ws(', ', ${venues.city}, ${venues.countryCode}), '')`,
+          subtitle: sql<
+            string | null
+          >`NULLIF(concat_ws(', ', ${venues.city}, ${venues.countryCode}), '')`,
           visibility: venues.visibility,
           indexable: venues.indexable,
           mergedIntoId: entities.mergedIntoId,
@@ -216,7 +231,11 @@ export async function listEntities(
         .where(
           and(
             q
-              ? or(sql`${venues.nameNormalized} LIKE ${pattern(q)}`, sql`LOWER(COALESCE(${venues.city}, '')) LIKE ${`%${q.trim().toLowerCase()}%`}`, aliasHit(q))
+              ? or(
+                  sql`${venues.nameNormalized} LIKE ${pattern(q)}`,
+                  sql`LOWER(COALESCE(${venues.city}, '')) LIKE ${`%${q.trim().toLowerCase()}%`}`,
+                  aliasHit(q),
+                )
               : undefined,
             statusWhere(status, venues),
           ),
@@ -244,9 +263,14 @@ export type EntityDetail = {
   pendingReviews: number;
 };
 
-const s = (value: string | number | null | undefined) => (value === null || value === undefined ? "" : String(value));
+const s = (value: string | number | null | undefined) =>
+  value === null || value === undefined ? "" : String(value);
 
-export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: string): Promise<EntityDetail | null> {
+export async function getEntityDetail(
+  db: DbExecutor,
+  kind: EntityKind,
+  id: string,
+): Promise<EntityDetail | null> {
   const [entity] = await db.select().from(entities).where(eq(entities.id, id));
   if (!entity) return null;
   const aliasRows =
@@ -260,7 +284,12 @@ export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: stri
   const [pending] = await db
     .select({ n: count() })
     .from(matchCandidates)
-    .where(and(eq(matchCandidates.status, "pending"), or(eq(matchCandidates.subjectId, id), eq(matchCandidates.candidateId, id))));
+    .where(
+      and(
+        eq(matchCandidates.status, "pending"),
+        or(eq(matchCandidates.subjectId, id), eq(matchCandidates.candidateId, id)),
+      ),
+    );
   const base = {
     kind,
     id,
@@ -274,8 +303,14 @@ export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: stri
     case "artist": {
       const [row] = await db.select().from(artists).where(eq(artists.id, id));
       if (!row) return null;
-      const [sets] = await db.select({ n: count() }).from(djSetArtists).where(eq(djSetArtists.artistId, id));
-      const [credits] = await db.select({ n: count() }).from(trackArtists).where(eq(trackArtists.artistId, id));
+      const [sets] = await db
+        .select({ n: count() })
+        .from(djSetArtists)
+        .where(eq(djSetArtists.artistId, id));
+      const [credits] = await db
+        .select({ n: count() })
+        .from(trackArtists)
+        .where(eq(trackArtists.artistId, id));
       return {
         ...base,
         title: row.name,
@@ -289,7 +324,10 @@ export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: stri
     case "track": {
       const [row] = await db.select().from(tracks).where(eq(tracks.id, id));
       if (!row) return null;
-      const [plays] = await db.select({ n: count() }).from(tracklistEntries).where(eq(tracklistEntries.trackId, id));
+      const [plays] = await db
+        .select({ n: count() })
+        .from(tracklistEntries)
+        .where(eq(tracklistEntries.trackId, id));
       const credits = await db
         .select({ name: artists.name, role: trackArtists.role })
         .from(trackArtists)
@@ -309,7 +347,8 @@ export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: stri
         indexable: row.indexable,
         publicPath: published(row.visibility) ? `/tracks/${row.slug}` : null,
         facts: [
-          credits.map((c) => (c.role === "main" ? c.name : `${c.name} (${c.role})`)).join(", ") || "No credits",
+          credits.map((c) => (c.role === "main" ? c.name : `${c.name} (${c.role})`)).join(", ") ||
+            "No credits",
           `${plays?.n ?? 0} verified plays in tracklists`,
         ],
       };
@@ -318,7 +357,11 @@ export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: stri
       const [row] = await db.select().from(festivals).where(eq(festivals.id, id));
       if (!row) return null;
       const editions = await db
-        .select({ id: festivalEditions.id, year: festivalEditions.year, label: festivalEditions.label })
+        .select({
+          id: festivalEditions.id,
+          year: festivalEditions.year,
+          label: festivalEditions.label,
+        })
         .from(festivalEditions)
         .where(eq(festivalEditions.festivalId, id))
         .orderBy(desc(festivalEditions.year));
@@ -329,7 +372,10 @@ export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: stri
         visibility: row.visibility,
         indexable: row.indexable,
         publicPath: published(row.visibility) ? `/festivals/${row.slug}` : null,
-        facts: editions.length > 0 ? editions.map((e) => `edition:${e.id}:${editionName(row.name, e.year, e.label)}`) : ["No editions"],
+        facts:
+          editions.length > 0
+            ? editions.map((e) => `edition:${e.id}:${editionName(row.name, e.year, e.label)}`)
+            : ["No editions"],
       };
     }
     case "edition": {
@@ -339,11 +385,18 @@ export async function getEntityDetail(db: DbExecutor, kind: EntityKind, id: stri
         .innerJoin(festivals, eq(festivals.id, festivalEditions.festivalId))
         .where(eq(festivalEditions.id, id));
       if (!row) return null;
-      const [sets] = await db.select({ n: count() }).from(djSets).where(eq(djSets.festivalEditionId, id));
+      const [sets] = await db
+        .select({ n: count() })
+        .from(djSets)
+        .where(eq(djSets.festivalEditionId, id));
       return {
         ...base,
         title: editionName(row.festival.name, row.edition.year, row.edition.label),
-        values: { label: s(row.edition.label), startsOn: s(row.edition.startsOn), endsOn: s(row.edition.endsOn) },
+        values: {
+          label: s(row.edition.label),
+          startsOn: s(row.edition.startsOn),
+          endsOn: s(row.edition.endsOn),
+        },
         visibility: row.edition.visibility,
         indexable: row.edition.indexable,
         publicPath:
@@ -390,14 +443,21 @@ export type EditResult =
   | { ok: true; changes: FieldChange[]; title: string }
   | { ok: false; message: string; field?: string };
 
-async function nameTakenBy(db: DbExecutor, kind: "artist" | "festival" | "venue", id: string, name: string) {
+async function nameTakenBy(
+  db: DbExecutor,
+  kind: "artist" | "festival" | "venue",
+  id: string,
+  name: string,
+) {
   const normalized = normalizeName(name);
   const table = kind === "artist" ? artists : kind === "festival" ? festivals : venues;
   const [row] = await db
     .select({ id: table.id })
     .from(table)
     .innerJoin(entities, eq(entities.id, table.id))
-    .where(and(eq(table.nameNormalized, normalized), ne(table.id, id), isNull(entities.mergedIntoId)));
+    .where(
+      and(eq(table.nameNormalized, normalized), ne(table.id, id), isNull(entities.mergedIntoId)),
+    );
   return row ?? null;
 }
 
@@ -412,23 +472,38 @@ export async function updateEntity(
   const parsed = config.schema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { ok: false, message: issue?.message ?? "Check the form.", field: String(issue?.path[0] ?? "") };
+    return {
+      ok: false,
+      message: issue?.message ?? "Check the form.",
+      field: String(issue?.path[0] ?? ""),
+    };
   }
   const detail = await getEntityDetail(db, kind, id);
   if (!detail) return { ok: false, message: "This record no longer exists." };
-  if (detail.mergedIntoId) return { ok: false, message: "This record was merged into another one. Edit that one instead." };
-  const next = Object.fromEntries(Object.entries(parsed.data as Record<string, string>).map(([k, v]) => [k, String(v ?? "")]));
+  if (detail.mergedIntoId)
+    return {
+      ok: false,
+      message: "This record was merged into another one. Edit that one instead.",
+    };
+  const next = Object.fromEntries(
+    Object.entries(parsed.data as Record<string, string>).map(([k, v]) => [k, String(v ?? "")]),
+  );
   const changes = diffFields(kind, detail.values, next);
   if (changes.length === 0) return { ok: true, changes, title: detail.title };
   const n = (v: string) => (v === "" ? null : v);
 
-  if ((kind === "artist" || kind === "festival" || kind === "venue") && next.name && normalizeName(next.name) !== normalizeName(detail.values.name ?? "")) {
+  if (
+    (kind === "artist" || kind === "festival" || kind === "venue") &&
+    next.name &&
+    normalizeName(next.name) !== normalizeName(detail.values.name ?? "")
+  ) {
     const taken = await nameTakenBy(db, kind, id, next.name);
     if (taken) {
       return {
         ok: false,
         field: "name",
-        message: "Another record already has this name. If they are the same, merge them in Review instead.",
+        message:
+          "Another record already has this name. If they are the same, merge them in Review instead.",
       };
     }
   }
@@ -437,7 +512,11 @@ export async function updateEntity(
     case "artist":
       await db
         .update(artists)
-        .set({ name: next.name, nameNormalized: normalizeName(next.name ?? ""), countryCode: n(next.countryCode ?? "") })
+        .set({
+          name: next.name,
+          nameNormalized: normalizeName(next.name ?? ""),
+          countryCode: n(next.countryCode ?? ""),
+        })
         .where(eq(artists.id, id));
       await refreshArtistPublication(db, id);
       break;
@@ -455,20 +534,31 @@ export async function updateEntity(
       await refreshTrackPublication(db, id);
       break;
     case "festival":
-      await db.update(festivals).set({ name: next.name, nameNormalized: normalizeName(next.name ?? "") }).where(eq(festivals.id, id));
+      await db
+        .update(festivals)
+        .set({ name: next.name, nameNormalized: normalizeName(next.name ?? "") })
+        .where(eq(festivals.id, id));
       await refreshFestivalPublication(db, id);
       break;
     case "edition":
       await db
         .update(festivalEditions)
-        .set({ label: n(next.label ?? ""), startsOn: n(next.startsOn ?? ""), endsOn: n(next.endsOn ?? "") })
+        .set({
+          label: n(next.label ?? ""),
+          startsOn: n(next.startsOn ?? ""),
+          endsOn: n(next.endsOn ?? ""),
+        })
         .where(eq(festivalEditions.id, id));
       await refreshEditionPublication(db, id);
       break;
     case "event":
       await db
         .update(events)
-        .set({ name: next.name, nameNormalized: normalizeName(next.name ?? ""), startsOn: n(next.startsOn ?? "") })
+        .set({
+          name: next.name,
+          nameNormalized: normalizeName(next.name ?? ""),
+          startsOn: n(next.startsOn ?? ""),
+        })
         .where(eq(events.id, id));
       await refreshEventPublication(db, id);
       break;
@@ -501,23 +591,38 @@ export async function addEntityAlias(
   const detail = await getEntityDetail(db, kind, id);
   if (!detail) return { ok: false, message: "This record no longer exists." };
   const ownName = detail.values.name ?? detail.values.title ?? "";
-  if (normalizeName(ownName) === normalized) return { ok: false, message: "That is already the record's name." };
+  if (normalizeName(ownName) === normalized)
+    return { ok: false, message: "That is already the record's name." };
   if (kind !== "track") {
     const taken = kind === "event" ? null : await nameTakenBy(db, kind, id, name);
     const sameKindAlias = await db
       .select({ id: aliases.entityId })
       .from(aliases)
       .innerJoin(entities, eq(entities.id, aliases.entityId))
-      .where(and(eq(aliases.nameNormalized, normalized), eq(entities.kind, kind), ne(aliases.entityId, id)));
+      .where(
+        and(
+          eq(aliases.nameNormalized, normalized),
+          eq(entities.kind, kind),
+          ne(aliases.entityId, id),
+        ),
+      );
     if (taken || sameKindAlias.length > 0) {
-      return { ok: false, message: "Another record already uses this name. If they are the same, merge them in Review." };
+      return {
+        ok: false,
+        message:
+          "Another record already uses this name. If they are the same, merge them in Review.",
+      };
     }
   }
   await addAlias(db, { entityId: id, name, type: "alternate_name", source: "editor" });
   return { ok: true };
 }
 
-export async function removeEntityAlias(db: DbExecutor, id: string, aliasId: string): Promise<string | null> {
+export async function removeEntityAlias(
+  db: DbExecutor,
+  id: string,
+  aliasId: string,
+): Promise<string | null> {
   const [row] = await db
     .delete(aliases)
     .where(and(eq(aliases.id, aliasId), eq(aliases.entityId, id)))
@@ -530,7 +635,9 @@ export async function removeEntityAlias(db: DbExecutor, id: string, aliasId: str
 export async function adminDashboardCounts(db: DbExecutor) {
   const one = async (query: Promise<{ n: number }[]>) => (await query)[0]?.n ?? 0;
   const [reviews, drafts, published] = await Promise.all([
-    one(db.select({ n: count() }).from(matchCandidates).where(eq(matchCandidates.status, "pending"))),
+    one(
+      db.select({ n: count() }).from(matchCandidates).where(eq(matchCandidates.status, "pending")),
+    ),
     one(db.select({ n: count() }).from(djSets).where(eq(djSets.visibility, "draft"))),
     one(db.select({ n: count() }).from(djSets).where(eq(djSets.visibility, "published"))),
   ]);
@@ -539,6 +646,11 @@ export async function adminDashboardCounts(db: DbExecutor) {
       (SELECT COUNT(*) FROM submissions WHERE status IN ('submitted', 'under_review', 'needs_evidence'))::int AS moderation,
       (SELECT COUNT(*) FROM content_reports WHERE status = 'open')::int AS reports`);
   const extra = raw.rows[0];
-  return { reviews, drafts, published, moderation: extra?.moderation ?? 0, reports: extra?.reports ?? 0 };
+  return {
+    reviews,
+    drafts,
+    published,
+    moderation: extra?.moderation ?? 0,
+    reports: extra?.reports ?? 0,
+  };
 }
-

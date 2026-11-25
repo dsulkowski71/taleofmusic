@@ -376,7 +376,9 @@ export async function listSets(
     .orderBy(desc(djSets.updatedAt), desc(djSets.id))
     .offset((page - 1) * SET_LIST_PAGE_SIZE)
     .limit(SET_LIST_PAGE_SIZE + 1);
-  const items = rows.slice(0, SET_LIST_PAGE_SIZE).map((row) => ({ ...row, entryCount: Number(row.n ?? 0) }));
+  const items = rows
+    .slice(0, SET_LIST_PAGE_SIZE)
+    .map((row) => ({ ...row, entryCount: Number(row.n ?? 0) }));
   return Object.assign(items, { hasMore: rows.length > SET_LIST_PAGE_SIZE });
 }
 

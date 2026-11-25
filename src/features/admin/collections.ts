@@ -17,5 +17,7 @@ export function kindOf(collection: string): EntityKind | null {
 }
 
 export function collectionOf(kind: EntityKind): Collection {
-  return (Object.keys(COLLECTIONS) as Collection[]).find((c) => COLLECTIONS[c] === kind) ?? "artists";
+  return (
+    (Object.keys(COLLECTIONS) as Collection[]).find((c) => COLLECTIONS[c] === kind) ?? "artists"
+  );
 }

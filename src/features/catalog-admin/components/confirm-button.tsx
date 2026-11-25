@@ -29,7 +29,14 @@ export function ConfirmButton({
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <Button type="button" size={size} variant={variant} disabled={disabled} aria-label={ariaLabel} onClick={() => setAsking(true)}>
+      <Button
+        type="button"
+        size={size}
+        variant={variant}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        onClick={() => setAsking(true)}
+      >
         {label}
       </Button>
     );

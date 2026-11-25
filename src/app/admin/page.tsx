@@ -16,21 +16,55 @@ export default async function AdminHome() {
     return <PageHeader title="Editor" description="Set DATABASE_URL on the server to start." />;
   }
   const db = getDb();
-  const [counts, recent] = await Promise.all([adminDashboardCounts(db), listAudit(db, { page: 1 })]);
+  const [counts, recent] = await Promise.all([
+    adminDashboardCounts(db),
+    listAudit(db, { page: 1 }),
+  ]);
   const tiles: { label: string; value: number; href: Route; hint: string }[] = [
-    { label: "Suggestions to moderate", value: counts.moderation, href: "/admin/moderation", hint: "Community IDs and corrections" },
-    { label: "Possible duplicates", value: counts.reviews, href: "/admin/review", hint: "Merge or keep separate" },
-    { label: "Open reports", value: counts.reports, href: "/admin/reports", hint: "Copyright and wrong-info notices" },
-    { label: "Draft sets", value: counts.drafts, href: "/admin/sets?status=draft" as Route, hint: "Not published yet" },
-    { label: "Published sets", value: counts.published, href: "/admin/sets?status=published" as Route, hint: "On the site" },
+    {
+      label: "Suggestions to moderate",
+      value: counts.moderation,
+      href: "/admin/moderation",
+      hint: "Community IDs and corrections",
+    },
+    {
+      label: "Possible duplicates",
+      value: counts.reviews,
+      href: "/admin/review",
+      hint: "Merge or keep separate",
+    },
+    {
+      label: "Open reports",
+      value: counts.reports,
+      href: "/admin/reports",
+      hint: "Copyright and wrong-info notices",
+    },
+    {
+      label: "Draft sets",
+      value: counts.drafts,
+      href: "/admin/sets?status=draft" as Route,
+      hint: "Not published yet",
+    },
+    {
+      label: "Published sets",
+      value: counts.published,
+      href: "/admin/sets?status=published" as Route,
+      hint: "On the site",
+    },
   ];
   return (
     <>
-      <PageHeader title="Editor" description={`Signed in as ${actor.name}. What needs attention:`} />
+      <PageHeader
+        title="Editor"
+        description={`Signed in as ${actor.name}. What needs attention:`}
+      />
       <ul aria-label="Queues" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map((tile) => (
           <li key={tile.label}>
-            <Link href={tile.href} className="block rounded-lg border border-border p-5 hover:border-primary">
+            <Link
+              href={tile.href}
+              className="block rounded-lg border border-border p-5 hover:border-primary"
+            >
               <span className="tabular block text-3xl font-bold">{tile.value}</span>
               <span className="mt-1 block font-semibold">{tile.label}</span>
               <span className="block text-sm text-muted-foreground">{tile.hint}</span>

@@ -14,7 +14,11 @@ export type AuditEntry = {
 };
 
 /** Writes one audit row. Call inside the same transaction as the change it records. */
-export async function recordAudit(db: DbExecutor, actor: AuditActor, entry: AuditEntry): Promise<void> {
+export async function recordAudit(
+  db: DbExecutor,
+  actor: AuditActor,
+  entry: AuditEntry,
+): Promise<void> {
   await db.insert(adminAuditLog).values({
     actorUserId: actor.userId,
     actorRole: actor.role,
@@ -39,7 +43,9 @@ export async function listAudit(
   if (filter.entityId) conditions.push(eq(adminAuditLog.entityId, filter.entityId));
   if (filter.q) {
     const pattern = `%${filter.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-    conditions.push(or(ilike(adminAuditLog.summary, pattern), ilike(adminAuditLog.actorName, pattern)));
+    conditions.push(
+      or(ilike(adminAuditLog.summary, pattern), ilike(adminAuditLog.actorName, pattern)),
+    );
   }
   const page = Math.max(1, Math.min(filter.page ?? 1, 200));
   const rows = await db

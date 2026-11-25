@@ -7,7 +7,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
-import { AdminPagination, AdminSearchForm } from "@/features/catalog-admin/components/admin-list-controls";
+import {
+  AdminPagination,
+  AdminSearchForm,
+} from "@/features/catalog-admin/components/admin-list-controls";
 import { listSets } from "@/server/sets/set-service";
 
 const statusLabels: Record<string, string> = {
@@ -128,7 +131,12 @@ export default async function AdminSetsPage({ searchParams }: Props) {
           </tbody>
         </table>
       )}
-      <AdminPagination base="/admin/sets" params={{ q, status }} page={page} hasMore={Boolean(sets.hasMore)} />
+      <AdminPagination
+        base="/admin/sets"
+        params={{ q, status }}
+        page={page}
+        hasMore={Boolean(sets.hasMore)}
+      />
     </>
   );
 }

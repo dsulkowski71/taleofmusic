@@ -24,7 +24,10 @@ function Fact({ fact }: { fact: string }) {
   if (!match) return <>{fact}</>;
   const [, kind, id, name] = match;
   return (
-    <Link href={`/admin/${kind === "edition" ? "editions" : "festivals"}/${id}` as Route} className="text-primary underline">
+    <Link
+      href={`/admin/${kind === "edition" ? "editions" : "festivals"}/${id}` as Route}
+      className="text-primary underline"
+    >
       {name}
     </Link>
   );
@@ -44,7 +47,10 @@ export default async function EntityPage({ params }: Props) {
   return (
     <>
       <p className="text-sm">
-        <Link href={`/admin/${collectionOf(kind)}` as Route} className="text-muted-foreground hover:text-primary">
+        <Link
+          href={`/admin/${collectionOf(kind)}` as Route}
+          className="text-muted-foreground hover:text-primary"
+        >
           ← {entityConfig[kind].plural}
         </Link>
       </p>
@@ -62,7 +68,10 @@ export default async function EntityPage({ params }: Props) {
       />
       <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {detail.publicPath ? (
-          <Link href={detail.publicPath as Route} className="font-semibold text-primary hover:underline">
+          <Link
+            href={detail.publicPath as Route}
+            className="font-semibold text-primary hover:underline"
+          >
             Open the public page
           </Link>
         ) : null}
@@ -74,7 +83,8 @@ export default async function EntityPage({ params }: Props) {
       </div>
       {detail.pendingReviews > 0 ? (
         <p className="mt-4 text-sm">
-          {detail.pendingReviews} possible {detail.pendingReviews === 1 ? "duplicate" : "duplicates"} waiting —{" "}
+          {detail.pendingReviews} possible{" "}
+          {detail.pendingReviews === 1 ? "duplicate" : "duplicates"} waiting —{" "}
           <Link href="/admin/review" className="font-semibold text-primary hover:underline">
             review them
           </Link>
@@ -84,14 +94,20 @@ export default async function EntityPage({ params }: Props) {
 
       {!detail.mergedIntoId ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
-          <section aria-labelledby="edit-heading" className="space-y-4 rounded-lg border border-border bg-card p-6">
+          <section
+            aria-labelledby="edit-heading"
+            className="space-y-4 rounded-lg border border-border bg-card p-6"
+          >
             <h2 id="edit-heading" className="text-lg font-bold">
               Details
             </h2>
             <EntityEditForm kind={kind} entityId={id} values={detail.values} />
           </section>
           {kind !== "edition" ? (
-            <section aria-labelledby="aliases-heading" className="space-y-4 rounded-lg border border-border bg-card p-6">
+            <section
+              aria-labelledby="aliases-heading"
+              className="space-y-4 rounded-lg border border-border bg-card p-6"
+            >
               <h2 id="aliases-heading" className="text-lg font-bold">
                 Aliases
               </h2>

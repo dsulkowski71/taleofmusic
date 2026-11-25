@@ -38,7 +38,12 @@ beforeAll(async () => {
     displayTitle: `Editing Set ${tag}`,
     performers: `Editing DJ ${tag}`,
     performedOn: "",
-    occasion: { ...emptyOccasion, kind: "festival", festival: `Editing Fest ${tag}`, editionYear: "2025" },
+    occasion: {
+      ...emptyOccasion,
+      kind: "festival",
+      festival: `Editing Fest ${tag}`,
+      editionYear: "2025",
+    },
     entries: [],
   };
   const saved = await saveSet(db, { form, source });
@@ -50,9 +55,15 @@ beforeAll(async () => {
 
 describe("updateEntity", () => {
   it("renames an artist, keeps the address and lists the changes", async () => {
-    const [artist] = await db.select().from(artists).where(eq(artists.name, `Editing DJ ${tag}`));
+    const [artist] = await db
+      .select()
+      .from(artists)
+      .where(eq(artists.name, `Editing DJ ${tag}`));
     if (!artist) throw new Error("artist");
-    const result = await updateEntity(db, "artist", artist.id, { name: `Édited DJ ${tag}`, countryCode: "nl" });
+    const result = await updateEntity(db, "artist", artist.id, {
+      name: `Édited DJ ${tag}`,
+      countryCode: "nl",
+    });
     expect(result).toMatchObject({
       ok: true,
       changes: [
@@ -61,18 +72,28 @@ describe("updateEntity", () => {
       ],
     });
     const [after] = await db.select().from(artists).where(eq(artists.id, artist.id));
-    expect(after).toMatchObject({ slug: artist.slug, nameNormalized: `edited dj ${tag}`, countryCode: "NL" });
+    expect(after).toMatchObject({
+      slug: artist.slug,
+      nameNormalized: `edited dj ${tag}`,
+      countryCode: "NL",
+    });
   });
 
   it("refuses a name another record has (that's a merge) and invalid values", async () => {
     const a = await resolveArtistName(db, `Twin One ${tag}`);
     await resolveArtistName(db, `Twin Two ${tag}`);
-    expect(await updateEntity(db, "artist", a.artistId, { name: `Twin Two ${tag}`, countryCode: "" })).toMatchObject({
+    expect(
+      await updateEntity(db, "artist", a.artistId, { name: `Twin Two ${tag}`, countryCode: "" }),
+    ).toMatchObject({
       ok: false,
       field: "name",
     });
-    expect(await updateEntity(db, "artist", a.artistId, { name: "", countryCode: "" })).toMatchObject({ ok: false });
-    expect(await updateEntity(db, "artist", a.artistId, { name: "X", countryCode: "NLD" })).toMatchObject({
+    expect(
+      await updateEntity(db, "artist", a.artistId, { name: "", countryCode: "" }),
+    ).toMatchObject({ ok: false });
+    expect(
+      await updateEntity(db, "artist", a.artistId, { name: "X", countryCode: "NLD" }),
+    ).toMatchObject({
       ok: false,
       field: "countryCode",
     });
@@ -80,22 +101,47 @@ describe("updateEntity", () => {
 
   it("sets confirmed edition dates and checks their order", async () => {
     expect(
-      await updateEntity(db, "edition", editionId, { label: "", startsOn: "2025-07-20", endsOn: "2025-07-18" }),
+      await updateEntity(db, "edition", editionId, {
+        label: "",
+        startsOn: "2025-07-20",
+        endsOn: "2025-07-18",
+      }),
     ).toMatchObject({ ok: false, field: "endsOn" });
     expect(
-      await updateEntity(db, "edition", editionId, { label: "", startsOn: "2025-07-18", endsOn: "2025-07-20" }),
+      await updateEntity(db, "edition", editionId, {
+        label: "",
+        startsOn: "2025-07-18",
+        endsOn: "2025-07-20",
+      }),
     ).toMatchObject({ ok: true });
-    const [edition] = await db.select().from(festivalEditions).where(eq(festivalEditions.id, editionId));
+    const [edition] = await db
+      .select()
+      .from(festivalEditions)
+      .where(eq(festivalEditions.id, editionId));
     expect(edition).toMatchObject({ startsOn: "2025-07-18", endsOn: "2025-07-20" });
   });
 
   it("edits a venue and reports no change when nothing changed", async () => {
-    const venue = await resolveVenue(db, { name: `Edit Hall ${tag}`, city: null, countryCode: null });
-    expect(await updateEntity(db, "venue", venue.id, { name: `Edit Hall ${tag}`, city: "", countryCode: "" })).toMatchObject({
+    const venue = await resolveVenue(db, {
+      name: `Edit Hall ${tag}`,
+      city: null,
+      countryCode: null,
+    });
+    expect(
+      await updateEntity(db, "venue", venue.id, {
+        name: `Edit Hall ${tag}`,
+        city: "",
+        countryCode: "",
+      }),
+    ).toMatchObject({
       ok: true,
       changes: [],
     });
-    await updateEntity(db, "venue", venue.id, { name: `Edit Hall ${tag}`, city: "Gdańsk", countryCode: "pl" });
+    await updateEntity(db, "venue", venue.id, {
+      name: `Edit Hall ${tag}`,
+      city: "Gdańsk",
+      countryCode: "pl",
+    });
     const [after] = await db.select().from(venues).where(eq(venues.id, venue.id));
     expect(after).toMatchObject({ city: "Gdańsk", countryCode: "PL" });
   });
@@ -105,7 +151,9 @@ describe("aliases for every kind", () => {
   it("adds and removes a festival alias, refusing another festival's name", async () => {
     const fest = await resolveFestival(db, `Alias Fest ${tag}`);
     await resolveFestival(db, `Other Fest ${tag}`);
-    expect(await addEntityAlias(db, "festival", fest.id, `Other Fest ${tag}`)).toMatchObject({ ok: false });
+    expect(await addEntityAlias(db, "festival", fest.id, `Other Fest ${tag}`)).toMatchObject({
+      ok: false,
+    });
     expect(await addEntityAlias(db, "festival", fest.id, `AF ${tag}`)).toEqual({ ok: true });
     const detail = await getEntityDetail(db, "festival", fest.id);
     const alias = detail?.aliases.find((a) => a.name === `AF ${tag}`);
@@ -120,7 +168,8 @@ describe("listEntities", () => {
     expect(found.rows.map((r) => r.name)).toEqual([`Édited DJ ${tag}`]);
     const publicOnly = await listEntities(db, "artist", { q: tag, status: "public" });
     expect(publicOnly.rows.every((r) => r.visibility === "published")).toBe(true);
-    for (let i = 0; i < 52; i += 1) await resolveArtistName(db, `Pager ${tag} ${String(i).padStart(2, "0")}`);
+    for (let i = 0; i < 52; i += 1)
+      await resolveArtistName(db, `Pager ${tag} ${String(i).padStart(2, "0")}`);
     const first = await listEntities(db, "artist", { q: `pager ${tag}` });
     const second = await listEntities(db, "artist", { q: `pager ${tag}`, page: 2 });
     expect(first).toMatchObject({ hasMore: true });
@@ -140,7 +189,11 @@ describe("audit log", () => {
       after: { name: "B" },
     });
     const byEntity = await listAudit(db, { entityId: "00000000-0000-4000-8000-00000000a0d1" });
-    expect(byEntity.rows[0]).toMatchObject({ summary: `Audit check ${tag}`, actorName: "Editor", before: { name: "A" } });
+    expect(byEntity.rows[0]).toMatchObject({
+      summary: `Audit check ${tag}`,
+      actorName: "Editor",
+      before: { name: "A" },
+    });
     const byText = await listAudit(db, { q: `audit check ${tag}` });
     expect(byText.rows).toHaveLength(1);
     const all = await db.select().from(adminAuditLog);

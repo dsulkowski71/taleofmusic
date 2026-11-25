@@ -22,7 +22,10 @@ const requiredText = (max: number) => optionalText(max).min(1, "This can't be em
 const optionalDate = z
   .string()
   .trim()
-  .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a date (YYYY-MM-DD) or leave it empty.");
+  .refine(
+    (v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v),
+    "Use a date (YYYY-MM-DD) or leave it empty.",
+  );
 const country = z
   .string()
   .trim()
@@ -35,7 +38,12 @@ export const entityConfig = {
     plural: "Artists",
     fields: [
       { name: "name", label: "Name", maxLength: 200 },
-      { name: "countryCode", label: "Country code (optional)", maxLength: 2, hint: "Only when confirmed." },
+      {
+        name: "countryCode",
+        label: "Country code (optional)",
+        maxLength: 2,
+        hint: "Only when confirmed.",
+      },
     ],
     schema: z.object({ name: requiredText(200), countryCode: country }),
   },
@@ -55,7 +63,10 @@ export const entityConfig = {
       releaseYear: z
         .string()
         .trim()
-        .refine((v) => v === "" || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= 2100), "Use a year, e.g. 2024."),
+        .refine(
+          (v) => v === "" || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= 2100),
+          "Use a year, e.g. 2024.",
+        ),
     }),
   },
   festival: {
@@ -69,7 +80,12 @@ export const entityConfig = {
     plural: "Festival editions",
     fields: [
       { name: "label", label: "Edition label (optional)", maxLength: 120, hint: "e.g. Weekend 2" },
-      { name: "startsOn", label: "First day (optional)", type: "date", hint: "Only confirmed dates." },
+      {
+        name: "startsOn",
+        label: "First day (optional)",
+        type: "date",
+        hint: "Only confirmed dates.",
+      },
       { name: "endsOn", label: "Last day (optional)", type: "date" },
     ],
     schema: z
@@ -98,12 +114,19 @@ export const entityConfig = {
     ],
     schema: z.object({ name: requiredText(200), city: optionalText(120), countryCode: country }),
   },
-} satisfies Record<EntityKind, { label: string; plural: string; fields: FieldConfig[]; schema: z.ZodType }>;
+} satisfies Record<
+  EntityKind,
+  { label: string; plural: string; fields: FieldConfig[]; schema: z.ZodType }
+>;
 
 export type FieldChange = { field: string; label: string; from: string; to: string };
 
 /** Lists what an edit changes, for the "review changes" step and the audit log. */
-export function diffFields(kind: EntityKind, before: Record<string, string>, after: Record<string, string>): FieldChange[] {
+export function diffFields(
+  kind: EntityKind,
+  before: Record<string, string>,
+  after: Record<string, string>,
+): FieldChange[] {
   return entityConfig[kind].fields
     .map((field) => ({
       field: field.name,

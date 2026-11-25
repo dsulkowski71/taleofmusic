@@ -34,7 +34,11 @@ export function RemoveSet({ setId, title }: { setId: string; title: string }) {
       </label>
       <Input id={id} value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" />
       {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-      <Button type="submit" variant="destructive" disabled={pending || value.trim() !== title.trim()}>
+      <Button
+        type="submit"
+        variant="destructive"
+        disabled={pending || value.trim() !== title.trim()}
+      >
         Remove from the site
       </Button>
     </form>

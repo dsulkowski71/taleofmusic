@@ -13,7 +13,14 @@ import { requireAdmin } from "@/server/admin/require-admin";
 import { addArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
-import { aliases, contentReports, djSets, matchCandidates, sessions, users } from "@/server/db/schema";
+import {
+  aliases,
+  contentReports,
+  djSets,
+  matchCandidates,
+  sessions,
+  users,
+} from "@/server/db/schema";
 import {
   autofillPreview,
   splitPastedInput,
@@ -65,7 +72,10 @@ export async function previewImportAction(
 }
 
 async function setTitle(id: string): Promise<string> {
-  const [row] = await getDb().select({ title: djSets.displayTitle }).from(djSets).where(eq(djSets.id, id));
+  const [row] = await getDb()
+    .select({ title: djSets.displayTitle })
+    .from(djSets)
+    .where(eq(djSets.id, id));
   return row?.title ?? id;
 }
 
@@ -156,7 +166,10 @@ export async function removeSetAction(
     }
     await getDb().transaction(async (tx) => {
       await unpublishSet(tx, id);
-      await tx.update(djSets).set({ visibility: "removed", indexable: false }).where(eq(djSets.id, id));
+      await tx
+        .update(djSets)
+        .set({ visibility: "removed", indexable: false })
+        .where(eq(djSets.id, id));
       await recordAudit(tx, actor, {
         action: "set.remove",
         entityKind: "set",
@@ -362,7 +375,10 @@ export async function updateEntityAction(
     });
     if (!result.ok) return result;
     revalidatePath(`/admin`, "layout");
-    return { ok: true, message: result.changes.length > 0 ? "Changes saved." : "Nothing to change." };
+    return {
+      ok: true,
+      message: result.changes.length > 0 ? "Changes saved." : "Nothing to change.",
+    };
   } catch (error) {
     return failure(error);
   }

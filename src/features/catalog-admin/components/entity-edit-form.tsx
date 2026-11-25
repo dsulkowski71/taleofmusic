@@ -6,16 +6,33 @@ import { updateEntityAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { Input } from "@/components/ui/input";
-import { diffFields, entityConfig, type EntityKind, type FieldChange } from "@/features/admin/entity-config";
+import {
+  diffFields,
+  entityConfig,
+  type EntityKind,
+  type FieldChange,
+} from "@/features/admin/entity-config";
 
 /** Edit form with a "review changes" step: nothing is saved before the changes are shown. */
-export function EntityEditForm({ kind, entityId, values }: { kind: EntityKind; entityId: string; values: Record<string, string> }) {
+export function EntityEditForm({
+  kind,
+  entityId,
+  values,
+}: {
+  kind: EntityKind;
+  entityId: string;
+  values: Record<string, string>;
+}) {
   const id = useId();
   const router = useRouter();
   const config = entityConfig[kind];
   const [draft, setDraft] = useState(values);
   const [review, setReview] = useState<FieldChange[] | null>(null);
-  const [message, setMessage] = useState<{ tone: "hint" | "error"; text: string; field?: string } | null>(null);
+  const [message, setMessage] = useState<{
+    tone: "hint" | "error";
+    text: string;
+    field?: string;
+  } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const onPreview = (event: React.FormEvent) => {
@@ -28,7 +45,11 @@ export function EntityEditForm({ kind, entityId, values }: { kind: EntityKind; e
     const check = config.schema.safeParse(draft);
     if (!check.success) {
       const issue = check.error.issues[0];
-      setMessage({ tone: "error", text: issue?.message ?? "Check the form.", field: String(issue?.path[0] ?? "") });
+      setMessage({
+        tone: "error",
+        text: issue?.message ?? "Check the form.",
+        field: String(issue?.path[0] ?? ""),
+      });
       return;
     }
     setMessage(null);
@@ -49,7 +70,10 @@ export function EntityEditForm({ kind, entityId, values }: { kind: EntityKind; e
 
   if (review) {
     return (
-      <section aria-labelledby={`${id}-review`} className="max-w-2xl rounded-lg border border-primary/50 p-5">
+      <section
+        aria-labelledby={`${id}-review`}
+        className="max-w-2xl rounded-lg border border-primary/50 p-5"
+      >
         <h3 id={`${id}-review`} className="font-bold">
           Review changes
         </h3>
@@ -66,7 +90,12 @@ export function EntityEditForm({ kind, entityId, values }: { kind: EntityKind; e
           <Button type="button" onClick={onSave} disabled={pending}>
             Save changes
           </Button>
-          <Button type="button" variant="outline" onClick={() => setReview(null)} disabled={pending}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setReview(null)}
+            disabled={pending}
+          >
             Back to editing
           </Button>
         </div>
@@ -97,7 +126,9 @@ export function EntityEditForm({ kind, entityId, values }: { kind: EntityKind; e
           ) : null}
         </div>
       ))}
-      {message && !message.field ? <FormMessage tone={message.tone}>{message.text}</FormMessage> : null}
+      {message && !message.field ? (
+        <FormMessage tone={message.tone}>{message.text}</FormMessage>
+      ) : null}
       <Button type="submit">Review changes</Button>
     </form>
   );

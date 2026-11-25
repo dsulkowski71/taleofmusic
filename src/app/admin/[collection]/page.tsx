@@ -6,8 +6,15 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { kindOf } from "@/features/admin/collections";
-import { ENTITY_STATUS_FILTERS, entityConfig, type EntityStatusFilter } from "@/features/admin/entity-config";
-import { AdminPagination, AdminSearchForm } from "@/features/catalog-admin/components/admin-list-controls";
+import {
+  ENTITY_STATUS_FILTERS,
+  entityConfig,
+  type EntityStatusFilter,
+} from "@/features/admin/entity-config";
+import {
+  AdminPagination,
+  AdminSearchForm,
+} from "@/features/catalog-admin/components/admin-list-controls";
 import { requireAdmin } from "@/server/admin/require-admin";
 import { listEntities } from "@/server/catalog/editing";
 import { getDb } from "@/server/db/client";
@@ -65,8 +72,14 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         <EmptyState
           className="mt-10"
           icon={Database}
-          title={q || status !== "all" ? "Nothing matches" : `No ${config.plural.toLowerCase()} yet`}
-          description={q || status !== "all" ? "Try another name or status." : "They appear when sets are saved."}
+          title={
+            q || status !== "all" ? "Nothing matches" : `No ${config.plural.toLowerCase()} yet`
+          }
+          description={
+            q || status !== "all"
+              ? "Try another name or status."
+              : "They appear when sets are saved."
+          }
         />
       ) : (
         <table className="mt-6 w-full text-left text-sm">
@@ -88,7 +101,10 @@ export default async function CollectionPage({ params, searchParams }: Props) {
             {rows.map((row) => (
               <tr key={row.id} className="border-b border-border">
                 <td className="py-3 pr-4">
-                  <Link href={`${base}/${row.id}` as Route} className="font-semibold hover:text-primary">
+                  <Link
+                    href={`${base}/${row.id}` as Route}
+                    className="font-semibold hover:text-primary"
+                  >
                     {row.name}
                   </Link>
                 </td>
@@ -99,7 +115,12 @@ export default async function CollectionPage({ params, searchParams }: Props) {
           </tbody>
         </table>
       )}
-      <AdminPagination base={base} params={{ q, status: status === "all" ? undefined : status }} page={page} hasMore={hasMore} />
+      <AdminPagination
+        base={base}
+        params={{ q, status: status === "all" ? undefined : status }}
+        page={page}
+        hasMore={hasMore}
+      />
     </>
   );
 }
