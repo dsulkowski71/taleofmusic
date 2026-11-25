@@ -1,10 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link2, Search } from "lucide-react";
+import { Link2, LoaderCircle, Search } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
@@ -51,6 +51,9 @@ export function Omnibox({
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  // Results are rendered on the server; the button shows that the next page is on its way.
+  const [navigating, startNavigation] = useTransition();
+  const go = (href: string) => startNavigation(() => router.push(href as Route));
 
   const form = useForm<OmniboxValues>({
     resolver: zodResolver(omniboxSchema),
@@ -87,7 +90,7 @@ export function Omnibox({
       if (option) {
         event.preventDefault();
         setOpen(false);
-        router.push(option.href as Route);
+        go(option.href);
       }
     }
   };
@@ -102,7 +105,7 @@ export function Omnibox({
       intent.kind === "add-set"
         ? `/sets/new?url=${encodeURIComponent(intent.url)}`
         : `/search?q=${encodeURIComponent(intent.query)}`;
-    router.push(target as Route);
+    go(target);
   });
 
   const large = size === "large";
@@ -223,7 +226,7 @@ export function Omnibox({
                                 onMouseDown={(event) => {
                                   event.preventDefault();
                                   setOpen(false);
-                                  router.push(hit.href as Route);
+                                  go(hit.href);
                                 }}
                               >
                                 <span className="block truncate font-medium">{hit.title}</span>
@@ -243,7 +246,13 @@ export function Omnibox({
             </div>
           ) : null}
         </div>
-        <Button type="submit" size="lg" className={cn(large ? "h-14 px-8 text-lg" : "h-12")}>
+        <Button
+          type="submit"
+          size="lg"
+          aria-busy={navigating || undefined}
+          className={cn(large ? "h-14 px-8 text-lg" : "h-12", navigating && "opacity-70")}
+        >
+          {navigating ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
           {isLink ? "Add this set" : "Search"}
         </Button>
       </div>
