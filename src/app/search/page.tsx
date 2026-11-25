@@ -19,6 +19,7 @@ import {
   SEARCH_KINDS,
   searchHref,
   searchParamsSchema,
+  type ParsedQuery,
   type SearchKind,
   type SearchParams,
 } from "@/features/search/query";
@@ -47,7 +48,7 @@ type SearchPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function HitRow({ hit, showKind }: { hit: SearchHit; showKind: boolean }) {
+function HitRow({ hit }: { hit: SearchHit }) {
   if (hit.set) return <SetCard set={hit.set} />;
   return (
     <article className="group relative flex flex-col gap-1 border-t border-border py-4">
@@ -59,10 +60,7 @@ function HitRow({ hit, showKind }: { hit: SearchHit; showKind: boolean }) {
           {hit.title}
         </Link>
       </h3>
-      <p className="text-sm text-muted-foreground">
-        {showKind ? `${kindLabels[hit.kind].one}${hit.subtitle ? " · " : ""}` : null}
-        {hit.subtitle}
-      </p>
+      {hit.subtitle ? <p className="text-sm text-muted-foreground">{hit.subtitle}</p> : null}
     </article>
   );
 }
@@ -214,101 +212,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     );
   }
 
-  try {
-    const db = getDb();
-    const grouped = await searchGrouped(db, query);
-    const totals = Object.fromEntries(grouped.groups.map((g) => [g.kind, g.total])) as Partial<
-      Record<SearchKind, number>
-    >;
-    if (grouped.groups.length === 0) return wrap(<NoResults query={display} />);
-
-    if (params.type === "all") {
-      return wrap(
-        <>
-          <Tabs query={display} active="all" totals={totals} />
-          <div className="mt-8 max-w-4xl space-y-12">
-            {grouped.groups.map((group) => (
-              <section key={group.kind} aria-labelledby={`results-${group.kind}`}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h2 id={`results-${group.kind}`} className="text-xl font-bold">
-                    {kindLabels[group.kind].many}
-                  </h2>
-                  {group.total > group.hits.length ? (
-                    <Link
-                      href={searchHref({ q: display, type: group.kind }) as Route}
-                      className="text-sm font-semibold text-primary hover:underline"
-                    >
-                      All {formatTotal(group.total)} {kindLabels[group.kind].many.toLowerCase()}
-                    </Link>
-                  ) : null}
-                </div>
-                <div className="mt-3">
-                  {group.hits.map((hit) => (
-                    <HitRow key={hit.href} hit={hit} showKind={false} />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </>,
-      );
-    }
-
-    const kind = params.type;
-    const filters = { sort: params.sort, year: params.year, at: params.at };
-    const [result, years] = await Promise.all([
-      searchKind(db, query, kind, params.page, filters),
-      kind === "set" ? setYearsFor(db, query) : Promise.resolve([]),
-    ]);
-    const from = (params.page - 1) * PAGE_SIZE + 1;
-
-    return wrap(
-      <>
-        <Tabs query={display} active={kind} totals={totals} />
-        {kind === "set" ? <SetFiltersForm params={params} years={years} /> : null}
-        <section aria-labelledby="results-heading" className="mt-8 max-w-4xl">
-          <h2 id="results-heading" className="sr-only">
-            {kindLabels[kind].many}
-          </h2>
-          {result.hits.length === 0 ? (
-            <p className="text-muted-foreground" role="status">
-              {params.page > 1
-                ? "No more results."
-                : `No ${kindLabels[kind].many.toLowerCase()} match “${display}” with these filters.`}
-            </p>
-          ) : (
-            <>
-              <p className="mb-2 text-sm text-muted-foreground" role="status">
-                {from}–{from + result.hits.length - 1} of {formatTotal(result.total)}
-              </p>
-              {result.hits.map((hit) => (
-                <HitRow key={hit.href} hit={hit} showKind={false} />
-              ))}
-            </>
-          )}
-          <nav aria-label="Pages" className="mt-8 flex items-center justify-between gap-4">
-            {params.page > 1 ? (
-              <Button asChild variant="outline">
-                <Link href={searchHref({ ...params, q: display, page: params.page - 1 }) as Route}>
-                  Previous page
-                </Link>
-              </Button>
-            ) : (
-              <span />
-            )}
-            {result.hasMore && params.page < MAX_PAGE ? (
-              <Button asChild variant="outline">
-                <Link href={searchHref({ ...params, q: display, page: params.page + 1 }) as Route}>
-                  Next page
-                </Link>
-              </Button>
-            ) : null}
-          </nav>
-        </section>
-      </>,
-    );
-  } catch (error) {
+  const data = await loadResults(query, params).catch((error: unknown) => {
     console.error("[search] failed", error);
+    return null;
+  });
+  if (!data) {
     return wrap(
       <ErrorState
         className="mt-10"
@@ -317,4 +225,104 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       />,
     );
   }
+  const { grouped, totals, paged, years } = data;
+  if (grouped.groups.length === 0) return wrap(<NoResults query={display} />);
+
+  if (!paged) {
+    return wrap(
+      <>
+        <Tabs query={display} active="all" totals={totals} />
+        <div className="mt-8 max-w-4xl space-y-12">
+          {grouped.groups.map((group) => (
+            <section key={group.kind} aria-labelledby={`results-${group.kind}`}>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id={`results-${group.kind}`} className="text-xl font-bold">
+                  {kindLabels[group.kind].many}
+                </h2>
+                {group.total > group.hits.length ? (
+                  <Link
+                    href={searchHref({ q: display, type: group.kind }) as Route}
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    All {formatTotal(group.total)} {kindLabels[group.kind].many.toLowerCase()}
+                  </Link>
+                ) : null}
+              </div>
+              <div className="mt-3">
+                {group.hits.map((hit) => (
+                  <HitRow key={hit.href} hit={hit} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </>,
+    );
+  }
+
+  const kind = paged.kind;
+  const from = (params.page - 1) * PAGE_SIZE + 1;
+  return wrap(
+    <>
+      <Tabs query={display} active={kind} totals={totals} />
+      {kind === "set" ? <SetFiltersForm params={params} years={years} /> : null}
+      <section aria-labelledby="results-heading" className="mt-8 max-w-4xl">
+        <h2 id="results-heading" className="sr-only">
+          {kindLabels[kind].many}
+        </h2>
+        {paged.hits.length === 0 ? (
+          <p className="text-muted-foreground" role="status">
+            {params.page > 1
+              ? "No more results."
+              : `No ${kindLabels[kind].many.toLowerCase()} match “${display}” with these filters.`}
+          </p>
+        ) : (
+          <>
+            <p className="mb-2 text-sm text-muted-foreground" role="status">
+              {from}–{from + paged.hits.length - 1} of {formatTotal(paged.total)}
+            </p>
+            {paged.hits.map((hit) => (
+              <HitRow key={hit.href} hit={hit} />
+            ))}
+          </>
+        )}
+        <nav aria-label="Pages" className="mt-8 flex items-center justify-between gap-4">
+          {params.page > 1 ? (
+            <Button asChild variant="outline">
+              <Link href={searchHref({ ...params, q: display, page: params.page - 1 }) as Route}>
+                Previous page
+              </Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          {paged.hasMore && params.page < MAX_PAGE ? (
+            <Button asChild variant="outline">
+              <Link href={searchHref({ ...params, q: display, page: params.page + 1 }) as Route}>
+                Next page
+              </Link>
+            </Button>
+          ) : null}
+        </nav>
+      </section>
+    </>,
+  );
+}
+
+/** All database work for one results page (rendering happens outside, see the page). */
+async function loadResults(query: ParsedQuery, params: SearchParams) {
+  const db = getDb();
+  const grouped = await searchGrouped(db, query);
+  const totals = Object.fromEntries(grouped.groups.map((g) => [g.kind, g.total])) as Partial<
+    Record<SearchKind, number>
+  >;
+  if (params.type === "all" || grouped.groups.length === 0) {
+    return { grouped, totals, paged: null, years: [] as number[] };
+  }
+  const filters = { sort: params.sort, year: params.year, at: params.at };
+  const [paged, years] = await Promise.all([
+    searchKind(db, query, params.type, params.page, filters),
+    params.type === "set" ? setYearsFor(db, query) : Promise.resolve([] as number[]),
+  ]);
+  return { grouped, totals, paged, years };
 }
