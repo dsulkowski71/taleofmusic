@@ -1,0 +1,129 @@
+name: Full verification (stage 12C1)
+
+# Runs every check one by one, records each command's real exit code and output tail,
+# and publishes the report to the ci-reports branch. Never deploys and never touches
+# production: the only database is the disposable PostgreSQL service below.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: taleofmusic_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d taleofmusic_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SITE_URL: https://taleofmusic.com
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/taleofmusic_test
+      REPORT: ${{ github.workspace }}/verification-report.md
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Run all checks and record exit codes
+        run: |
+          set +e
+          mkdir -p logs
+          {
+            echo "# Verification report"
+            echo
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- Date (UTC): $(date -u '+%Y-%m-%d %H:%M')"
+            echo
+            echo "## Tool versions"
+            echo
+            echo "| Tool | Version |"
+            echo "| --- | --- |"
+            echo "| OS | $(. /etc/os-release && echo "$PRETTY_NAME") |"
+            echo "| Node.js | $(node --version) |"
+            echo "| pnpm | $(pnpm --version) |"
+            echo "| PostgreSQL server | $(PGPASSWORD=ci psql -h localhost -U ci -d taleofmusic_test -tAc 'show server_version') |"
+            echo
+            echo "## Checks"
+            echo
+            echo "| # | Command | Exit code | Result |"
+            echo "| --- | --- | --- | --- |"
+          } > "$REPORT"
+
+          n=0
+          run() {
+            n=$((n + 1))
+            name="$1"; shift
+            log="logs/$(printf '%02d' $n).log"
+            env "$@" > "$log" 2>&1
+            code=$?
+            result=$([ $code -eq 0 ] && echo VERIFIED || echo FAILED)
+            echo "| $n | \`$name\` | $code | $result |" >> "$REPORT"
+            {
+              echo
+              echo "### $n. \`$name\` — exit $code"
+              echo
+              echo '```'
+              tail -n 25 "$log" | sed 's/\x1b\[[0-9;]*m//g'
+              echo '```'
+            } >> logs/details.md
+            return 0
+          }
+
+          run "pnpm install --frozen-lockfile" pnpm install --frozen-lockfile
+          run "pnpm lint" pnpm lint
+          run "pnpm format:check" pnpm format:check
+          run "pnpm typecheck" pnpm typecheck
+          run "pnpm test" pnpm test
+          run "pnpm db:check" pnpm db:check
+          run "pnpm db:generate (no new migration expected)" sh -c 'pnpm db:generate && test -z "$(git status --porcelain -- drizzle)"'
+          run "pnpm db:migrate (empty database)" DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
+          run "pnpm db:migrate (again, idempotent)" DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
+          run "pnpm test:db" pnpm test:db
+          run "pnpm build" DATABASE_URL="postgresql://ci_user:CI_SECRET_SENTINEL_7f3a@localhost:5432/ci_db" pnpm build
+          run "standalone package complete (server.js, static, public)" sh -c 'test -f .next/standalone/server.js && test -d .next/standalone/.next/static && test -d .next/standalone/public && du -sh .next/standalone'
+          run "no .env files in the standalone package" sh -c '! find .next/standalone -maxdepth 3 -name ".env*" | grep -q .'
+          run "server secret not in browser files (.next/static)" sh -c '! grep -rl CI_SECRET_SENTINEL_7f3a .next/static'
+          run "standalone server starts and answers /api/health" sh -c 'PORT=3100 DATABASE_URL="$TEST_DATABASE_URL" node .next/standalone/server.js > logs/server.log 2>&1 & pid=$!; code=1; for i in $(seq 1 30); do if curl -fsS http://localhost:3100/api/health; then code=0; break; fi; sleep 1; done; kill $pid; exit $code'
+          run "playwright install chromium" pnpm exec playwright install --with-deps chromium
+          run "pnpm test:e2e" DATABASE_URL="$TEST_DATABASE_URL" ADMIN_USERNAME=ci-editor ADMIN_PASSWORD=ci-only-password-not-a-secret SET_IMPORT_FETCH_ENABLED=false RATE_LIMIT_SCALE=50 MAIL_TRANSPORT=file MAIL_OUTBOX_DIR="$GITHUB_WORKSPACE/test-results/outbox" pnpm test:e2e
+          run "pnpm audit --prod (known vulnerabilities)" pnpm audit --prod
+
+          {
+            echo
+            echo "## Output (last 25 lines of each command)"
+            cat logs/details.md
+          } >> "$REPORT"
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish report to ci-reports branch
+        if: always()
+        run: |
+          tmp="$(mktemp -d)"
+          cp "$REPORT" "$tmp/verification-report.md"
+          cd "$tmp"
+          git init -q -b ci-reports
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Verification report for ${GITHUB_SHA::7} [skip ci]"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-reports
