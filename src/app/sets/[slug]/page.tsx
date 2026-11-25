@@ -17,6 +17,7 @@ import {
   setSeoTitle,
 } from "@/features/dj-sets/seo";
 import { CommunitySection } from "@/features/community/components/community-section";
+import { IdPanel } from "@/features/community/components/id-panel";
 import { editionName } from "@/features/occasions/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { LikeButton } from "@/features/engagement/like-button";
@@ -298,7 +299,8 @@ export default async function SetPage({ params, searchParams }: Props) {
       {published ? <ViewBeacon setId={set.id} /> : null}
       <SetPlayer set={playable} />
 
-      <section aria-labelledby="tracklist-heading" className="mt-12">
+      <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <section aria-labelledby="tracklist-heading" className="min-w-0">
         <h2 id="tracklist-heading" className="font-display text-2xl sm:text-3xl">
           Tracklist
         </h2>
@@ -312,6 +314,15 @@ export default async function SetPage({ params, searchParams }: Props) {
           mediaLinks={mediaLinks}
         />
       </section>
+      <IdPanel
+        slug={set.slug}
+        playable={playable}
+        canSuggest={published}
+        ids={set.entries
+          .filter((e) => e.identification === "unidentified")
+          .map((e) => ({ position: e.position, startSeconds: e.startSeconds }))}
+      />
+      </div>
 
       {set.visibility === "published" ? (
         <CommunitySection

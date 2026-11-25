@@ -56,6 +56,31 @@ test("the editor publishes a set with an unidentified track", async ({ browser }
   await page.context().close();
 });
 
+test("beside the tracklist: listen to an ID from its moment, then name it", async ({ page }) => {
+  await page.goto("/id-hunter");
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: setTitle })
+    .getByRole("link", { name: "I know this track" })
+    .click();
+  await expect(page).toHaveURL(/suggest=2/);
+  const panel = page.getByRole("complementary", { name: "Know this ID?" });
+  await expect(panel).toContainText("Track 2");
+  await panel.getByRole("button", { name: "Listen to track 2 at 4:30" }).click();
+  const bar = page.getByRole("region", { name: "Now playing" });
+  await expect(bar.locator("iframe")).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.mixcloud\.com\/widget\/iframe\/.*autoplay=1/,
+  );
+  await page.goto("/");
+  await page.goBack();
+  await page
+    .getByRole("complementary", { name: "Know this ID?" })
+    .getByRole("link", { name: "Name track 2" })
+    .click();
+  await expect(page).toHaveURL(/suggest=2#suggest/);
+});
+
 test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) => {
   await page.goto("/id-hunter");
   const item = page.getByRole("listitem").filter({ hasText: setTitle });

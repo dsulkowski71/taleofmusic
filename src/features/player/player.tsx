@@ -9,15 +9,20 @@ type PlayerState = {
   index: number;
   /** Which of the current set's sources is loaded. */
   sourceIndex: number;
+  /** Last "listen from here" request; `n` changes on every request, even for the same time. */
+  seek: { seconds: number; n: number } | null;
 };
 
 type PlayerApi = {
   current: PlayableSet | null;
   sourceIndex: number;
+  seek: { seconds: number; n: number } | null;
   hasPrevious: boolean;
   hasNext: boolean;
   /** Plays `set`; `queue` (which should contain it) becomes the Prev/Next list. */
   play: (set: PlayableSet, queue?: PlayableSet[]) => void;
+  /** Plays `set` from a moment of the recording (keeps the player if it is already playing). */
+  playFrom: (set: PlayableSet, seconds: number) => void;
   previous: () => void;
   next: () => void;
   chooseSource: (index: number) => void;
@@ -35,7 +40,20 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const play = useCallback((set: PlayableSet, queue?: PlayableSet[]) => {
     const list = queue && queue.some((s) => s.slug === set.slug) ? queue : [set];
-    setState({ queue: list, index: list.findIndex((s) => s.slug === set.slug), sourceIndex: 0 });
+    setState({
+      queue: list,
+      index: list.findIndex((s) => s.slug === set.slug),
+      sourceIndex: 0,
+      seek: null,
+    });
+  }, []);
+
+  const playFrom = useCallback((set: PlayableSet, seconds: number) => {
+    setState((s) => {
+      const n = (s?.seek?.n ?? 0) + 1;
+      if (s && s.queue[s.index]?.slug === set.slug) return { ...s, seek: { seconds, n } };
+      return { queue: [set], index: 0, sourceIndex: 0, seek: { seconds, n } };
+    });
   }, []);
 
   const step = useCallback((by: number) => {
@@ -43,7 +61,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (!s) return s;
       const index = s.index + by;
       if (index < 0 || index >= s.queue.length) return s;
-      return { ...s, index, sourceIndex: 0 };
+      return { ...s, index, sourceIndex: 0, seek: null };
     });
   }, []);
 
@@ -51,15 +69,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     () => ({
       current: state ? (state.queue[state.index] ?? null) : null,
       sourceIndex: state?.sourceIndex ?? 0,
+      seek: state?.seek ?? null,
       hasPrevious: Boolean(state && state.index > 0),
       hasNext: Boolean(state && state.index < state.queue.length - 1),
       play,
+      playFrom,
       previous: () => step(-1),
       next: () => step(1),
-      chooseSource: (sourceIndex) => setState((s) => (s ? { ...s, sourceIndex } : s)),
+      chooseSource: (sourceIndex) =>
+        setState((s) => (s ? { ...s, sourceIndex, seek: s.seek } : s)),
       stop: () => setState(null),
     }),
-    [state, play, step],
+    [state, play, playFrom, step],
   );
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;

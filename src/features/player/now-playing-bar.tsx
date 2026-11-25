@@ -4,8 +4,9 @@ import { ChevronDown, ChevronUp, SkipBack, SkipForward, X } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "@/features/player/player";
+import { seekEmbed, youtubeFrom } from "@/features/player/seek";
 import { cn } from "@/lib/utils";
 
 /** Height of each platform's compact player inside the bar. */
@@ -17,18 +18,33 @@ const frameHeight = { mixcloud: 60, soundcloud: 20, youtube: 0 } as const;
  * The platform's own embed does the playing (its controls: play/pause, seek, volume).
  */
 export function NowPlayingBar() {
-  const { current, sourceIndex, hasPrevious, hasNext, previous, next, chooseSource, stop } =
+  const { current, sourceIndex, seek, hasPrevious, hasNext, previous, next, chooseSource, stop } =
     usePlayer();
   const [bigVideo, setBigVideo] = useState(false);
-  if (!current) return null;
-  const source = current.sources[sourceIndex] ?? current.sources[0];
-  if (!source) return null;
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const source = current ? (current.sources[sourceIndex] ?? current.sources[0]) : undefined;
+  const platform = source?.platform;
+
+  // "Listen from here": Mixcloud and SoundCloud are moved through their widget API.
+  useEffect(() => {
+    if (!seek || !frameRef.current || (platform !== "mixcloud" && platform !== "soundcloud")) {
+      return;
+    }
+    seekEmbed(platform, frameRef.current, seek.seconds).catch(() => {
+      // The embed keeps playing from where it is; the visitor can still seek in it.
+    });
+  }, [seek, platform, source?.embedUrl]);
+
+  if (!current || !source) return null;
   const video = source.platform === "youtube";
+  // YouTube takes the start time in the address, so the embed reloads at that moment.
+  const src = video && seek ? youtubeFrom(source.embedUrl, seek.seconds) : source.embedUrl;
 
   const frame = (
     <iframe
-      key={source.embedUrl}
-      src={source.embedUrl}
+      ref={frameRef}
+      key={video ? src : source.embedUrl}
+      src={src}
       title={`${current.title} on ${source.platformName}`}
       className={cn("block w-full border-0", video ? "aspect-video" : "")}
       style={video ? undefined : { height: frameHeight[source.platform] }}
