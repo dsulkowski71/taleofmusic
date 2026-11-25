@@ -283,16 +283,16 @@ test.describe("using the site", () => {
 
   test("the sign-in form refuses a wrong password with a clear message", async ({ page }) => {
     await page.goto("/sign-in");
-    await page.getByLabel(/email/i).fill("nobody-live-check@example.com");
-    await page
-      .getByLabel(/password/i)
-      .first()
-      .fill("not-the-password-123");
-    await page.getByRole("button", { name: /sign in/i }).click();
+    const form = page
+      .locator("main form")
+      .filter({ has: page.locator('input[type="password"]') })
+      .first();
+    await form.locator('input[type="email"]').fill("nobody-live-check@example.com");
+    await form.locator('input[type="password"]').fill("not-the-password-123");
+    await form.getByRole("button").last().click();
     await expect(
       page
-        .getByRole("alert")
-        .or(page.getByText(/incorrect|wrong|not match|invalid/i))
+        .getByText("Email or password is incorrect.")
         .first(),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/sign-in/);
