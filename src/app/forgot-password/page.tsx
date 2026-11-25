@@ -16,7 +16,10 @@ export const metadata = buildMetadata({
 export default function ForgotPasswordPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="Reset your password" description="We'll email you a link to choose a new password." />
+      <PageHeader
+        title="Reset your password"
+        description="We'll email you a link to choose a new password."
+      />
       <div className="mt-8">
         {isMailEnabled() ? (
           <ActionForm
@@ -26,8 +29,12 @@ export default function ForgotPasswordPage() {
           />
         ) : (
           <p className="max-w-[65ch] text-muted-foreground">
-            Password reset by email isn&apos;t available yet. Write to us from the address you signed
-            up with using the <Link href="/report" className="text-primary underline">contact form</Link>.
+            Password reset by email isn&apos;t available yet. Write to us from the address you
+            signed up with using the{" "}
+            <Link href="/report" className="text-primary underline">
+              contact form
+            </Link>
+            .
           </p>
         )}
       </div>

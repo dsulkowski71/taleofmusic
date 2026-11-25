@@ -22,6 +22,13 @@
       "when": 1795600053758,
       "tag": "0002_light_tyger_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795605580772,
+      "tag": "0003_wooden_red_wolf",
+      "breakpoints": true
     }
   ]
 }

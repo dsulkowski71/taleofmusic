@@ -105,7 +105,11 @@ export async function updateProfile(
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return { ok: false, message: issue?.message ?? "Check the form.", field: String(issue?.path[0] ?? "") };
+    return {
+      ok: false,
+      message: issue?.message ?? "Check the form.",
+      field: String(issue?.path[0] ?? ""),
+    };
   }
   const [user] = await db.select().from(users).where(eq(users.id, userId));
   if (!user) return { ok: false, message: "Account not found." };
@@ -127,17 +131,28 @@ export async function changePassword(
   keepSessionHash?: string,
 ): Promise<{ ok: true } | { ok: false; message: string; field?: string }> {
   if (input.newPassword.length < MIN_PASSWORD_LENGTH || input.newPassword.length > 200) {
-    return { ok: false, field: "newPassword", message: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+    return {
+      ok: false,
+      field: "newPassword",
+      message: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
+    };
   }
   const [user] = await db.select().from(users).where(eq(users.id, userId));
   if (!user) return { ok: false, message: "Account not found." };
   if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
     return { ok: false, field: "currentPassword", message: "The current password is incorrect." };
   }
-  await db.update(users).set({ passwordHash: await hashPassword(input.newPassword) }).where(eq(users.id, userId));
+  await db
+    .update(users)
+    .set({ passwordHash: await hashPassword(input.newPassword) })
+    .where(eq(users.id, userId));
   // Other devices are signed out; this one stays signed in.
   await db
     .delete(sessions)
-    .where(keepSessionHash ? and(eq(sessions.userId, userId), ne(sessions.tokenHash, keepSessionHash)) : eq(sessions.userId, userId));
+    .where(
+      keepSessionHash
+        ? and(eq(sessions.userId, userId), ne(sessions.tokenHash, keepSessionHash))
+        : eq(sessions.userId, userId),
+    );
   return { ok: true };
 }

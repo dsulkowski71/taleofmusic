@@ -72,7 +72,10 @@ export async function CommunitySection({
                     {" "}
                     · suggested by{" "}
                     {item.submitter.profileSlug ? (
-                      <Link href={`/members/${item.submitter.profileSlug}` as Route} className="underline">
+                      <Link
+                        href={`/members/${item.submitter.profileSlug}` as Route}
+                        className="underline"
+                      >
                         {item.submitter.displayName}
                       </Link>
                     ) : (

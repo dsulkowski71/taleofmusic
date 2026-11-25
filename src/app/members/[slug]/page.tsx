@@ -13,9 +13,15 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
 
-const lookup = cache(async (slug: string) => (isDatabaseConfigured() ? getPublicProfile(getDb(), slug) : null));
+const lookup = cache(async (slug: string) =>
+  isDatabaseConfigured() ? getPublicProfile(getDb(), slug) : null,
+);
 
-const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const monthYear = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 // Member pages are about people, not music: kept out of search engines.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -41,7 +47,10 @@ export default async function MemberPage({ params }: Props) {
       {profile.contributions.length === 0 ? (
         <p className="mt-8 text-muted-foreground">No accepted contributions yet.</p>
       ) : (
-        <ul aria-label="Accepted contributions" className="mt-8 max-w-4xl divide-y divide-border border-y border-border">
+        <ul
+          aria-label="Accepted contributions"
+          className="mt-8 max-w-4xl divide-y divide-border border-y border-border"
+        >
           {profile.contributions.map((c) => (
             <li key={c.id} className="py-3">
               <span className="font-semibold">

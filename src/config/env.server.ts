@@ -41,7 +41,10 @@ const serverEnvSchema = z.object({
    * "log" (development: printed to the server log). Unset = email features are off.
    */
   MAIL_TRANSPORT: z.preprocess(emptyToUndefined, z.enum(["smtp", "file", "log"]).optional()),
-  MAIL_FROM: z.preprocess(emptyToUndefined, z.string().max(200).default("TALEOFMUSIC <contact@taleofmusic.com>")),
+  MAIL_FROM: z.preprocess(
+    emptyToUndefined,
+    z.string().max(200).default("TALEOFMUSIC <contact@taleofmusic.com>"),
+  ),
   SMTP_HOST: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
   SMTP_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65535).default(465)),
   SMTP_USER: z.preprocess(emptyToUndefined, z.string().max(255).optional()),

@@ -1,7 +1,11 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { changeEmailAction, changePasswordAction, updateProfileAction } from "@/app/account/actions";
+import {
+  changeEmailAction,
+  changePasswordAction,
+  updateProfileAction,
+} from "@/app/account/actions";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActionForm } from "@/features/accounts/components/action-form";
 import { DeleteAccountForm } from "@/features/accounts/components/delete-account-form";
@@ -17,7 +21,15 @@ export const metadata = buildMetadata({
   noIndex: true,
 });
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section aria-labelledby={id} className="border-t border-border pt-8">
       <h2 id={id} className="mb-4 text-lg font-bold">
@@ -45,7 +57,13 @@ export default async function SettingsPage() {
           <ActionForm
             action={updateProfileAction}
             fields={[
-              { name: "displayName", label: "Display name", defaultValue: user.displayName, autoComplete: "nickname", maxLength: 40 },
+              {
+                name: "displayName",
+                label: "Display name",
+                defaultValue: user.displayName,
+                autoComplete: "nickname",
+                maxLength: 40,
+              },
               {
                 name: "profilePublic",
                 label: "Show my public profile",
@@ -59,7 +77,10 @@ export default async function SettingsPage() {
           {user.profilePublic && user.profileSlug ? (
             <p className="mt-4 text-sm">
               Your public profile:{" "}
-              <Link href={`/members/${user.profileSlug}` as Route} className="text-primary underline">
+              <Link
+                href={`/members/${user.profileSlug}` as Route}
+                className="text-primary underline"
+              >
                 /members/{user.profileSlug}
               </Link>
             </p>
@@ -70,8 +91,21 @@ export default async function SettingsPage() {
           <ActionForm
             action={changePasswordAction}
             fields={[
-              { name: "currentPassword", label: "Current password", type: "password", autoComplete: "current-password", maxLength: 200 },
-              { name: "newPassword", label: "New password", type: "password", autoComplete: "new-password", hint: "At least 10 characters.", maxLength: 200 },
+              {
+                name: "currentPassword",
+                label: "Current password",
+                type: "password",
+                autoComplete: "current-password",
+                maxLength: 200,
+              },
+              {
+                name: "newPassword",
+                label: "New password",
+                type: "password",
+                autoComplete: "new-password",
+                hint: "At least 10 characters.",
+                maxLength: 200,
+              },
             ]}
             submitLabel="Change password"
             resetOnSuccess
@@ -87,14 +121,27 @@ export default async function SettingsPage() {
             <ActionForm
               action={changeEmailAction}
               fields={[
-                { name: "newEmail", label: "New email address", type: "email", autoComplete: "email" },
-                { name: "password", label: "Your password", type: "password", autoComplete: "current-password", maxLength: 200 },
+                {
+                  name: "newEmail",
+                  label: "New email address",
+                  type: "email",
+                  autoComplete: "email",
+                },
+                {
+                  name: "password",
+                  label: "Your password",
+                  type: "password",
+                  autoComplete: "current-password",
+                  maxLength: 200,
+                },
               ]}
               submitLabel="Send confirmation link"
               resetOnSuccess
             />
           ) : (
-            <p className="text-sm text-muted-foreground">Changing the address will be possible once email is set up.</p>
+            <p className="text-sm text-muted-foreground">
+              Changing the address will be possible once email is set up.
+            </p>
           )}
         </Section>
 

@@ -40,14 +40,22 @@ export default async function AccountPage() {
         description="Your suggestions and what moderators decided."
       />
       {isMailEnabled() && !user.emailVerified ? (
-        <section aria-labelledby="verify-heading" className="mt-8 max-w-3xl rounded-lg border border-primary/50 p-5">
+        <section
+          aria-labelledby="verify-heading"
+          className="mt-8 max-w-3xl rounded-lg border border-primary/50 p-5"
+        >
           <h2 id="verify-heading" className="font-bold">
             Confirm your email address
           </h2>
           <p className="mt-1 mb-4 text-sm text-muted-foreground">
             Open the link we sent to {user.email} to start sending suggestions and voting.
           </p>
-          <ActionForm action={resendVerificationAction} fields={[]} submitLabel="Send the link again" variant="outline" />
+          <ActionForm
+            action={resendVerificationAction}
+            fields={[]}
+            submitLabel="Send the link again"
+            variant="outline"
+          />
         </section>
       ) : null}
       <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-3 text-sm">
@@ -123,7 +131,6 @@ export default async function AccountPage() {
           </ul>
         )}
       </section>
-
     </div>
   );
 }

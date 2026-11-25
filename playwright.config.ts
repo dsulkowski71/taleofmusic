@@ -9,7 +9,8 @@ const baseURL = `http://127.0.0.1:${PORT}`;
  * the same way the app runs on SEOHOST. Run `pnpm build` before `pnpm test:e2e`.
  */
 /** Where test emails land; e2e/mail.ts reads them (same rule). */
-const OUTBOX_DIR = process.env.MAIL_OUTBOX_DIR ?? path.join(process.cwd(), "test-results", "outbox");
+const OUTBOX_DIR =
+  process.env.MAIL_OUTBOX_DIR ?? path.join(process.cwd(), "test-results", "outbox");
 
 export default defineConfig({
   testDir: "./e2e",

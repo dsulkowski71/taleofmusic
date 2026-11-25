@@ -6,7 +6,11 @@ test.skip(!process.env.DATABASE_URL, "Needs DATABASE_URL");
 test.describe.configure({ mode: "serial" });
 
 const run = Date.now().toString(36);
-const person = { name: `Profile ${run}`, email: `profile-${run}@example.com`, password: "first-long-password" };
+const person = {
+  name: `Profile ${run}`,
+  email: `profile-${run}@example.com`,
+  password: "first-long-password",
+};
 
 async function signUp(page: Page, who: { name: string; email: string; password: string }) {
   await page.goto("/sign-up");
@@ -30,7 +34,9 @@ test("signing up asks to confirm the email address", async ({ page }) => {
 test("a confirmation link works only once", async ({ page }) => {
   const link = await latestLink(person.email, /Confirm your email/);
   await page.goto(link);
-  await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "This link doesn't work any more" }),
+  ).toBeVisible();
 });
 
 test("signing in with an email link, without a password", async ({ page }) => {
@@ -102,7 +108,11 @@ test("settings: public profile and password change", async ({ page }) => {
 test("one member can't open another member's submission", async ({ browser }) => {
   const other = await browser.newContext();
   const page = await other.newPage();
-  await signUp(page, { name: `Other ${run}`, email: `other-${run}@example.com`, password: "other-long-password" });
+  await signUp(page, {
+    name: `Other ${run}`,
+    email: `other-${run}@example.com`,
+    password: "other-long-password",
+  });
   const response = await page.goto("/account/submissions/00000000-0000-4000-8000-000000000000");
   expect(response?.status()).toBe(404);
   await other.close();

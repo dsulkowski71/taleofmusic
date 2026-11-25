@@ -9,7 +9,8 @@ export type Mail = { to: string; subject: string; text: string };
 /** True when emails can be sent (SMTP configured, or a test/dev transport). */
 export function isMailEnabled(): boolean {
   const transport = serverEnv.MAIL_TRANSPORT;
-  if (transport === "smtp") return Boolean(serverEnv.SMTP_HOST && serverEnv.SMTP_USER && serverEnv.SMTP_PASSWORD);
+  if (transport === "smtp")
+    return Boolean(serverEnv.SMTP_HOST && serverEnv.SMTP_USER && serverEnv.SMTP_PASSWORD);
   return transport === "file" || transport === "log";
 }
 

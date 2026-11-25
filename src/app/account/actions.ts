@@ -55,11 +55,14 @@ function fail(error: unknown): FormState {
 const fields = (form: FormData, names: string[]) =>
   Object.fromEntries(names.map((name) => [name, String(form.get(name) ?? "")]));
 
-
 /** With email set up, suggestions and votes need a confirmed address (stops throwaway spam). */
 function needsVerification(user: { emailVerified: boolean }): FormState {
   return isMailEnabled() && !user.emailVerified
-    ? { ok: false, message: "Confirm your email address first — use the link we sent you, or send a new one from your account." }
+    ? {
+        ok: false,
+        message:
+          "Confirm your email address first — use the link we sent you, or send a new one from your account.",
+      }
     : null;
 }
 
@@ -78,7 +81,9 @@ export async function signUpAction(_: FormState, form: FormData): Promise<FormSt
     await startSession(db, result.userId);
     if (isMailEnabled()) {
       // Best effort: the account works; the link can be sent again from the account page.
-      await sendVerificationLink(db, result.userId).catch((error: unknown) => console.error("[mail]", error));
+      await sendVerificationLink(db, result.userId).catch((error: unknown) =>
+        console.error("[mail]", error),
+      );
     }
     destination = safeNext(form.get("next"));
   } catch (error) {
@@ -229,13 +234,23 @@ export async function reportAction(_: FormState, form: FormData): Promise<FormSt
 const sentMessage =
   "If an account uses this address, we've sent it a link. Check your inbox (and the spam folder).";
 
-async function emailRequest(form: FormData, send: (email: string) => Promise<void>): Promise<FormState> {
+async function emailRequest(
+  form: FormData,
+  send: (email: string) => Promise<void>,
+): Promise<FormState> {
   if (!isDatabaseConfigured() || !isMailEnabled()) {
-    return { ok: false, message: "Email links are not available right now. Sign in with your password." };
+    return {
+      ok: false,
+      message: "Email links are not available right now. Sign in with your password.",
+    };
   }
-  const email = String(form.get("email") ?? "").trim().toLowerCase().slice(0, 254);
+  const email = String(form.get("email") ?? "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 254);
   if (String(form.get("website") ?? "")) return { ok: true, message: sentMessage };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, field: "email", message: "Enter a valid email address." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return { ok: false, field: "email", message: "Enter a valid email address." };
   // Per address and per network, so nobody can flood an inbox.
   const key = clientKey(await headers());
   if (!signUpLimiter.take(`mail|${email}`).ok || !submitLimiter.take(`mail|${key}`).ok) {
@@ -347,7 +362,8 @@ export async function changeEmailAction(_: FormState, form: FormData): Promise<F
   try {
     const user = await getCurrentUser();
     if (!user) return { ok: false, message: "Sign in again." };
-    if (!isMailEnabled()) return { ok: false, message: "Changing the email address is not available right now." };
+    if (!isMailEnabled())
+      return { ok: false, message: "Changing the email address is not available right now." };
     if (!signInLimiter.take(`${clientKey(await headers())}|email|${user.id}`).ok) {
       return { ok: false, message: "Too many attempts. Wait 15 minutes and try again." };
     }

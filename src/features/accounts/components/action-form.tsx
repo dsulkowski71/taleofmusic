@@ -38,10 +38,15 @@ export function ActionForm({
 }) {
   const id = useId();
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, null);
-  const errorFor = (name: string) => (state && !state.ok && state.field === name ? state.message : null);
+  const errorFor = (name: string) =>
+    state && !state.ok && state.field === name ? state.message : null;
 
   return (
-    <form action={formAction} className="max-w-md space-y-4" key={resetOnSuccess && state?.ok ? "done" : "form"}>
+    <form
+      action={formAction}
+      className="max-w-md space-y-4"
+      key={resetOnSuccess && state?.ok ? "done" : "form"}
+    >
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -60,7 +65,9 @@ export function ActionForm({
             />
             <span>
               <span className="font-semibold">{field.label}</span>
-              {field.hint ? <span className="block text-muted-foreground">{field.hint}</span> : null}
+              {field.hint ? (
+                <span className="block text-muted-foreground">{field.hint}</span>
+              ) : null}
             </span>
           </label>
         ) : (

@@ -572,12 +572,17 @@ export type PublicProfile = {
  * A member's public page: only when they turned it on, and only public facts — display name,
  * member since, and suggestions accepted into published sets. Never email or open suggestions.
  */
-export async function getPublicProfile(db: DbExecutor, slug: string): Promise<PublicProfile | null> {
+export async function getPublicProfile(
+  db: DbExecutor,
+  slug: string,
+): Promise<PublicProfile | null> {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const [user] = await db
     .select({ id: users.id, displayName: users.displayName, createdAt: users.createdAt })
     .from(users)
-    .where(and(eq(users.profileSlug, slug), eq(users.profilePublic, true), eq(users.status, "active")));
+    .where(
+      and(eq(users.profileSlug, slug), eq(users.profilePublic, true), eq(users.status, "active")),
+    );
   if (!user) return null;
   const rows = await db
     .select({
@@ -615,8 +620,16 @@ export async function contributionStats(db: DbExecutor, userId: string) {
     .from(submissions)
     .where(eq(submissions.userId, userId))
     .groupBy(submissions.status);
-  const by = Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<SubmissionStatus, number>>;
+  const by = Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<
+    Record<SubmissionStatus, number>
+  >;
   const total = rows.reduce((sum, r) => sum + r.n, 0);
   const open = (by.submitted ?? 0) + (by.under_review ?? 0) + (by.needs_evidence ?? 0);
-  return { total, open, accepted: by.accepted ?? 0, rejected: by.rejected ?? 0, duplicate: by.duplicate ?? 0 };
+  return {
+    total,
+    open,
+    accepted: by.accepted ?? 0,
+    rejected: by.rejected ?? 0,
+    duplicate: by.duplicate ?? 0,
+  };
 }

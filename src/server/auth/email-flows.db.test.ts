@@ -29,7 +29,10 @@ describe("email links", () => {
     const token = await issueToken(db, { purpose: "verify_email", userId });
     expect(await peekToken(db, token, "sign_in")).toBeNull();
     expect(await openLink(db, "sign_in", token)).toMatchObject({ ok: false });
-    expect(await openLink(db, "verify_email", token)).toMatchObject({ ok: true, startSession: false });
+    expect(await openLink(db, "verify_email", token)).toMatchObject({
+      ok: true,
+      startSession: false,
+    });
     expect(await openLink(db, "verify_email", token)).toMatchObject({ ok: false });
     const [user] = await db.select().from(users).where(eq(users.id, userId));
     expect(user?.emailVerifiedAt).toBeTruthy();
@@ -40,7 +43,10 @@ describe("email links", () => {
     const first = await issueToken(db, { purpose: "sign_in", userId });
     const second = await issueToken(db, { purpose: "sign_in", userId });
     expect(await openLink(db, "sign_in", first)).toMatchObject({ ok: false });
-    await db.update(emailTokens).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(emailTokens.userId, userId));
+    await db
+      .update(emailTokens)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(emailTokens.userId, userId));
     expect(await openLink(db, "sign_in", second)).toMatchObject({ ok: false });
   });
 
@@ -54,18 +60,40 @@ describe("email links", () => {
 
   it("reset the password and sign out other devices", async () => {
     const userId = await account();
-    await db.insert(sessions).values({ tokenHash: `s${tag}${n}`.padEnd(64, "a"), userId, expiresAt: new Date(Date.now() + 3600_000) });
+    await db
+      .insert(sessions)
+      .values({
+        tokenHash: `s${tag}${n}`.padEnd(64, "a"),
+        userId,
+        expiresAt: new Date(Date.now() + 3600_000),
+      });
     const token = await issueToken(db, { purpose: "reset_password", userId });
-    expect(await openLink(db, "reset_password", token, { newPassword: "short" })).toMatchObject({ ok: false, field: "newPassword" });
+    expect(await openLink(db, "reset_password", token, { newPassword: "short" })).toMatchObject({
+      ok: false,
+      field: "newPassword",
+    });
     // A too-short password doesn't use the link up.
-    expect(await openLink(db, "reset_password", token, { newPassword: "second-long-password" })).toMatchObject({ ok: true });
+    expect(
+      await openLink(db, "reset_password", token, { newPassword: "second-long-password" }),
+    ).toMatchObject({ ok: true });
     expect(await db.select().from(sessions).where(eq(sessions.userId, userId))).toEqual([]);
-    expect((await signIn(db, { email: `linker${tag}-${n}@example.com`, password: "second-long-password" })).ok).toBe(true);
+    expect(
+      (
+        await signIn(db, {
+          email: `linker${tag}-${n}@example.com`,
+          password: "second-long-password",
+        })
+      ).ok,
+    ).toBe(true);
   });
 
   it("change the email only after the new address confirms it", async () => {
     const userId = await account();
-    const token = await issueToken(db, { purpose: "change_email", userId, newEmail: `moved${tag}@example.com` });
+    const token = await issueToken(db, {
+      purpose: "change_email",
+      userId,
+      newEmail: `moved${tag}@example.com`,
+    });
     const [before] = await db.select().from(users).where(eq(users.id, userId));
     expect(before?.email).not.toBe(`moved${tag}@example.com`);
     expect(await openLink(db, "change_email", token)).toMatchObject({ ok: true });
@@ -81,8 +109,12 @@ describe("settings and profile", () => {
     const [user] = await db.select().from(users).where(eq(users.id, userId));
     expect(user?.profileSlug).toBeTruthy();
     expect(await getPublicProfile(db, user?.profileSlug ?? "")).toBeNull();
-    expect(await updateProfile(db, userId, { displayName: "x", profilePublic: true })).toMatchObject({ ok: false });
-    expect(await updateProfile(db, userId, { displayName: `Renamed ${tag}`, profilePublic: true })).toEqual({ ok: true });
+    expect(
+      await updateProfile(db, userId, { displayName: "x", profilePublic: true }),
+    ).toMatchObject({ ok: false });
+    expect(
+      await updateProfile(db, userId, { displayName: `Renamed ${tag}`, profilePublic: true }),
+    ).toEqual({ ok: true });
     const profile = await getPublicProfile(db, user?.profileSlug ?? "");
     expect(profile).toMatchObject({ displayName: `Renamed ${tag}`, accepted: 0 });
     expect(JSON.stringify(profile)).not.toContain("@example.com");
@@ -94,13 +126,25 @@ describe("settings and profile", () => {
     const keep = `k${tag}${n}`.padEnd(64, "b");
     const other = `o${tag}${n}`.padEnd(64, "c");
     for (const tokenHash of [keep, other]) {
-      await db.insert(sessions).values({ tokenHash, userId, expiresAt: new Date(Date.now() + 3600_000) });
+      await db
+        .insert(sessions)
+        .values({ tokenHash, userId, expiresAt: new Date(Date.now() + 3600_000) });
     }
     expect(
-      await changePassword(db, userId, { currentPassword: "wrong-password", newPassword: "third-long-password" }, keep),
+      await changePassword(
+        db,
+        userId,
+        { currentPassword: "wrong-password", newPassword: "third-long-password" },
+        keep,
+      ),
     ).toMatchObject({ ok: false, field: "currentPassword" });
     expect(
-      await changePassword(db, userId, { currentPassword: "first-long-password", newPassword: "third-long-password" }, keep),
+      await changePassword(
+        db,
+        userId,
+        { currentPassword: "first-long-password", newPassword: "third-long-password" },
+        keep,
+      ),
     ).toEqual({ ok: true });
     const left = await db.select().from(sessions).where(eq(sessions.userId, userId));
     expect(left.map((s) => s.tokenHash)).toEqual([keep]);

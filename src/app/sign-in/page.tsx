@@ -38,14 +38,21 @@ export default async function Page({ searchParams }: Props) {
         </Link>
       </p>
       {isMailEnabled() ? (
-        <section aria-labelledby="link-heading" className="mt-12 max-w-md border-t border-border pt-8">
+        <section
+          aria-labelledby="link-heading"
+          className="mt-12 max-w-md border-t border-border pt-8"
+        >
           <h2 id="link-heading" className="text-lg font-bold">
             Or get a sign-in link by email
           </h2>
-          <p className="mt-2 mb-4 text-sm text-muted-foreground">No password needed — the link works once, for 15 minutes.</p>
+          <p className="mt-2 mb-4 text-sm text-muted-foreground">
+            No password needed — the link works once, for 15 minutes.
+          </p>
           <ActionForm
             action={requestSignInLinkAction}
-            fields={[{ name: "email", label: "Email for the link", type: "email", autoComplete: "email" }]}
+            fields={[
+              { name: "email", label: "Email for the link", type: "email", autoComplete: "email" },
+            ]}
             submitLabel="Email me a link"
             variant="outline"
           />

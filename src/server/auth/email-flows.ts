@@ -2,7 +2,12 @@ import { and, eq, ne } from "drizzle-orm";
 import { siteConfig } from "@/config/site";
 import { MIN_PASSWORD_LENGTH } from "@/features/accounts/schema";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { consumeToken, issueToken, TOKEN_LIFETIME_MINUTES, type TokenPurpose } from "@/server/auth/email-tokens";
+import {
+  consumeToken,
+  issueToken,
+  TOKEN_LIFETIME_MINUTES,
+  type TokenPurpose,
+} from "@/server/auth/email-tokens";
 import { sessions, users } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
 import { sendMail } from "@/server/mail/mailer";
@@ -78,7 +83,8 @@ export async function requestEmailChange(
   if (!(await verifyPassword(input.password, user.passwordHash))) {
     return { ok: false, field: "password", message: "The password is incorrect." };
   }
-  if (newEmail === user.email) return { ok: false, field: "newEmail", message: "That is already your email." };
+  if (newEmail === user.email)
+    return { ok: false, field: "newEmail", message: "That is already your email." };
   const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, newEmail));
   // Same answer as success: don't reveal that another account uses the address.
   if (taken) return { ok: true };
@@ -97,7 +103,10 @@ export type LinkOutcome =
   | { ok: true; purpose: TokenPurpose; userId: string; startSession: boolean; message: string }
   | { ok: false; message: string; field?: string };
 
-const expired = { ok: false as const, message: "This link has expired or was already used. Ask for a new one." };
+const expired = {
+  ok: false as const,
+  message: "This link has expired or was already used. Ask for a new one.",
+};
 
 export async function openLink(
   db: DbExecutor,
@@ -108,7 +117,11 @@ export async function openLink(
   if (purpose === "reset_password") {
     const password = input.newPassword ?? "";
     if (password.length < MIN_PASSWORD_LENGTH || password.length > 200) {
-      return { ok: false, field: "newPassword", message: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+      return {
+        ok: false,
+        field: "newPassword",
+        message: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
+      };
     }
   }
   const row = await consumeToken(db, token, purpose);
@@ -120,28 +133,65 @@ export async function openLink(
   switch (purpose) {
     case "sign_in":
       // Opening the link proves access to the inbox.
-      await db.update(users).set({ lastSignInAt: now, emailVerifiedAt: user.emailVerifiedAt ?? now }).where(eq(users.id, user.id));
-      return { ok: true, purpose, userId: user.id, startSession: true, message: "You're signed in." };
+      await db
+        .update(users)
+        .set({ lastSignInAt: now, emailVerifiedAt: user.emailVerifiedAt ?? now })
+        .where(eq(users.id, user.id));
+      return {
+        ok: true,
+        purpose,
+        userId: user.id,
+        startSession: true,
+        message: "You're signed in.",
+      };
     case "verify_email":
-      await db.update(users).set({ emailVerifiedAt: user.emailVerifiedAt ?? now }).where(eq(users.id, user.id));
-      return { ok: true, purpose, userId: user.id, startSession: false, message: "Your email address is confirmed." };
+      await db
+        .update(users)
+        .set({ emailVerifiedAt: user.emailVerifiedAt ?? now })
+        .where(eq(users.id, user.id));
+      return {
+        ok: true,
+        purpose,
+        userId: user.id,
+        startSession: false,
+        message: "Your email address is confirmed.",
+      };
     case "reset_password":
       await db
         .update(users)
-        .set({ passwordHash: await hashPassword(input.newPassword ?? ""), emailVerifiedAt: user.emailVerifiedAt ?? now })
+        .set({
+          passwordHash: await hashPassword(input.newPassword ?? ""),
+          emailVerifiedAt: user.emailVerifiedAt ?? now,
+        })
         .where(eq(users.id, user.id));
       // A new password signs every other device out.
       await db.delete(sessions).where(eq(sessions.userId, user.id));
-      return { ok: true, purpose, userId: user.id, startSession: true, message: "Your new password is set." };
+      return {
+        ok: true,
+        purpose,
+        userId: user.id,
+        startSession: true,
+        message: "Your new password is set.",
+      };
     case "change_email": {
       const newEmail = row.newEmail ?? "";
       const [taken] = await db
         .select({ id: users.id })
         .from(users)
         .where(and(eq(users.email, newEmail), ne(users.id, user.id)));
-      if (!newEmail || taken) return { ok: false, message: "This address can't be used. Try another one." };
-      await db.update(users).set({ email: newEmail, emailVerifiedAt: now }).where(eq(users.id, user.id));
-      return { ok: true, purpose, userId: user.id, startSession: false, message: "Your email address is changed." };
+      if (!newEmail || taken)
+        return { ok: false, message: "This address can't be used. Try another one." };
+      await db
+        .update(users)
+        .set({ email: newEmail, emailVerifiedAt: now })
+        .where(eq(users.id, user.id));
+      return {
+        ok: true,
+        purpose,
+        userId: user.id,
+        startSession: false,
+        message: "Your email address is changed.",
+      };
     }
   }
 }

@@ -26,10 +26,16 @@ export async function issueToken(
     .update(emailTokens)
     .set({ usedAt: now })
     .where(
-      and(eq(emailTokens.userId, input.userId), eq(emailTokens.purpose, input.purpose), isNull(emailTokens.usedAt)),
+      and(
+        eq(emailTokens.userId, input.userId),
+        eq(emailTokens.purpose, input.purpose),
+        isNull(emailTokens.usedAt),
+      ),
     );
   // Clean up old rows on the way.
-  await db.delete(emailTokens).where(lt(emailTokens.expiresAt, new Date(now.getTime() - 7 * 86_400_000)));
+  await db
+    .delete(emailTokens)
+    .where(lt(emailTokens.expiresAt, new Date(now.getTime() - 7 * 86_400_000)));
   await db.insert(emailTokens).values({
     tokenHash: hash(token),
     purpose: input.purpose,
