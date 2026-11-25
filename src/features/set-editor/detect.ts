@@ -168,7 +168,10 @@ function stripDates(value: string): string {
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
     .replace(/\b\d{1,2}[./]\d{1,2}[./]\d{4}\b/g, " ")
     .replace(new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${monthNames})\\s+\\d{4}\\b`, "gi"), " ")
-    .replace(new RegExp(`\\b(?:${monthNames})\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}\\b`, "gi"), " ");
+    .replace(
+      new RegExp(`\\b(?:${monthNames})\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}\\b`, "gi"),
+      " ",
+    );
 }
 
 function tidy(value: string): string {

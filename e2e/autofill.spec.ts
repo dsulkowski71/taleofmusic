@@ -9,18 +9,20 @@ test.use({ httpCredentials: { username, password } });
 test("pasting the description with the link fills in the set", async ({ page }) => {
   const run = Date.now();
   await page.goto("/admin/sets/new");
-  await page.getByLabel("Link to the set").fill(
-    [
-      `Autofill DJ ${run} @ Qlimax 2023 | Mainstage`,
-      `https://www.mixcloud.com/autofill-dj/qlimax-${run}/`,
-      "Recorded live on 25 November 2023",
-      "Venue: GelreDome, Arnhem",
-      "Tracklist:",
-      "01. Intro | 00:00",
-      "02. DJ Isaac - I Want You | 00:20",
-      "03. Headhunterz - Dragonborn | 03:10",
-    ].join("\n"),
-  );
+  await page
+    .getByLabel("Link to the set")
+    .fill(
+      [
+        `Autofill DJ ${run} @ Qlimax 2023 | Mainstage`,
+        `https://www.mixcloud.com/autofill-dj/qlimax-${run}/`,
+        "Recorded live on 25 November 2023",
+        "Venue: GelreDome, Arnhem",
+        "Tracklist:",
+        "01. Intro | 00:00",
+        "02. DJ Isaac - I Want You | 00:20",
+        "03. Headhunterz - Dragonborn | 03:10",
+      ].join("\n"),
+    );
   await page.getByRole("button", { name: "Load details" }).click();
 
   await expect(page.getByText("Filled in automatically — check before saving:")).toBeVisible();

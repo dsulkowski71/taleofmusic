@@ -22,11 +22,15 @@ describe("detectSetDetails", () => {
       editionYear: "2025",
       editionLabel: "Weekend 2",
     });
-    expect(detect("Charlotte de Witte @ Tomorrowland 2023 - Freedom Stage").occasion).toMatchObject({
-      festival: "Tomorrowland",
-      stage: "Freedom Stage",
-    });
-    expect(detect("Martin Garrix LIVE @ Ultra Music Festival Miami 2024 (Mainstage)").occasion).toMatchObject({
+    expect(detect("Charlotte de Witte @ Tomorrowland 2023 - Freedom Stage").occasion).toMatchObject(
+      {
+        festival: "Tomorrowland",
+        stage: "Freedom Stage",
+      },
+    );
+    expect(
+      detect("Martin Garrix LIVE @ Ultra Music Festival Miami 2024 (Mainstage)").occasion,
+    ).toMatchObject({
       festival: "Ultra Music Festival",
       editionYear: "2024",
       stage: "Mainstage",
@@ -40,7 +44,9 @@ describe("detectSetDetails", () => {
 
   it("keeps names like DJ Isaac whole and reads b2b sets", () => {
     expect(detect("DJ Isaac - Live at Qlimax 2023").performers).toBe("DJ Isaac");
-    expect(detect("Headhunterz vs Wildstylez - Defqon.1 2024").performers).toBe("Headhunterz b2b Wildstylez");
+    expect(detect("Headhunterz vs Wildstylez - Defqon.1 2024").performers).toBe(
+      "Headhunterz b2b Wildstylez",
+    );
   });
 
   it("prefers festivals already in the catalogue and accepts “festival” in the name", () => {
@@ -48,14 +54,18 @@ describe("detectSetDetails", () => {
       kind: "festival",
       festival: "Harbour Lights",
     });
-    expect(detect("A - Green Valley Festival 2025").occasion.festival).toBe("Green Valley Festival");
+    expect(detect("A - Green Valley Festival 2025").occasion.festival).toBe(
+      "Green Valley Festival",
+    );
   });
 
   it("uses only full dates and keeps them out of names", () => {
     const result = detect("Anyma - Afterlife Tulum 06.01.2024");
     expect(result.performedOn).toBe("2024-01-06");
     expect(result.occasion.event).toBe("Afterlife Tulum");
-    expect(detect("X - Club Night", "Recorded live on July 20, 2025").performedOn).toBe("2025-07-20");
+    expect(detect("X - Club Night", "Recorded live on July 20, 2025").performedOn).toBe(
+      "2025-07-20",
+    );
     // A year alone is not a date.
     expect(detect("X - Qlimax 2023").performedOn).toBe("");
   });

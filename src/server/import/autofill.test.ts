@@ -25,8 +25,13 @@ const preview: ImportPreview = {
 
 describe("splitPastedInput", () => {
   it("finds the link anywhere in pasted text", () => {
-    expect(splitPastedInput("https://youtu.be/abc")).toEqual({ url: "https://youtu.be/abc", text: "" });
-    const pasted = splitPastedInput("DJ Isaac @ Qlimax 2023\nhttps://www.youtube.com/watch?v=x1 more");
+    expect(splitPastedInput("https://youtu.be/abc")).toEqual({
+      url: "https://youtu.be/abc",
+      text: "",
+    });
+    const pasted = splitPastedInput(
+      "DJ Isaac @ Qlimax 2023\nhttps://www.youtube.com/watch?v=x1 more",
+    );
     expect(pasted.url).toBe("https://www.youtube.com/watch?v=x1");
     expect(pasted.text).toContain("DJ Isaac @ Qlimax 2023");
     expect(splitPastedInput("no link here").url).toBeNull();

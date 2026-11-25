@@ -9,7 +9,11 @@ import { requireAdmin } from "@/server/admin/require-admin";
 import { addArtistAlias, removeArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import { getDb } from "@/server/db/client";
-import { autofillPreview, splitPastedInput, type AutofilledPreview } from "@/server/import/autofill";
+import {
+  autofillPreview,
+  splitPastedInput,
+  type AutofilledPreview,
+} from "@/server/import/autofill";
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
 import { changeSetSlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet, type SaveResult } from "@/server/sets/set-service";
@@ -35,7 +39,8 @@ export async function previewImportAction(
     if (!url) {
       return {
         ok: false,
-        message: "Add the link to the set (YouTube, SoundCloud or Mixcloud) — the rest is filled in from it.",
+        message:
+          "Add the link to the set (YouTube, SoundCloud or Mixcloud) — the rest is filled in from it.",
       };
     }
     const outcome: ImportOutcome = await importFromUrl(url, {

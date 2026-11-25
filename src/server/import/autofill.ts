@@ -19,7 +19,10 @@ function titleLine(text: string): string | null {
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    if (parseTracklistFromText(`${trimmed}\n${trimmed}`).length > 0 && /^\d|\[?\d+:\d{2}/.test(trimmed)) {
+    if (
+      parseTracklistFromText(`${trimmed}\n${trimmed}`).length > 0 &&
+      /^\d|\[?\d+:\d{2}/.test(trimmed)
+    ) {
       continue;
     }
     if (/^(tracklist|track list|setlist)\s*:?$/i.test(trimmed)) continue;
@@ -52,7 +55,12 @@ export async function autofillPreview(
   const pastedTracks = parseTracklistFromText(pastedText, { origin: "description" });
   // A tracklist pasted by the editor wins over what the platform suggested.
   if (pastedTracks.length >= 2 && pastedTracks.length >= preview.proposals.length) {
-    result = { ...preview, proposals: pastedTracks, proposalOrigin: "pasted", proposalAuthor: null };
+    result = {
+      ...preview,
+      proposals: pastedTracks,
+      proposalOrigin: "pasted",
+      proposalAuthor: null,
+    };
   }
   const pastedTitle = pastedText ? titleLine(pastedText) : null;
   const detected = detectSetDetails({
