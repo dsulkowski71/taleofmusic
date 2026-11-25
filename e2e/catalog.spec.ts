@@ -125,10 +125,12 @@ test("a similar name waits in review and merges only on request", async ({ page 
   expect(typoSlug).not.toBe(artistSlug);
 
   await page.goto("/admin/review");
-  const item = page.getByRole("listitem").filter({ hasText: djTypo });
-  await expect(item).toContainText(dj);
+  const item = page
+    .getByRole("listitem")
+    .filter({ hasText: `${djTypo} (new) may be the same as ${dj} (existing)` });
+  await expect(item).toHaveCount(1);
   await item.getByRole("button", { name: /^Same: merge/ }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: djTypo })).toHaveCount(0);
+  await expect(item).toHaveCount(0);
 
   const response = await page.goto(`/artists/${typoSlug}`);
   expect(response?.status()).toBe(200);
