@@ -20,6 +20,8 @@ if (!existsSync(standaloneDir)) {
 const copies = [
   { from: path.join(root, ".next", "static"), to: path.join(standaloneDir, ".next", "static") },
   { from: path.join(root, "public"), to: path.join(standaloneDir, "public") },
+  // Migration SQL, applied from the admin panel (System) on the server.
+  { from: path.join(root, "drizzle"), to: path.join(standaloneDir, "drizzle") },
 ];
 
 for (const { from, to } of copies) {

@@ -1,0 +1,114 @@
+name: Deploy to SEOHOST
+
+# After CI passes on main, sends the tested standalone build to the Node.js app on SEOHOST
+# and restarts it. Only the build is uploaded (no source, no install on the server).
+# Environment variables (database, passwords, keys) live in the DirectAdmin app settings.
+# Database migrations are NOT run here: an admin applies them in /admin/system.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "CI run id whose build to deploy (empty = latest successful run on main)"
+        required: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  SSH_HOST: 188.210.222.6
+  SSH_USER: srv83988
+  APP_ROOT: /home/srv83988/taleofmusic
+  SITE: https://taleofmusic.com
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check that the deploy key is set
+        env:
+          KEY: ${{ secrets.SEOHOST_SSH_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Secret SEOHOST_SSH_KEY is missing (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Pick the CI run to deploy
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id="${{ github.event.workflow_run.id }}"
+          if [ -z "$id" ]; then id="${{ github.event.inputs.run_id }}"; fi
+          if [ -z "$id" ]; then
+            id=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "Deploying the build of CI run $id"
+
+      - name: Download the tested build
+        uses: actions/download-artifact@v5
+        with:
+          name: standalone-build
+          path: build
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+
+      - name: Add the database CA certificate
+        run: |
+          mkdir -p build/certs
+          curl -fsSL https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt -o build/certs/supabase-ca.crt
+          openssl x509 -in build/certs/supabase-ca.crt -noout -subject -enddate
+          test -f build/server.js
+
+      - name: Prepare SSH (find the port, pin the host key)
+        env:
+          KEY: ${{ secrets.SEOHOST_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          for port in 22 222 2022 2200 2210 7822 64321; do
+            if ssh-keyscan -T 5 -p "$port" "$SSH_HOST" > /tmp/known 2>/dev/null && [ -s /tmp/known ]; then
+              echo "SSH_PORT=$port" >> "$GITHUB_ENV"
+              cat /tmp/known >> ~/.ssh/known_hosts
+              echo "SSH answers on port $port"
+              exit 0
+            fi
+          done
+          echo "::error::No SSH port answered on $SSH_HOST"
+          exit 1
+
+      - name: Upload and swap the build
+        run: |
+          ssh_cmd() { ssh -i ~/.ssh/deploy -p "$SSH_PORT" -o BatchMode=yes "$SSH_USER@$SSH_HOST" "$@"; }
+          ssh_cmd "echo connected as \$(whoami); node --version 2>/dev/null || true; df -h \$HOME | tail -1"
+          tar -C build -czf - . | ssh_cmd "set -e; cd '$APP_ROOT'; rm -rf app.new; mkdir app.new; tar -xzf - -C app.new; rm -rf app.old; if [ -d app ]; then mv app app.old; fi; mv app.new app; mkdir -p tmp; touch tmp/restart.txt; echo swapped"
+
+      - name: Can the server reach the database?
+        continue-on-error: true
+        run: |
+          ssh -i ~/.ssh/deploy -p "$SSH_PORT" -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
+            "timeout 6 bash -c '</dev/tcp/aws-1-eu-west-1.pooler.supabase.com/5432' && echo 'database port reachable' || echo 'database port NOT reachable'"
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if body=$(curl -fsS --max-time 10 "$SITE/api/health"); then
+              echo "$body"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::$SITE/api/health did not answer after the deploy"
+          exit 1

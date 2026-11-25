@@ -1,4 +1,6 @@
 import "server-only";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { serverEnv } from "@/config/env.server";
@@ -25,8 +27,13 @@ export function getDb(): Database {
     throw new AppError("SERVICE_UNAVAILABLE", "The database is not configured yet.");
   }
   if (!globalForDb.taleofmusicDb) {
+    // Encrypted and verified connection when a CA certificate is configured (hosted database).
+    const caFile = serverEnv.DATABASE_SSL_ROOT_CERT;
     const pool = new Pool({
       connectionString: serverEnv.DATABASE_URL,
+      ...(caFile
+        ? { ssl: { ca: readFileSync(path.resolve(process.cwd(), caFile), "utf8"), rejectUnauthorized: true } }
+        : {}),
       max: POOL_MAX_CONNECTIONS,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,

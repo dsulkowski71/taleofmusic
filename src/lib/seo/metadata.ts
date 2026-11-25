@@ -42,6 +42,14 @@ function openGraphFor(
   }
 }
 
+/**
+ * SITE_INDEXABLE=false (server environment) keeps every page out of search engines, e.g. for a
+ * test run before launch. Read directly from the environment so this file stays usable anywhere.
+ */
+function siteIndexable(): boolean {
+  return process.env.SITE_INDEXABLE !== "false";
+}
+
 /** Builds an absolute URL for a site path. */
 export function absoluteUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -81,6 +89,9 @@ export function buildMetadata({
       description,
       ...(images ? { images: images.map((i) => i.url) } : {}),
     },
-    robots: noIndex ? { index: false, follow: follow ?? false } : { index: true, follow: true },
+    robots:
+      noIndex || !siteIndexable()
+        ? { index: false, follow: follow ?? false }
+        : { index: true, follow: true },
   };
 }

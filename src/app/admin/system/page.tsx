@@ -1,0 +1,67 @@
+import { PageHeader } from "@/components/layout/page-header";
+import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
+import { ApplyMigrations } from "@/features/catalog-admin/components/apply-migrations";
+import { getDb } from "@/server/db/client";
+import { migrationStatus, type MigrationStatus } from "@/server/maintenance/migrations";
+
+export const dynamic = "force-dynamic";
+
+async function load(): Promise<{ status: MigrationStatus | null; error: string | null }> {
+  if (!isDatabaseConfigured()) return { status: null, error: "DATABASE_URL isn't set." };
+  try {
+    return { status: await migrationStatus(getDb()), error: null };
+  } catch (error) {
+    // Show the reason (no connection details, no password) so setup problems are visible.
+    const message = error instanceof Error ? error.message.replace(/postgres(ql)?:\/\/\S+/g, "…") : "";
+    return { status: null, error: `Can't reach the database: ${message.slice(0, 300)}` };
+  }
+}
+
+/** Setup and health of the running site: database schema, search-engine switch, mail. */
+export default async function SystemPage() {
+  const { status, error } = await load();
+  const rows: [string, string][] = [
+    ["Database", error ?? "Connected"],
+    ["Database certificate check", serverEnv.DATABASE_SSL_ROOT_CERT ? "On" : "Off (no CA file set)"],
+    [
+      "Search engines",
+      serverEnv.SITE_INDEXABLE ? "Allowed" : "Blocked for the whole site (SITE_INDEXABLE=false)",
+    ],
+    ["Email", serverEnv.MAIL_TRANSPORT ? `On (${serverEnv.MAIL_TRANSPORT})` : "Off"],
+    ["Set import from links", serverEnv.SET_IMPORT_FETCH_ENABLED ? "On" : "Off"],
+    ["YouTube API key", serverEnv.YOUTUBE_API_KEY ? "Set" : "Not set"],
+    ["Daily maintenance token", serverEnv.MAINTENANCE_TOKEN ? "Set" : "Not set"],
+  ];
+  return (
+    <>
+      <PageHeader title="System" description="Setup checks for this server. Values are never shown." />
+      <dl className="mt-6 max-w-3xl divide-y divide-border border-y border-border text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr]">
+            <dt className="font-semibold">{label}</dt>
+            <dd className="break-words text-muted-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section aria-labelledby="migrations-heading" className="mt-10 max-w-3xl">
+        <h2 id="migrations-heading" className="text-xl font-bold">
+          Database schema
+        </h2>
+        {status ? (
+          <>
+            <p className="mt-2 text-sm">
+              {status.applied} migration{status.applied === 1 ? "" : "s"} applied
+              {status.lastApplied ? ` (last: ${status.lastApplied})` : ""}.{" "}
+              {status.pending.length === 0
+                ? "The schema is up to date."
+                : `${status.pending.length} waiting: ${status.pending.join(", ")}.`}
+            </p>
+            {status.pending.length > 0 ? <ApplyMigrations count={status.pending.length} /> : null}
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">Connect the database first.</p>
+        )}
+      </section>
+    </>
+  );
+}

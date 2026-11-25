@@ -50,6 +50,23 @@ const serverEnvSchema = z.object({
   SMTP_USER: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
   SMTP_PASSWORD: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
   MAIL_OUTBOX_DIR: z.preprocess(emptyToUndefined, z.string().max(500).optional()),
+  /**
+   * CA certificate file for the database's TLS (path relative to the app folder, e.g.
+   * certs/supabase-ca.crt). When set, the connection is encrypted and the server certificate
+   * is verified against it.
+   */
+  DATABASE_SSL_ROOT_CERT: z.preprocess(emptyToUndefined, z.string().max(500).optional()),
+  /**
+   * "false" keeps the whole site out of search engines (robots.txt disallows everything and
+   * every page is noindex) — for a test run before launch. Default: indexable.
+   */
+  SITE_INDEXABLE: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+  ),
   /** Secret for /api/maintenance (daily cron). Unset = the endpoint is off. */
   MAINTENANCE_TOKEN: z.preprocess(emptyToUndefined, z.string().min(24).max(256).optional()),
 });
@@ -83,6 +100,8 @@ export const serverEnv = parseServerEnv({
   SMTP_USER: process.env.SMTP_USER,
   SMTP_PASSWORD: process.env.SMTP_PASSWORD,
   MAIL_OUTBOX_DIR: process.env.MAIL_OUTBOX_DIR,
+  DATABASE_SSL_ROOT_CERT: process.env.DATABASE_SSL_ROOT_CERT,
+  SITE_INDEXABLE: process.env.SITE_INDEXABLE,
 });
 
 /** True when the database connection string is set. */

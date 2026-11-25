@@ -22,6 +22,7 @@ import {
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
 import { decideMediaLink } from "@/server/community/media-links";
+import { applyMigrations, migrationStatus } from "@/server/maintenance/migrations";
 import { closeReport } from "@/server/community/reports";
 import { changeSetSlug } from "@/server/sets/public-sets";
 import { publishSet, saveSet, unpublishSet, type SaveResult } from "@/server/sets/set-service";
@@ -332,6 +333,34 @@ export async function closeReportAction(
     });
     revalidatePath("/admin/reports");
     return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/* ---------- Database schema ---------- */
+
+/** Applies pending migrations shipped with this build (admin only, audited). */
+export async function applyMigrationsAction(): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const actor = await requireAdmin();
+    const db = getDb();
+    const before = await migrationStatus(db);
+    const after = await applyMigrations(db);
+    await recordAudit(db, actor, {
+      action: "system.migrate",
+      entityKind: "system",
+      entityId: null,
+      summary: `Applied database migrations: ${before.pending.join(", ") || "none"}`,
+    });
+    revalidatePath("/admin/system");
+    return {
+      ok: after.pending.length === 0,
+      message:
+        after.pending.length === 0
+          ? `Applied ${before.pending.length}. The schema is up to date.`
+          : `Still waiting: ${after.pending.join(", ")}.`,
+    };
   } catch (error) {
     return failure(error);
   }
