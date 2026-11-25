@@ -6,6 +6,7 @@ Data: 2026-11-25 · Ostatni zielony przebieg CI: `45604861878` (+ poprawka odst�
 
 Plan zakładał Supabase Auth i RLS. Zgodnie z Twoją decyzją wszystko działa na naszym serwerze
 i w PostgreSQL na SEOHOST:
+
 - Supabase Auth zastępuje nasz moduł kont (etap 09) i linki e-mail z tego etapu.
 - Rolę RLS pełnią sprawdzenia po stronie serwera: każde zapytanie o prywatne dane filtruje po
   właścicielu z sesji, nigdy po danych z przeglądarki. Pokazują to testy.
@@ -15,6 +16,7 @@ i w PostgreSQL na SEOHOST:
 ## Co powstało
 
 **Linki e-mail** (jednorazowe; w bazie tylko hash tokenu; nowy link unieważnia poprzedni):
+
 - logowanie bez hasła — 15 minut,
 - potwierdzenie adresu po rejestracji — 24 godziny,
 - reset hasła — 1 godzina; wylogowuje inne urządzenia,
@@ -42,23 +44,24 @@ publiczny.
 z tych samych zgłoszeń co lista i historia z etapu 09.
 
 **Poczta:**
+
 - produkcja: SMTP na skrzynce contact@taleofmusic.com (nodemailer, TLS);
 - testy: e-maile zapisywane jako pliki, które czytają testy;
 - bez konfiguracji funkcje e-mail są wyłączone, a strony mówią o tym wprost.
 
 ## Testy (GitHub Actions)
 
-| Obszar | Wynik |
-|---|---|
-| Lint, formatowanie, typecheck | VERIFIED |
-| Testy jednostkowe — 304 | VERIFIED |
-| Migracje (2× na pustej bazie) | VERIFIED |
-| Testy na PostgreSQL — 85 (link działa raz i tylko do swojego celu; wygasa; nowy unieważnia stary; w bazie tylko hash; reset hasła wylogowuje inne urządzenia; zmiana e-maila dopiero po potwierdzeniu; profil prywatny do włączenia i bez e-maila; zmiana hasła wymaga bieżącego i zostawia to urządzenie) | VERIFIED |
-| Build + brak sekretów w plikach przeglądarki | VERIFIED |
-| E2E — 90 (rejestracja → e-mail → potwierdzenie; link jednorazowy; logowanie linkiem; ta sama odpowiedź dla nieznanego adresu; reset hasła; ustawienia, profil publiczny on/off (404), zmiana hasła; brak dostępu do cudzego zgłoszenia; przepływ społeczności z potwierdzeniem e-maila; usunięcie konta) | VERIFIED |
-| Zrzuty (konto, ustawienia) — obejrzane | VERIFIED |
-| Wysyłka prawdziwych maili przez SMTP SEOHOST | NOT VERIFIED (skrzynka powstanie przy wdrożeniu) |
-| Serwer SEOHOST | NOT VERIFIED (wdrożenie po Twojej zgodzie) |
+| Obszar                                                                                                                                                                                                                                                                                                     | Wynik                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Lint, formatowanie, typecheck                                                                                                                                                                                                                                                                              | VERIFIED                                         |
+| Testy jednostkowe — 304                                                                                                                                                                                                                                                                                    | VERIFIED                                         |
+| Migracje (2× na pustej bazie)                                                                                                                                                                                                                                                                              | VERIFIED                                         |
+| Testy na PostgreSQL — 85 (link działa raz i tylko do swojego celu; wygasa; nowy unieważnia stary; w bazie tylko hash; reset hasła wylogowuje inne urządzenia; zmiana e-maila dopiero po potwierdzeniu; profil prywatny do włączenia i bez e-maila; zmiana hasła wymaga bieżącego i zostawia to urządzenie) | VERIFIED                                         |
+| Build + brak sekretów w plikach przeglądarki                                                                                                                                                                                                                                                               | VERIFIED                                         |
+| E2E — 90 (rejestracja → e-mail → potwierdzenie; link jednorazowy; logowanie linkiem; ta sama odpowiedź dla nieznanego adresu; reset hasła; ustawienia, profil publiczny on/off (404), zmiana hasła; brak dostępu do cudzego zgłoszenia; przepływ społeczności z potwierdzeniem e-maila; usunięcie konta)   | VERIFIED                                         |
+| Zrzuty (konto, ustawienia) — obejrzane                                                                                                                                                                                                                                                                     | VERIFIED                                         |
+| Wysyłka prawdziwych maili przez SMTP SEOHOST                                                                                                                                                                                                                                                               | NOT VERIFIED (skrzynka powstanie przy wdrożeniu) |
+| Serwer SEOHOST                                                                                                                                                                                                                                                                                             | NOT VERIFIED (wdrożenie po Twojej zgodzie)       |
 
 ## Do wdrożenia
 
