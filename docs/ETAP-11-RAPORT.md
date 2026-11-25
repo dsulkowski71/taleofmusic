@@ -63,16 +63,16 @@ Data: 2026-11-25 · Ostatni zielony przebieg CI: `45612848469`.
 
 ## Testy (GitHub Actions)
 
-| Obszar | Wynik |
-| --- | --- |
-| Lint, formatowanie, typecheck | VERIFIED |
-| Testy jednostkowe — 304 | VERIFIED |
-| Migracje (nowa tabela dziennika, 2× na pustej bazie) | VERIFIED |
-| Testy na PostgreSQL — 92 (edycja z listą zmian; odmowa cudzej nazwy i złych wartości; kolejność dat edycji; aliasy dla festiwalu; wyszukiwanie bez akcentów, filtr, strony; zapis i wyszukiwanie w dzienniku) | VERIFIED |
-| Build + brak sekretów w plikach przeglądarki | VERIFIED |
-| E2E — 96 (pulpit; edycja miejsca z podglądem zmian → wpis w dzienniku; gość 401, członek 404 także na podstronach; nadanie roli admin → konto wchodzi do panelu; admin nie zmieni sobie roli; usunięcie seta tylko po wpisaniu nazwy → dziennik; scalenie z potwierdzeniem; wyszukiwanie w listach) | VERIFIED |
-| Zrzuty (pulpit, podgląd zmian) — obejrzane | VERIFIED |
-| Serwer SEOHOST | NOT VERIFIED (wdrożenie po Twojej zgodzie) |
+| Obszar                                                                                                                                                                                                                                                                                              | Wynik                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Lint, formatowanie, typecheck                                                                                                                                                                                                                                                                       | VERIFIED                                   |
+| Testy jednostkowe — 304                                                                                                                                                                                                                                                                             | VERIFIED                                   |
+| Migracje (nowa tabela dziennika, 2× na pustej bazie)                                                                                                                                                                                                                                                | VERIFIED                                   |
+| Testy na PostgreSQL — 92 (edycja z listą zmian; odmowa cudzej nazwy i złych wartości; kolejność dat edycji; aliasy dla festiwalu; wyszukiwanie bez akcentów, filtr, strony; zapis i wyszukiwanie w dzienniku)                                                                                       | VERIFIED                                   |
+| Build + brak sekretów w plikach przeglądarki                                                                                                                                                                                                                                                        | VERIFIED                                   |
+| E2E — 96 (pulpit; edycja miejsca z podglądem zmian → wpis w dzienniku; gość 401, członek 404 także na podstronach; nadanie roli admin → konto wchodzi do panelu; admin nie zmieni sobie roli; usunięcie seta tylko po wpisaniu nazwy → dziennik; scalenie z potwierdzeniem; wyszukiwanie w listach) | VERIFIED                                   |
+| Zrzuty (pulpit, podgląd zmian) — obejrzane                                                                                                                                                                                                                                                          | VERIFIED                                   |
+| Serwer SEOHOST                                                                                                                                                                                                                                                                                      | NOT VERIFIED (wdrożenie po Twojej zgodzie) |
 
 ## Ograniczenia
 
