@@ -158,8 +158,8 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
  * Official embed URL for a source, or null. Built from validated ids only — never from free
  * text — so it can't be turned into an arbitrary iframe.
  *
- * `autoplay` is for the player bar only: its embed is loaded when the visitor presses Play,
- * so it should start straight away. Pages never load a player by themselves.
+ * `autoplay`: the set page loads the embed only when the visitor presses Play (or a time in
+ * the tracklist), so it should start straight away. Pages never load a player by themselves.
  */
 export function embedUrlFor(
   platform: SetPlatformId,
@@ -183,15 +183,11 @@ export function embedUrlFor(
     }
     case "soundcloud": {
       if (url.hostname !== "soundcloud.com" && url.hostname !== "on.soundcloud.com") return null;
-      return play
-        ? `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=true&visual=false&show_artwork=false&show_comments=false&show_user=true&color=%235b3df5`
-        : `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=false&visual=true`;
+      return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url.toString())}&auto_play=${play}&visual=true`;
     }
     case "mixcloud": {
       if (url.hostname !== "www.mixcloud.com" && url.hostname !== "mixcloud.com") return null;
-      return play
-        ? `https://www.mixcloud.com/widget/iframe/?mini=1&hide_cover=1&hide_artwork=1&autoplay=1&feed=${encodeURIComponent(url.pathname)}`
-        : `https://www.mixcloud.com/widget/iframe/?hide_cover=1&feed=${encodeURIComponent(url.pathname)}`;
+      return `https://www.mixcloud.com/widget/iframe/?hide_cover=1${play ? "&autoplay=1" : ""}&feed=${encodeURIComponent(url.pathname)}`;
     }
   }
 }

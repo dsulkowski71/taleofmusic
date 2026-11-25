@@ -217,7 +217,9 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
     entries: entries.map(({ trackSlug, trackVisibility, ...entry }) => ({
       ...entry,
       trackSlug:
-        entry.identification === "identified" && trackVisibility === "published" ? trackSlug : null,
+        entry.identification !== "unidentified" && trackVisibility === "published"
+          ? trackSlug
+          : null,
     })),
   };
 }

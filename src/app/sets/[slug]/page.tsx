@@ -37,7 +37,7 @@ export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ suggest?: string | string[] }>;
+  searchParams?: Promise<{ suggest?: string | string[]; play?: string | string[] }>;
 };
 
 /** One lookup per request, shared by generateMetadata and the page. */
@@ -100,7 +100,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SetPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const suggestParam = (await searchParams)?.suggest;
+  const query = await searchParams;
+  const suggestParam = query?.suggest;
+  // "Play" in a list opens the set here and starts it in the player at the top.
+  const autoStart = query?.play === "1";
   const suggestPosition = Number(typeof suggestParam === "string" ? suggestParam : NaN);
   const suggestMissing = suggestParam === "missing";
   const result = await lookupSet(slug);
@@ -297,7 +300,7 @@ export default async function SetPage({ params, searchParams }: Props) {
       </header>
 
       {published ? <ViewBeacon setId={set.id} /> : null}
-      <SetPlayer set={playable} />
+      <SetPlayer set={playable} autoStart={autoStart} />
 
       <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <section aria-labelledby="tracklist-heading" className="min-w-0">
@@ -314,6 +317,7 @@ export default async function SetPage({ params, searchParams }: Props) {
                 : undefined
             }
             mediaLinks={mediaLinks}
+            playable={playable}
           />
         </section>
         <IdPanel

@@ -32,8 +32,8 @@ type PlayerApi = {
 const PlayerContext = createContext<PlayerApi | null>(null);
 
 /**
- * One player for the whole site. It lives in the root layout, so the embed keeps playing
- * while the visitor moves between pages. Nothing loads until the visitor presses Play.
+ * What is playing on the set page: shared by its player, the tracklist times and the
+ * Know this ID? panel. Nothing loads until the visitor presses Play.
  */
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PlayerState | null>(null);
@@ -56,6 +56,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const stop = useCallback(() => setState(null), []);
+
   const step = useCallback((by: number) => {
     setState((s) => {
       if (!s) return s;
@@ -77,9 +79,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       previous: () => step(-1),
       next: () => step(1),
       chooseSource: (sourceIndex) => setState((s) => (s ? { ...s, sourceIndex, seek: s.seek } : s)),
-      stop: () => setState(null),
+      stop,
     }),
-    [state, play, playFrom, step],
+    [state, play, playFrom, step, stop],
   );
 
   return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;

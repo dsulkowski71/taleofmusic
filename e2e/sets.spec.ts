@@ -131,25 +131,12 @@ test.describe("public pages", () => {
     );
   });
 
-  test("the player bar keeps playing while browsing; lists start it too", async ({ page }) => {
-    await page.goto(`/sets/${richSlug}`);
-    await page.getByRole("button", { name: "Play on Mixcloud" }).click();
-    const bar = page.getByRole("region", { name: "Now playing" });
-    await expect(bar).toContainText(richTitle);
-    await expect(bar.locator("iframe")).toHaveAttribute("src", /autoplay=1/);
-    // Moving to another page (client navigation) keeps the same player going.
-    await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "DJ Sets" })
-      .click();
-    await expect(page).toHaveURL(/\/sets$/);
-    await expect(bar.locator("iframe")).toHaveCount(1);
-    await expect(page.getByRole("button", { name: `Now playing: ${richTitle}` })).toBeVisible();
-    // Play from the list: that set takes over.
-    await page.getByRole("button", { name: `Play ${thinTitle}` }).click();
-    await expect(bar).toContainText(thinTitle);
-    await bar.getByRole("button", { name: "Close the player" }).click();
-    await expect(bar).toHaveCount(0);
+  test("Play in a list opens the set and starts the player at the top", async ({ page }) => {
+    await page.goto("/sets");
+    await page.getByRole("link", { name: `Play ${thinTitle}` }).click();
+    await expect(page).toHaveURL(/\/sets\/.+\?play=1$/);
+    const player = page.getByRole("region", { name: "Player" });
+    await expect(player.locator("iframe")).toHaveAttribute("src", /autoplay=1/);
   });
 
   test("thin sets are public but noindex and out of the sitemap; drafts are not found", async ({

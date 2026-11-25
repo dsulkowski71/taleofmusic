@@ -191,11 +191,11 @@ describe("embedUrlFor", () => {
     expect(embedUrlFor("mixcloud", "http://www.mixcloud.com/a/b/", "x")).toBeNull();
   });
 
-  it("builds compact, playing embeds for the player bar", () => {
+  it("builds embeds that start playing for the set page player", () => {
     expect(
       embedUrlFor("mixcloud", "https://www.mixcloud.com/a/b/", "a/b", { autoplay: true }),
     ).toBe(
-      "https://www.mixcloud.com/widget/iframe/?mini=1&hide_cover=1&hide_artwork=1&autoplay=1&feed=%2Fa%2Fb%2F",
+      "https://www.mixcloud.com/widget/iframe/?hide_cover=1&autoplay=1&feed=%2Fa%2Fb%2F",
     );
     expect(
       embedUrlFor("youtube", "https://www.youtube.com/watch?v=abcDEF12345", "abcDEF12345", {
@@ -204,7 +204,7 @@ describe("embedUrlFor", () => {
     ).toBe("https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1&playsinline=1");
   });
 
-  it("prepares a set for the player bar, or nothing when no source can be embedded", () => {
+  it("prepares a set for the player, or nothing when no source can be embedded", () => {
     const set = playableSet({
       slug: "a-b",
       title: "A - B 2026",

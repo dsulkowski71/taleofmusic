@@ -163,7 +163,7 @@ export async function refreshTrackPublication(db: DbExecutor, trackId: string) {
     .where(
       and(
         eq(tracklistEntries.trackId, trackId),
-        eq(tracklistEntries.identification, "identified"),
+        ne(tracklistEntries.identification, "unidentified"),
         eq(djSets.visibility, "published"),
       ),
     );
@@ -269,7 +269,7 @@ export async function getPublicTrackBySlug(
     .where(
       and(
         eq(tracklistEntries.trackId, id),
-        eq(tracklistEntries.identification, "identified"),
+        ne(tracklistEntries.identification, "unidentified"),
         eq(djSets.visibility, "published"),
       ),
     )
@@ -355,7 +355,7 @@ export async function listPublicTracks(
       title: tracks.title,
       version: tracks.version,
       plays:
-        sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published' and ${tracklistEntries.identification} = 'identified')`.mapWith(
+        sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published' and ${tracklistEntries.identification} <> 'unidentified')`.mapWith(
           Number,
         ),
     })

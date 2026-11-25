@@ -3,7 +3,6 @@ import { Archivo } from "next/font/google";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { siteConfig } from "@/config/site";
-import { NowPlayingBar } from "@/features/player/now-playing-bar";
 import { PlayerProvider } from "@/features/player/player";
 import "./globals.css";
 
@@ -50,7 +49,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {children}
           </main>
           <SiteFooter />
-          <NowPlayingBar />
         </PlayerProvider>
       </body>
     </html>

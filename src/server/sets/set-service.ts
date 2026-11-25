@@ -122,11 +122,13 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
   await db.delete(tracklistEntries).where(eq(tracklistEntries.djSetId, setId));
   const rows = [];
   for (const [index, entry] of form.entries.entries()) {
-    // Only rows an editor marked as verified become tracks; everything else stays a proposal.
+    // Owner's rule: every named track gets its own track page (where it was played, its
+    // remixes and mashups). Whether the row is verified is kept separately and shown as such.
     let trackId: string | null = null;
-    if (entry.verified && !entry.isId && entry.artist && entry.title) {
+    const artist = cleanArtist(entry.artist);
+    if (!entry.isId && artist && entry.title) {
       const track = await resolveTrack(db, {
-        artist: entry.artist,
+        artist,
         title: entry.title,
         version: entry.version || null,
       });
@@ -141,16 +143,16 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
       position: index + 1,
       startSeconds: entry.timestamp ? parseTimestamp(entry.timestamp) : null,
       trackId,
-      rawArtist: entry.artist || null,
+      rawArtist: artist || null,
       rawTitle: entry.title || null,
       rawVersion: entry.version || null,
       identification: entry.isId
         ? ("unidentified" as const)
-        : trackId
+        : trackId && entry.verified
           ? ("identified" as const)
           : ("proposed" as const),
       // Official confirmation (by the artist or label) is set by an editor on a verified row.
-      officiallyConfirmed: Boolean(entry.confirmed && trackId),
+      officiallyConfirmed: Boolean(entry.confirmed && entry.verified && trackId),
       playStyle: entry.playStyle ?? "standard",
       withPrevious: index > 0 && entry.withPrevious === true,
     });
@@ -163,6 +165,11 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
 }
 
 /** Creates a draft set from an import, or updates an existing set. One transaction. */
+/** Bullets and marks some tracklists put before the artist ("= Artist", "• Artist"). */
+function cleanArtist(artist: string | undefined): string {
+  return (artist ?? "").replace(/^[=•*·>~+]+\s*/, "").trim();
+}
+
 export async function saveSet(
   db: NodePgDatabase<typeof schema>,
   input: SaveSetInput,

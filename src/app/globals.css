@@ -129,25 +129,9 @@
     transform-origin: center;
   }
 
-  /* Bars of the "now playing" equaliser (stopped by the reduced-motion rule above). */
-  .eq-bar {
-    animation: eq-bar 1.2s ease-in-out infinite;
-    transform-origin: bottom;
-  }
-
   /* Timestamps and counters line up in columns. */
   .tabular {
     font-variant-numeric: tabular-nums;
-  }
-}
-
-@keyframes eq-bar {
-  0%,
-  100% {
-    transform: scaleY(0.3);
-  }
-  50% {
-    transform: scaleY(1);
   }
 }
 

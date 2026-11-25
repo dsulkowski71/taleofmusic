@@ -44,12 +44,12 @@ const MIN_TRACKS_FOR_TRACKLIST = 2;
 
 const TIMESTAMP = String.raw`(?:\d{1,2}:)?\d{1,3}:\d{2}`;
 /** Time at the start: "00:20", "[00:20]", "(1:02:03)", optionally followed by "-", "|", ":" or ".". */
-const LEADING_TIME = new RegExp(String.raw`^[\[(]?(${TIMESTAMP})[\])]?(?:\s*[-–—|:.]\s*|\s+)`);
+const LEADING_TIME = new RegExp(String.raw`^[\[(]?(${TIMESTAMP})[\])]?(?:\s*[-–—|:.=]\s*|\s+)`);
 /** Time at the end: "| 00:20", "[00:20]", "- (1:02:03)". */
 const TRAILING_TIME = new RegExp(String.raw`(?:\s*[-–—|]\s*|\s+)[\[(]?(${TIMESTAMP})[\])]?$`);
 /** "01.", "1)", "#12", "12 -" at the start of a line. */
 const NUMBERING = /^(?:#?\d{1,3}[.)]|#\d{1,3}|\d{1,3}\s*[-–—|])\s*/;
-const BULLET = /^[-–—•*·>]+\s+/;
+const BULLET = /^(?:[-–—•*·>]+\s+|[=~+]+\s*)/;
 /** Markdown link "[00:20](https://…)" → "00:20". */
 const MARKDOWN_LINK = /\[([^\]]{0,200})\]\((?:https?:\/\/|www\.)[^)\s]{0,2000}\)/gi;
 const BARE_URL = /(?:https?:\/\/|www\.)\S+/gi;
@@ -105,7 +105,7 @@ function parseLineParts(line: string, options: Required<ParseOptions>): TrackPro
   const leading = LEADING_TIME.exec(rest);
   if (leading?.[1]) {
     startSeconds = parseTimestamp(leading[1]);
-    rest = rest.slice(leading[0].length);
+    rest = rest.slice(leading[0].length).replace(BULLET, "");
     if (!hasNumber && NUMBERING.test(rest)) {
       rest = rest.replace(NUMBERING, "");
       hasNumber = true;

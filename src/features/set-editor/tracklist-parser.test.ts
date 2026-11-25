@@ -69,6 +69,16 @@ describe("parseTracklistFromText — other common formats", () => {
     ]);
   });
 
+  it("drops marks like “=” before the artist", () => {
+    const rows = parseTracklistFromText(
+      ["06:17 = Adriatique ft. Sissa - Disappear", "09:20 =Rafael - Gotta Be Cool (Y do I Remix)"].join("\n"),
+    );
+    expect(rows.map(row)).toEqual([
+      [377, "Adriatique ft. Sissa", "Disappear", null],
+      [560, "Rafael", "Gotta Be Cool", "Y do I Remix"],
+    ]);
+  });
+
   it("marks IDs as unidentified — never identified", () => {
     expect(proposals[2]?.identification).toBe("unidentified");
     expect(proposals.some((p) => (p.identification as string) === "identified")).toBe(false);

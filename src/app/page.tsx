@@ -61,7 +61,7 @@ export default async function HomePage() {
     <>
       <section className="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 sm:pt-16 sm:pb-20">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
-          <h1 className="font-cue text-[clamp(3.5rem,15vw,9.5rem)] leading-[0.82]">
+          <h1 className="font-cue text-[clamp(1.75rem,7.5vw,4.75rem)] leading-[0.9]">
             {cueLines.map((line) => (
               <span key={line.time} className="flex items-baseline gap-3 sm:gap-6">
                 <span
