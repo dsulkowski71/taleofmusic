@@ -85,7 +85,13 @@ async function festivalCandidates(db: DbExecutor, name: string) {
       ),
     )
     .limit(50);
-  return withAliases(rows, await aliasesFor(db, rows.map((r) => r.id)));
+  return withAliases(
+    rows,
+    await aliasesFor(
+      db,
+      rows.map((r) => r.id),
+    ),
+  );
 }
 
 async function eventCandidates(db: DbExecutor, name: string) {
@@ -105,13 +111,24 @@ async function eventCandidates(db: DbExecutor, name: string) {
       ),
     )
     .limit(100);
-  return withAliases(rows, await aliasesFor(db, rows.map((r) => r.id)));
+  return withAliases(
+    rows,
+    await aliasesFor(
+      db,
+      rows.map((r) => r.id),
+    ),
+  );
 }
 
 async function venueCandidates(db: DbExecutor, name: string) {
   const normalized = normalizeName(name);
   const rows = await db
-    .select({ id: venues.id, name: venues.name, city: venues.city, countryCode: venues.countryCode })
+    .select({
+      id: venues.id,
+      name: venues.name,
+      city: venues.city,
+      countryCode: venues.countryCode,
+    })
     .from(venues)
     .innerJoin(entities, eq(entities.id, venues.id))
     .where(
@@ -125,7 +142,13 @@ async function venueCandidates(db: DbExecutor, name: string) {
       ),
     )
     .limit(50);
-  return withAliases(rows, await aliasesFor(db, rows.map((r) => r.id)));
+  return withAliases(
+    rows,
+    await aliasesFor(
+      db,
+      rows.map((r) => r.id),
+    ),
+  );
 }
 
 type Resolved = { id: string; created: boolean; needsReview: boolean };
@@ -135,7 +158,8 @@ type Resolved = { id: string; created: boolean; needsReview: boolean };
 export async function resolveFestival(db: DbExecutor, name: string): Promise<Resolved> {
   const trimmed = name.trim();
   const result = resolveEntity(trimmed, await festivalCandidates(db, trimmed));
-  if (result.decision === "link") return { id: result.entityId, created: false, needsReview: false };
+  if (result.decision === "link")
+    return { id: result.entityId, created: false, needsReview: false };
   const id = await createEntity(db, "festival");
   await db.insert(festivals).values({
     id,
@@ -144,7 +168,11 @@ export async function resolveFestival(db: DbExecutor, name: string): Promise<Res
     slug: await uniqueSlug(db, "festival", slugify(trimmed)),
   });
   if (result.decision === "review") {
-    await queueMatchCandidates(db, { kind: "festival", subjectId: id, suggestions: result.suggestions });
+    await queueMatchCandidates(db, {
+      kind: "festival",
+      subjectId: id,
+      suggestions: result.suggestions,
+    });
   }
   return { id, created: true, needsReview: result.decision === "review" };
 }
@@ -215,7 +243,9 @@ export async function resolveEvent(
     if ((linked?.startsOn ?? null) === performedOn) {
       return { id: result.entityId, created: false, needsReview: false };
     }
-    suggestions = [{ id: result.entityId, score: 1, reason: "exact_name", matchedText: linked?.name ?? trimmed }];
+    suggestions = [
+      { id: result.entityId, score: 1, reason: "exact_name", matchedText: linked?.name ?? trimmed },
+    ];
   }
   const id = await createEntity(db, "event");
   await db.insert(events).values({
@@ -269,7 +299,11 @@ export async function resolveVenue(
     slug: await uniqueSlug(db, "venue", slugify([trimmed, city].filter(Boolean).join(" "))),
   });
   if (result.decision === "review") {
-    await queueMatchCandidates(db, { kind: "venue", subjectId: id, suggestions: result.suggestions });
+    await queueMatchCandidates(db, {
+      kind: "venue",
+      subjectId: id,
+      suggestions: result.suggestions,
+    });
   }
   return { id, created: true, needsReview: result.decision === "review" };
 }
@@ -316,7 +350,11 @@ export async function occasionLinksOf(db: DbExecutor, setId: string): Promise<Oc
     .from(djSets)
     .leftJoin(festivalEditions, eq(festivalEditions.id, djSets.festivalEditionId))
     .where(eq(djSets.id, setId));
-  const links: OccasionLinks = { festivalIds: new Set(), editionIds: new Set(), eventIds: new Set() };
+  const links: OccasionLinks = {
+    festivalIds: new Set(),
+    editionIds: new Set(),
+    eventIds: new Set(),
+  };
   if (row?.editionId) links.editionIds.add(row.editionId);
   if (row?.festivalId) links.festivalIds.add(row.festivalId);
   if (row?.eventId) links.eventIds.add(row.eventId);
@@ -337,16 +375,15 @@ export async function applyOccasion(
     return resolved.id;
   };
 
-  const venueId =
-    occasion?.venue
-      ? count(
-          await resolveVenue(db, {
-            name: occasion.venue,
-            city: occasion.city || null,
-            countryCode: occasion.country || null,
-          }),
-        )
-      : null;
+  const venueId = occasion?.venue
+    ? count(
+        await resolveVenue(db, {
+          name: occasion.venue,
+          city: occasion.city || null,
+          countryCode: occasion.country || null,
+        }),
+      )
+    : null;
 
   let festivalEditionId: string | null = null;
   let eventId: string | null = null;
@@ -355,7 +392,12 @@ export async function applyOccasion(
   if (occasion?.kind === "festival") {
     const festivalId = count(await resolveFestival(db, occasion.festival));
     festivalEditionId = count(
-      await resolveEdition(db, festivalId, Number(occasion.editionYear), occasion.editionLabel || null),
+      await resolveEdition(
+        db,
+        festivalId,
+        Number(occasion.editionYear),
+        occasion.editionLabel || null,
+      ),
     );
     if (occasion.stage) stageId = await resolveStage(db, { festivalEditionId }, occasion.stage);
     if (venueId) {
@@ -420,7 +462,9 @@ export async function occasionForEditor(db: DbExecutor, setId: string): Promise<
 async function setCounts(db: DbExecutor, where: ReturnType<typeof eq>) {
   const [row] = await db
     .select({
-      published: sql<number>`count(*) filter (where ${djSets.visibility} = 'published')`.mapWith(Number),
+      published: sql<number>`count(*) filter (where ${djSets.visibility} = 'published')`.mapWith(
+        Number,
+      ),
       indexable:
         sql<number>`count(*) filter (where ${djSets.visibility} = 'published' and ${djSets.indexable})`.mapWith(
           Number,

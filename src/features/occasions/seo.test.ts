@@ -13,7 +13,9 @@ import { slugify } from "@/lib/validation/common";
 
 describe("evaluateOccasionPage", () => {
   it("is private without a published set", () => {
-    expect(evaluateOccasionPage({ isMerged: false, publishedSets: 0, indexableSets: 0 })).toMatchObject({
+    expect(
+      evaluateOccasionPage({ isMerged: false, publishedSets: 0, indexableSets: 0 }),
+    ).toMatchObject({
       visibility: "draft",
       indexable: false,
     });
@@ -26,14 +28,18 @@ describe("evaluateOccasionPage", () => {
   });
 
   it("needs an indexed set to be indexed", () => {
-    expect(evaluateOccasionPage({ isMerged: false, publishedSets: 3, indexableSets: 0 }).indexable).toBe(false);
-    expect(evaluateOccasionPage({ isMerged: false, publishedSets: 2, indexableSets: 1 }).indexable).toBe(true);
+    expect(
+      evaluateOccasionPage({ isMerged: false, publishedSets: 3, indexableSets: 0 }).indexable,
+    ).toBe(false);
+    expect(
+      evaluateOccasionPage({ isMerged: false, publishedSets: 2, indexableSets: 1 }).indexable,
+    ).toBe(true);
   });
 
   it("never shows merged records", () => {
-    expect(evaluateOccasionPage({ isMerged: true, publishedSets: 5, indexableSets: 5 }).visibility).toBe(
-      "draft",
-    );
+    expect(
+      evaluateOccasionPage({ isMerged: true, publishedSets: 5, indexableSets: 5 }).visibility,
+    ).toBe("draft");
   });
 });
 
@@ -46,10 +52,15 @@ describe("names and addresses", () => {
   });
 
   it("keeps the brand out of titles", () => {
-    for (const title of [festivalSeoTitle("Qlimax"), eventSeoTitle("AME Club Brazil", "2025-03-08")]) {
+    for (const title of [
+      festivalSeoTitle("Qlimax"),
+      eventSeoTitle("AME Club Brazil", "2025-03-08"),
+    ]) {
       expect(title.toLowerCase()).not.toContain("taleofmusic");
     }
-    expect(eventSeoTitle("AME Club Brazil", "2025-03-08")).toBe("AME Club Brazil 2025 DJ Sets & Tracklists");
+    expect(eventSeoTitle("AME Club Brazil", "2025-03-08")).toBe(
+      "AME Club Brazil 2025 DJ Sets & Tracklists",
+    );
     expect(eventSeoTitle("AME Club Brazil", null)).toBe("AME Club Brazil DJ Sets & Tracklists");
   });
 

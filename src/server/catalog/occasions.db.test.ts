@@ -7,7 +7,11 @@ import type {
   SetFormValues,
 } from "@/features/set-editor/schema";
 import { emptyOccasion } from "@/features/set-editor/schema";
-import { getPublicEdition, getPublicEventBySlug, getPublicFestivalBySlug } from "@/server/catalog/occasion-pages";
+import {
+  getPublicEdition,
+  getPublicEventBySlug,
+  getPublicFestivalBySlug,
+} from "@/server/catalog/occasion-pages";
 import { resolveEvent, resolveVenue } from "@/server/catalog/occasions";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
 import {
@@ -94,7 +98,12 @@ describe("festival editions", () => {
       city: "Rotterdam",
       country: "nl",
     });
-    const second = await publishedSet({ kind: "festival", festival, editionYear: "2025", stage: "main stage" });
+    const second = await publishedSet({
+      kind: "festival",
+      festival,
+      editionYear: "2025",
+      stage: "main stage",
+    });
     const a = await setRow(first.setId);
     const b = await setRow(second.setId);
     expect(a.festivalEditionId).toBeTruthy();
@@ -110,7 +119,10 @@ describe("festival editions", () => {
     // Two published sets → the edition page is indexable; the venue came from the editor.
     expect(edition).toMatchObject({ visibility: "published", indexable: true });
     expect(edition?.venueId).toBe(a.venueId);
-    const [venue] = await db.select().from(venues).where(eq(venues.id, a.venueId ?? ""));
+    const [venue] = await db
+      .select()
+      .from(venues)
+      .where(eq(venues.id, a.venueId ?? ""));
     expect(venue).toMatchObject({ city: "Rotterdam", countryCode: "NL" });
   });
 
@@ -125,12 +137,7 @@ describe("festival editions", () => {
     const rows = await db
       .select({ slug: festivalEditions.slug })
       .from(festivalEditions)
-      .where(
-        eq(
-          festivalEditions.id,
-          (await setRow(weekend.setId)).festivalEditionId ?? "",
-        ),
-      );
+      .where(eq(festivalEditions.id, (await setRow(weekend.setId)).festivalEditionId ?? ""));
     expect(rows[0]?.slug).toBe("2025-weekend-2");
     expect((await setRow(other.setId)).festivalEditionId).not.toBe(
       (await setRow(weekend.setId)).festivalEditionId,
@@ -142,7 +149,11 @@ describe("festival editions", () => {
     const page = await getPublicFestivalBySlug(db, row?.slug ?? "");
     expect(page.kind).toBe("found");
     if (page.kind !== "found") return;
-    expect(page.page.editions.map((e) => e.slug).sort()).toEqual(["2024", "2025", "2025-weekend-2"]);
+    expect(page.page.editions.map((e) => e.slug).sort()).toEqual([
+      "2024",
+      "2025",
+      "2025-weekend-2",
+    ]);
     expect(page.page.indexable).toBe(true);
 
     const single = await getPublicEdition(db, row?.slug ?? "", "2024");
@@ -162,7 +173,11 @@ describe("festival editions", () => {
   });
 
   it("a similar festival name goes to review, never merged automatically", async () => {
-    await publishedSet({ kind: "festival", festival: `Harbour Light Festival ${tag}`, editionYear: "2025" });
+    await publishedSet({
+      kind: "festival",
+      festival: `Harbour Light Festival ${tag}`,
+      editionYear: "2025",
+    });
     const [typo] = await db
       .select()
       .from(festivals)
@@ -173,7 +188,9 @@ describe("festival editions", () => {
     const [item] = await db
       .select()
       .from(matchCandidates)
-      .where(and(eq(matchCandidates.subjectId, typo.id), eq(matchCandidates.candidateId, existing.id)));
+      .where(
+        and(eq(matchCandidates.subjectId, typo.id), eq(matchCandidates.candidateId, existing.id)),
+      );
     expect(item?.status).toBe("pending");
 
     // Merging moves the duplicate 2025 edition's sets into the existing 2025 edition.
@@ -196,13 +213,27 @@ describe("events", () => {
     const a = await publishedSet({ kind: "event", event: name, stage: "Room 2" }, "2025-03-08");
     const b = await publishedSet({ kind: "event", event: name }, "2025-03-08");
     const c = await publishedSet({ kind: "event", event: name }, "2025-04-12");
-    const [rowA, rowB, rowC] = [await setRow(a.setId), await setRow(b.setId), await setRow(c.setId)];
+    const [rowA, rowB, rowC] = [
+      await setRow(a.setId),
+      await setRow(b.setId),
+      await setRow(c.setId),
+    ];
     expect(rowB.eventId).toBe(rowA.eventId);
     // Another date is another night, not a duplicate.
     expect(rowC.eventId).not.toBe(rowA.eventId);
-    const [event] = await db.select().from(events).where(eq(events.id, rowA.eventId ?? ""));
-    expect(event).toMatchObject({ startsOn: "2025-03-08", visibility: "published", indexable: true });
-    const [stage] = await db.select().from(stages).where(eq(stages.id, rowA.stageId ?? ""));
+    const [event] = await db
+      .select()
+      .from(events)
+      .where(eq(events.id, rowA.eventId ?? ""));
+    expect(event).toMatchObject({
+      startsOn: "2025-03-08",
+      visibility: "published",
+      indexable: true,
+    });
+    const [stage] = await db
+      .select()
+      .from(stages)
+      .where(eq(stages.id, rowA.stageId ?? ""));
     expect(stage).toMatchObject({ name: "Room 2", eventId: rowA.eventId });
 
     const page = await getPublicEventBySlug(db, event?.slug ?? "");

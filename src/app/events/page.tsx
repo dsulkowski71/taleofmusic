@@ -55,7 +55,10 @@ export default async function EventsPage() {
           }
         />
       ) : (
-        <ul aria-label="Events" className="mt-8 max-w-4xl divide-y divide-border border-y border-border">
+        <ul
+          aria-label="Events"
+          className="mt-8 max-w-4xl divide-y divide-border border-y border-border"
+        >
           {events.map((event) => (
             <li
               key={event.slug}

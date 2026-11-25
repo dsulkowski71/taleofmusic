@@ -100,7 +100,12 @@ export async function mergeFestival(
   const targetEditions = await db
     .select()
     .from(festivalEditions)
-    .where(inArray(festivalEditions.id, (await liveEditionsOf(db, targetId)).map((e) => e.id)));
+    .where(
+      inArray(
+        festivalEditions.id,
+        (await liveEditionsOf(db, targetId)).map((e) => e.id),
+      ),
+    );
   for (const { id: editionId } of await liveEditionsOf(db, sourceId)) {
     const [edition] = await db
       .select()
@@ -221,7 +226,10 @@ export async function mergeVenue(
   if ((!target.city && source.city) || (!target.countryCode && source.countryCode)) {
     await db
       .update(venues)
-      .set({ city: target.city ?? source.city, countryCode: target.countryCode ?? source.countryCode })
+      .set({
+        city: target.city ?? source.city,
+        countryCode: target.countryCode ?? source.countryCode,
+      })
       .where(and(eq(venues.id, targetId)));
   }
   await moveNamesToAliases(db, {

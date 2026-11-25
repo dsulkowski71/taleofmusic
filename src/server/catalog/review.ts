@@ -65,10 +65,7 @@ export async function listPendingReviews(db: DbExecutor, limit = 100): Promise<R
     .select()
     .from(matchCandidates)
     .where(
-      and(
-        eq(matchCandidates.status, "pending"),
-        inArray(matchCandidates.kind, [...REVIEW_KINDS]),
-      ),
+      and(eq(matchCandidates.status, "pending"), inArray(matchCandidates.kind, [...REVIEW_KINDS])),
     )
     .orderBy(matchCandidates.createdAt)
     .limit(limit);

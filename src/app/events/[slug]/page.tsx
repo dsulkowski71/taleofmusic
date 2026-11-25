@@ -32,7 +32,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: occasionDescription({
       name: event.name,
       sets: event.sets.length,
-      extra: [event.startsOn ? formatDay(event.startsOn) : null, where].filter(Boolean).join(", ") || undefined,
+      extra:
+        [event.startsOn ? formatDay(event.startsOn) : null, where].filter(Boolean).join(", ") ||
+        undefined,
     }),
     path: `/events/${event.slug}`,
     noIndex: !event.indexable,

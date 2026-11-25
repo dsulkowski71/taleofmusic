@@ -59,7 +59,10 @@ export function OccasionSetList({ sets }: { sets: OccasionSet[] }) {
                   ) : null}
                 </span>
                 {set.performedOn ? (
-                  <time dateTime={set.performedOn} className="tabular text-sm text-muted-foreground">
+                  <time
+                    dateTime={set.performedOn}
+                    className="tabular text-sm text-muted-foreground"
+                  >
                     {dateFormatter.format(new Date(`${set.performedOn}T00:00:00Z`))}
                   </time>
                 ) : null}

@@ -150,46 +150,48 @@ export const emptyOccasion: OccasionValues = {
   country: "",
 };
 
-export const setFormSchema = z.object({
-  displayTitle: z
-    .string()
-    .trim()
-    .min(3, "Give the set a public name, e.g. “Artist – Event”.")
-    .max(300, "Use at most 300 characters."),
-  performers: z
-    .string()
-    .trim()
-    .min(1, "Add at least one performer.")
-    .max(1000)
-    .refine(
-      (value) => splitPerformers(value).length <= MAX_PERFORMERS,
-      `Add at most ${MAX_PERFORMERS} performers.`,
-    ),
-  performedOn: z
-    .string()
-    .trim()
-    .refine(
-      (value) => value === "" || isValidDate(value),
-      "Use a real date (YYYY-MM-DD), or leave it empty if it isn't confirmed.",
-    ),
-  /** Optional for older callers; the editor always sends it. Missing = not linked to any occasion. */
-  occasion: occasionSchema.optional(),
-  entries: z
-    .array(entrySchema)
-    .max(MAX_ENTRIES, `A tracklist can have at most ${MAX_ENTRIES} tracks.`),
-}).superRefine((form, ctx) => {
-  // A festival edition's year must agree with a confirmed performance date.
-  const occasion = form.occasion;
-  if (occasion?.kind === "festival" && form.performedOn && occasion.editionYear) {
-    if (form.performedOn.slice(0, 4) !== occasion.editionYear) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["occasion", "editionYear"],
-        message: "The edition year doesn't match the date the set was played.",
-      });
+export const setFormSchema = z
+  .object({
+    displayTitle: z
+      .string()
+      .trim()
+      .min(3, "Give the set a public name, e.g. “Artist – Event”.")
+      .max(300, "Use at most 300 characters."),
+    performers: z
+      .string()
+      .trim()
+      .min(1, "Add at least one performer.")
+      .max(1000)
+      .refine(
+        (value) => splitPerformers(value).length <= MAX_PERFORMERS,
+        `Add at most ${MAX_PERFORMERS} performers.`,
+      ),
+    performedOn: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === "" || isValidDate(value),
+        "Use a real date (YYYY-MM-DD), or leave it empty if it isn't confirmed.",
+      ),
+    /** Optional for older callers; the editor always sends it. Missing = not linked to any occasion. */
+    occasion: occasionSchema.optional(),
+    entries: z
+      .array(entrySchema)
+      .max(MAX_ENTRIES, `A tracklist can have at most ${MAX_ENTRIES} tracks.`),
+  })
+  .superRefine((form, ctx) => {
+    // A festival edition's year must agree with a confirmed performance date.
+    const occasion = form.occasion;
+    if (occasion?.kind === "festival" && form.performedOn && occasion.editionYear) {
+      if (form.performedOn.slice(0, 4) !== occasion.editionYear) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["occasion", "editionYear"],
+          message: "The edition year doesn't match the date the set was played.",
+        });
+      }
     }
-  }
-});
+  });
 
 export type SetFormValues = z.infer<typeof setFormSchema>;
 

@@ -127,7 +127,10 @@ describe("occasion", () => {
   };
 
   it("needs a festival name and year for a festival", () => {
-    const missing = setFormSchema.safeParse({ ...base, occasion: { ...occasion, kind: "festival" } });
+    const missing = setFormSchema.safeParse({
+      ...base,
+      occasion: { ...occasion, kind: "festival" },
+    });
     expect(missing.success).toBe(false);
     const ok = setFormSchema.safeParse({
       ...base,
@@ -146,17 +149,29 @@ describe("occasion", () => {
   });
 
   it("needs an event name, and a stage only with a festival or event", () => {
-    expect(setFormSchema.safeParse({ ...base, occasion: { ...occasion, kind: "event" } }).success).toBe(false);
-    expect(setFormSchema.safeParse({ ...base, occasion: { ...occasion, stage: "Main" } }).success).toBe(false);
+    expect(
+      setFormSchema.safeParse({ ...base, occasion: { ...occasion, kind: "event" } }).success,
+    ).toBe(false);
+    expect(
+      setFormSchema.safeParse({ ...base, occasion: { ...occasion, stage: "Main" } }).success,
+    ).toBe(false);
   });
 
   it("needs a venue name before city or country, and a two-letter country", () => {
-    expect(setFormSchema.safeParse({ ...base, occasion: { ...occasion, city: "Amsterdam" } }).success).toBe(false);
     expect(
-      setFormSchema.safeParse({ ...base, occasion: { ...occasion, venue: "Ziggo Dome", country: "NLD" } }).success,
+      setFormSchema.safeParse({ ...base, occasion: { ...occasion, city: "Amsterdam" } }).success,
     ).toBe(false);
     expect(
-      setFormSchema.safeParse({ ...base, occasion: { ...occasion, venue: "Ziggo Dome", country: "NL" } }).success,
+      setFormSchema.safeParse({
+        ...base,
+        occasion: { ...occasion, venue: "Ziggo Dome", country: "NLD" },
+      }).success,
+    ).toBe(false);
+    expect(
+      setFormSchema.safeParse({
+        ...base,
+        occasion: { ...occasion, venue: "Ziggo Dome", country: "NL" },
+      }).success,
     ).toBe(true);
   });
 });

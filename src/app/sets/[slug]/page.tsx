@@ -182,7 +182,10 @@ export default async function SetPage({ params }: Props) {
               <dt className="text-muted-foreground">{set.festival ? "Festival" : "Event"}</dt>
               <dd className="font-semibold">
                 {occasion.path ? (
-                  <Link href={occasion.path as Route} className="hover:text-primary hover:underline">
+                  <Link
+                    href={occasion.path as Route}
+                    className="hover:text-primary hover:underline"
+                  >
                     {occasion.label}
                   </Link>
                 ) : (

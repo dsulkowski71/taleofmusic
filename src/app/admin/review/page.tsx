@@ -39,7 +39,13 @@ function recordLink(kind: ReviewKind, record: { id: string; slug: string }): Rou
   }
 }
 
-function RecordName({ kind, record }: { kind: ReviewKind; record: { id: string; slug: string; name: string } }) {
+function RecordName({
+  kind,
+  record,
+}: {
+  kind: ReviewKind;
+  record: { id: string; slug: string; name: string };
+}) {
   const href = recordLink(kind, record);
   return href ? (
     <Link href={href} className="font-semibold hover:text-primary">

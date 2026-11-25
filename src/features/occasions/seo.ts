@@ -24,9 +24,7 @@ export function evaluateOccasionPage(stats: OccasionStats): {
   if (stats.isMerged) reasons.push("Merged into another record (duplicate).");
   if (!visible && !stats.isMerged) reasons.push("No published set yet.");
   if (visible && stats.publishedSets < MIN_SETS_FOR_OCCASION_INDEXING) {
-    reasons.push(
-      `Thin page: needs at least ${MIN_SETS_FOR_OCCASION_INDEXING} published sets.`,
-    );
+    reasons.push(`Thin page: needs at least ${MIN_SETS_FOR_OCCASION_INDEXING} published sets.`);
   }
   if (visible && stats.indexableSets === 0) {
     reasons.push("None of its sets is indexed yet.");
@@ -44,7 +42,11 @@ export function editionName(festival: string, year: number, label: string | null
 }
 
 /** Slug of an edition within its festival: "2025" or "2025-weekend-2". */
-export function editionSlugBase(year: number, label: string | null, slugify: (v: string) => string) {
+export function editionSlugBase(
+  year: number,
+  label: string | null,
+  slugify: (v: string) => string,
+) {
   return label ? slugify(`${year} ${label}`) : String(year);
 }
 
@@ -67,7 +69,9 @@ export function occasionDescription(input: { name: string; sets: number; extra?:
 }
 
 /** "Amsterdam, NL" — only the parts that are known. */
-export function placeLabel(venue: { name: string; city: string | null; countryCode: string | null } | null) {
+export function placeLabel(
+  venue: { name: string; city: string | null; countryCode: string | null } | null,
+) {
   if (!venue) return null;
   const where = [venue.city, venue.countryCode].filter(Boolean).join(", ");
   return where ? `${venue.name}, ${where}` : venue.name;

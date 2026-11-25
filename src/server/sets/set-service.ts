@@ -85,7 +85,10 @@ async function refreshCatalog(
   const artistIds = new Set([...after.artistIds, ...(before?.artistIds ?? [])]);
   for (const id of trackIds) await refreshTrackPublication(db, id);
   for (const id of artistIds) await refreshArtistPublication(db, id);
-  await refreshOccasions(db, before ? mergeLinks(after.occasions, before.occasions) : after.occasions);
+  await refreshOccasions(
+    db,
+    before ? mergeLinks(after.occasions, before.occasions) : after.occasions,
+  );
 }
 
 async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: SetFormValues) {

@@ -20,7 +20,8 @@ import type { DbExecutor } from "@/server/db/types";
  * and old addresses redirect to the record that replaced them.
  */
 
-type Lookup<T> = { kind: "found"; page: T } | { kind: "redirect"; path: string } | { kind: "not_found" };
+type Lookup<T> =
+  { kind: "found"; page: T } | { kind: "redirect"; path: string } | { kind: "not_found" };
 
 export type PlaceInfo = { name: string; city: string | null; countryCode: string | null } | null;
 
@@ -76,7 +77,12 @@ async function setsWhere(db: DbExecutor, where: ReturnType<typeof eq>): Promise<
     })
     .from(djSetArtists)
     .innerJoin(artists, eq(artists.id, djSetArtists.artistId))
-    .where(inArray(djSetArtists.djSetId, rows.map((r) => r.id)))
+    .where(
+      inArray(
+        djSetArtists.djSetId,
+        rows.map((r) => r.id),
+      ),
+    )
     .orderBy(asc(djSetArtists.position));
   return rows.map(({ id, ...row }) => ({
     ...row,
@@ -214,9 +220,7 @@ export async function getPublicEdition(
       .select({ slug: festivalEditions.slug, festivalSlug: festivals.slug })
       .from(festivalEditions)
       .innerJoin(festivals, eq(festivals.id, festivalEditions.festivalId))
-      .where(
-        and(eq(festivalEditions.id, targetId), eq(festivalEditions.visibility, "published")),
-      );
+      .where(and(eq(festivalEditions.id, targetId), eq(festivalEditions.visibility, "published")));
     return target
       ? { kind: "redirect", path: `/festivals/${target.festivalSlug}/${target.slug}` }
       : { kind: "not_found" };
@@ -298,9 +302,10 @@ export async function listPublicFestivals(db: DbExecutor, limit = 200) {
     .select({
       slug: festivals.slug,
       name: festivals.name,
-      editions: sql<number>`count(distinct ${festivalEditions.id}) filter (where ${festivalEditions.visibility} = 'published')`.mapWith(
-        Number,
-      ),
+      editions:
+        sql<number>`count(distinct ${festivalEditions.id}) filter (where ${festivalEditions.visibility} = 'published')`.mapWith(
+          Number,
+        ),
     })
     .from(festivals)
     .leftJoin(festivalEditions, eq(festivalEditions.festivalId, festivals.id))

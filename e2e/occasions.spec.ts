@@ -31,7 +31,9 @@ async function createSet(
   await page.goto("/admin/sets/new");
   await page
     .getByLabel("Link to the set")
-    .fill(`https://www.mixcloud.com/occasion-dj/${run}-${performer.toLowerCase().replace(/\W+/g, "-")}/`);
+    .fill(
+      `https://www.mixcloud.com/occasion-dj/${run}-${performer.toLowerCase().replace(/\W+/g, "-")}/`,
+    );
   await page.getByRole("button", { name: "Load details" }).click();
   await page.getByLabel("Paste a tracklist").fill(tracklist);
   await page.getByRole("button", { name: "Add tracks", exact: true }).click();
@@ -101,7 +103,9 @@ test.describe("public pages", () => {
     await expect(page).toHaveTitle(`${festival} 2025 DJ Sets & Tracklists`);
     // Two published, indexed sets: the edition is indexed.
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
-    await expect(page.getByRole("region", { name: "Main Stage" }).getByRole("listitem")).toHaveCount(2);
+    await expect(
+      page.getByRole("region", { name: "Main Stage" }).getByRole("listitem"),
+    ).toHaveCount(2);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
