@@ -10,13 +10,7 @@ import { Input } from "@/components/ui/input";
  * Name an ID straight from the home page: artist and title, no account needed. It becomes a
  * suggestion like any other and waits for a moderator.
  */
-export function QuickIdForm({
-  setId,
-  position,
-}: {
-  setId: string;
-  position: number;
-}) {
+export function QuickIdForm({ setId, position }: { setId: string; position: number }) {
   const id = useId();
   const [state, action, pending] = useActionState<FormState, FormData>(
     submitSuggestionAction,
