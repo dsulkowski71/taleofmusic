@@ -116,11 +116,10 @@ export default async function TrackPage({ params }: Props) {
   ]);
   // The sets' embeds, so Play can start each set right here from the track's moment.
   const playables = new Map(
-    (await summarizeSets(db, [...new Set(track.appearances.map((a) => a.setId))])).flatMap(
-      (set) =>
-        set.playable
-          ? [[track.appearances.find((a) => a.setSlug === set.slug)!.setId, set.playable] as const]
-          : [],
+    (await summarizeSets(db, [...new Set(track.appearances.map((a) => a.setId))])).flatMap((set) =>
+      set.playable
+        ? [[track.appearances.find((a) => a.setSlug === set.slug)!.setId, set.playable] as const]
+        : [],
     ),
   );
   const links = linkMap[track.slug] ?? [];
