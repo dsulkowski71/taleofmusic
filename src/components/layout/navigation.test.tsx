@@ -18,7 +18,7 @@ describe("MainNav", () => {
   it("lists all sections and marks the current one", () => {
     render(<MainNav />);
     const nav = screen.getByRole("navigation", { name: "Main", hidden: true });
-    for (const name of ["Discover", "DJ Sets", "Artists", "Festivals", "Tracks", "ID Hunter"]) {
+    for (const name of ["DJ Sets", "Genres", "Artists", "Festivals", "Tracks", "ID Hunter"]) {
       expect(nav).toHaveTextContent(name);
     }
     expect(screen.getByRole("link", { name: "DJ Sets", hidden: true })).toHaveAttribute(
