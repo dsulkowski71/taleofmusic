@@ -209,6 +209,27 @@ export function pickBestTracklist(
       score: tracklistScore(proposals) * (comment.byUploader ? 1.1 : 1),
     });
   }
+  // Long tracklists are often posted in several comments by the same person: read them together.
+  const byAuthor = new Map<string, string[]>();
+  for (const comment of comments) {
+    if (!comment.author) continue;
+    byAuthor.set(comment.author, [...(byAuthor.get(comment.author) ?? []), comment.text]);
+  }
+  for (const [author, texts] of byAuthor) {
+    if (texts.length < 2) continue;
+    const proposals = parseTracklistFromText(texts.join("\n\n"), { origin: "comment" });
+    if (proposals.length < 3) continue;
+    const timed = proposals.every((p) => p.startSeconds !== null);
+    const ordered = timed
+      ? [...proposals].sort((a, b) => (a.startSeconds ?? 0) - (b.startSeconds ?? 0))
+      : proposals;
+    candidates.push({
+      origin: "comment",
+      author,
+      proposals: ordered,
+      score: tracklistScore(ordered) * 0.95,
+    });
+  }
   const [best] = candidates.sort((a, b) => b.score - a.score);
   return best ?? { origin: "none", author: null, proposals: [], score: 0 };
 }

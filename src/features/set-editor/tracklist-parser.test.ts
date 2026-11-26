@@ -193,3 +193,37 @@ describe("timestamps", () => {
     expect(formatTimestamp(0)).toBe("0:00");
   });
 });
+
+describe("parseTracklistFromText — tracklists as people write them on YouTube", () => {
+  it("reads a plain Artist - Title list under a Tracklist heading", () => {
+    const text = [
+      "Recorded live at the festival. Thanks for watching!",
+      "",
+      "Tracklist:",
+      "Adriatique - Disappear",
+      "Kevin de Vries - Dance With Me",
+      "Anyma - Eternity",
+      "ID - ID",
+      "",
+      "Follow us - on all platforms",
+    ].join("\n");
+    const proposals = parseTracklistFromText(text);
+    expect(proposals.map((p) => p.title)).toEqual(["Disappear", "Dance With Me", "Eternity", null]);
+  });
+
+  it("reads a long plain list without a heading, but not prose with a dash", () => {
+    const list = Array.from({ length: 6 }, (_, i) => `Artist ${i} - Title ${i}`).join("\n");
+    expect(parseTracklistFromText(list)).toHaveLength(6);
+    expect(parseTracklistFromText("Live from Ibiza - what a night\nBig thanks - to all")).toEqual([]);
+  });
+
+  it("understands emoji bullets and times written with dots", () => {
+    const text = "🎵 00:00 Artist A - First\n► 03.45 Artist B - Second\n1.02.03 Artist C - Third";
+    const proposals = parseTracklistFromText(text);
+    expect(proposals.map((p) => [p.startSeconds, p.artist])).toEqual([
+      [0, "Artist A"],
+      [225, "Artist B"],
+      [3723, "Artist C"],
+    ]);
+  });
+});

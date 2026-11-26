@@ -92,6 +92,12 @@ export function splitVersion(raw: string): { title: string; version: string | nu
 function prepareLine(line: string): string {
   return line
     .replace(MARKDOWN_LINK, "$1")
+    // Emoji and symbols before the line ("🎵 00:00 …", "► Artist - Title").
+    .replace(/^[^\p{L}\p{N}[(#=~+\-–—•*·>]+/u, "")
+    // "12.30 Artist - Title" / "1.02.03 …": times written with dots.
+    .replace(/^(\d{1,2})\.(\d{2})(?:\.(\d{2}))?(?=\s)/, (_m, a: string, b: string, c?: string) =>
+      c ? `${a}:${b}:${c}` : `${a}:${b}`,
+    )
     .replace(BARE_URL, " ")
     .replace(/\*\*|__|`/g, "")
     .replace(/\s+/g, " ")
@@ -198,6 +204,39 @@ function parseLineParts(line: string, options: Required<ParseOptions>): TrackPro
   };
 }
 
+const TRACKLIST_HEADING = /^\W*(track\s*-?\s*list|tracks|set\s*list|tl|playlist)\b[^\n]{0,40}$/i;
+
+/**
+ * Lines of plain "Artist - Title" tracklists (no numbers, no times) in descriptions and comments:
+ * a run of lines under a "Tracklist" heading, or a run of at least five lines that nearly all read
+ * as "Artist - Title". Ordinary prose with the odd dash stays out.
+ */
+function plainTracklistLines(lines: string[], options: Required<ParseOptions>): Set<number> {
+  const result = new Set<number>();
+  const looksLikeTrack = (line: string) => {
+    const p = parseLineParts(line, { ...options, lenient: true });
+    return Boolean(p && (p.artist || p.title) && line.trim().length <= 160);
+  };
+  let start = 0;
+  while (start < lines.length) {
+    while (start < lines.length && !lines[start]!.trim()) start += 1;
+    let end = start;
+    while (end < lines.length && lines[end]!.trim()) end += 1;
+    const block = lines.slice(start, end);
+    const previous = lines.slice(Math.max(0, start - 2), start).join(" ");
+    const headed = TRACKLIST_HEADING.test(previous.trim()) || TRACKLIST_HEADING.test(block[0]?.trim() ?? "");
+    const tracky = block.map(looksLikeTrack);
+    const count = tracky.filter(Boolean).length;
+    if ((headed && count >= 3) || (count >= 5 && count >= block.length * 0.7)) {
+      tracky.forEach((ok, i) => {
+        if (ok) result.add(start + i);
+      });
+    }
+    start = end;
+  }
+  return result;
+}
+
 /**
  * Turns free text into tracklist proposals. Understands, among others:
  *   "00:00 Artist - Title (Extended Mix)", "[04:35] Artist – Title", "1:02:03 - ID - ID",
@@ -214,12 +253,17 @@ export function parseTracklistFromText(
     origin: options.origin ?? "description",
     lenient: options.lenient ?? false,
   };
+  const lines = text.split(/\r?\n/).slice(0, MAX_LINES);
+  const plainBlock = resolved.lenient ? new Set<number>() : plainTracklistLines(lines, resolved);
   const proposals: TrackProposal[] = [];
-  for (const line of text.split(/\r?\n/).slice(0, MAX_LINES)) {
-    const proposal = parseLine(line, resolved);
+  lines.forEach((line, index) => {
+    if (proposals.length >= MAX_PROPOSALS) return;
+    const proposal = parseLine(
+      line,
+      plainBlock.has(index) ? { ...resolved, lenient: true } : resolved,
+    );
     if (proposal) proposals.push(proposal);
-    if (proposals.length >= MAX_PROPOSALS) break;
-  }
+  });
   const tracks = proposals.filter((p) => p.artist && p.title).length;
   const ids = proposals.filter((p) => p.identification === "unidentified").length;
   return tracks + ids >= MIN_TRACKS_FOR_TRACKLIST || (resolved.lenient && proposals.length > 0)
