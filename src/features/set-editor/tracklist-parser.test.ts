@@ -69,6 +69,21 @@ describe("parseTracklistFromText — other common formats", () => {
     ]);
   });
 
+  it("drops record labels and similar notes in square brackets after the title", () => {
+    const rows = parseTracklistFromText(
+      [
+        "04:00 Kaskade - Disarm You (Illenium Remix) [ASTRALWERKS (UMG)]",
+        "08:00 Armin van Buuren - Blah Blah Blah [ARMIND (ARMADA)] [Free Download]",
+        "12:00 Gareth Emery - Concrete Angel [Extended Mix]",
+      ].join("\n"),
+    );
+    expect(rows.map(row)).toEqual([
+      [240, "Kaskade", "Disarm You", "Illenium Remix"],
+      [480, "Armin van Buuren", "Blah Blah Blah", null],
+      [720, "Gareth Emery", "Concrete Angel", "Extended Mix"],
+    ]);
+  });
+
   it("drops marks like “=” before the artist", () => {
     const rows = parseTracklistFromText(
       [

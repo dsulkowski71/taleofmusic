@@ -14,6 +14,7 @@ import { evaluateTrackPage } from "@/features/artists/seo";
 import { parseArtistCredits, parseRemixCredits, type CreditRole } from "@/features/tracks/credits";
 import { normalizeName } from "@/lib/text/normalize";
 import { slugify, slugSchema } from "@/lib/validation/common";
+import { splitVersion, stripLabel } from "@/features/set-editor/tracklist-parser";
 import {
   artists,
   djSets,
@@ -297,13 +298,51 @@ export async function rebuildTrackFamilies(
   let rowsLinked = 0;
   for (const row of unlinked) {
     const artist = row.artist?.replace(/^[=•*·>~+]+\s*/, "").trim();
-    const title = row.title?.trim();
+    const title = row.title ? stripLabel(row.title) : "";
+    const version = row.version ? stripLabel(row.version) : "";
     if (!artist || !title || /^id$/i.test(artist) || /^id$/i.test(title)) continue;
-    const track = await resolveTrack(db, { artist, title, version: row.version?.trim() || null });
+    const track = await resolveTrack(db, { artist, title, version: version || null });
     await db
       .update(tracklistEntries)
-      .set({ trackId: track.trackId, rawArtist: artist })
+      .set({ trackId: track.trackId, rawArtist: artist, rawTitle: title, rawVersion: version || null })
       .where(eq(tracklistEntries.id, row.id));
+    touched.add(track.trackId);
+    rowsLinked += 1;
+  }
+  for (const trackId of touched) await refreshTrackPublication(db, trackId);
+
+  // Labels left in titles of rows that already have a track ("Title [LABEL]"): clean the
+  // row and move it to the track without the label (the old one then has no sets and hides).
+  const labelled = await db
+    .select({
+      id: tracklistEntries.id,
+      trackId: tracklistEntries.trackId,
+      artist: tracklistEntries.rawArtist,
+      title: tracklistEntries.rawTitle,
+      version: tracklistEntries.rawVersion,
+    })
+    .from(tracklistEntries)
+    .where(
+      and(
+        ne(tracklistEntries.identification, "unidentified"),
+        sql`${tracklistEntries.rawTitle} ~ '\\]\\s*$'`,
+      ),
+    );
+  for (const row of labelled) {
+    if (!row.title || !row.artist) continue;
+    const split = splitVersion(row.title);
+    const version = row.version ? stripLabel(row.version) : split.version;
+    if (split.title === row.title && version === row.version) continue;
+    const track = await resolveTrack(db, {
+      artist: row.artist,
+      title: split.title,
+      version: version || null,
+    });
+    await db
+      .update(tracklistEntries)
+      .set({ trackId: track.trackId, rawTitle: split.title, rawVersion: version || null })
+      .where(eq(tracklistEntries.id, row.id));
+    if (row.trackId) touched.add(row.trackId);
     touched.add(track.trackId);
     rowsLinked += 1;
   }

@@ -1,4 +1,5 @@
 import { isGenreSlug } from "@/features/genres/genres";
+import { stripLabel } from "@/features/set-editor/tracklist-parser";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
@@ -135,8 +136,8 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
     // remixes and mashups). Whether the row is verified is kept separately and shown as such.
     let trackId: string | null = null;
     const artist = cleanArtist(entry.artist);
-    const title = smartCase(entry.title ?? "");
-    const version = smartCase(entry.version ?? "");
+    const title = smartCase(stripLabel(entry.title ?? ""));
+    const version = smartCase(stripLabel(entry.version ?? ""));
     if (!entry.isId && artist && title) {
       const track = await resolveTrack(db, {
         artist,

@@ -63,8 +63,23 @@ const DECORATION = /^[\s|•·*_~]+|[\s|•·*_~]+$/g;
 const clean = (value: string) => value.replace(/\s+/g, " ").replace(DECORATION, "").trim();
 const isIdValue = (value: string) => ID_VALUES.has(value.toLowerCase());
 
+/**
+ * Drops what tracklists add after a title in square brackets — the record label
+ * ("[ASTRALWERKS (UMG)]", "[REVEALED]"), "[Free Download]" and the like. Square brackets that
+ * name a version ("[Extended Mix]") stay: they are the track's version.
+ */
+export function stripLabel(text: string): string {
+  let result = text;
+  for (;;) {
+    const match = /^(.*?)\s*\[([^\]]*)\]\s*$/.exec(result);
+    if (!match || match[1] === undefined || VERSION_WORDS.test(match[2] ?? "")) return result.trim();
+    result = match[1];
+  }
+}
+
 /** Splits "Title (Someone Remix)" into title and version when the last brackets name a version. */
-export function splitVersion(text: string): { title: string; version: string | null } {
+export function splitVersion(raw: string): { title: string; version: string | null } {
+  const text = stripLabel(raw);
   const match = /^(.*?)\s*[([]([^()[\]]+)[)\]]\s*$/.exec(text);
   if (match?.[1] && match[2] && VERSION_WORDS.test(match[2])) {
     return { title: match[1].trim(), version: match[2].trim() };
