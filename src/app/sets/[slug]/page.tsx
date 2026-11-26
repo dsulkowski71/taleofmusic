@@ -206,7 +206,7 @@ export default async function SetPage({ params, searchParams }: Props) {
       </nav>
 
       <header className="mt-6 border-b border-border pb-8">
-        <h1 className="font-display max-w-4xl text-3xl leading-[1.05] text-balance sm:text-4xl lg:text-5xl">
+        <h1 className="font-display text-2xl leading-tight sm:text-3xl xl:text-4xl">
           {/* The dash stays at the end of a line, never at the start of the next one. */}
           {heading.replace(/ ([-–—]) /g, "\u00a0$1 ")}
         </h1>
