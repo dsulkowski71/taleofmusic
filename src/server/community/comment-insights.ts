@@ -2,7 +2,7 @@ import { and, asc, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { analyzeComments, crowdByPosition } from "@/features/set-editor/comment-insights";
 import { youtubeAdapter } from "@/server/import/adapters/youtube";
 import type { SourceMetadata } from "@/server/import/types";
-import { djSets, setMoments, setSources, tracklistEntries } from "@/server/db/schema";
+import { djSets, idRequests, setMoments, setSources, tracklistEntries } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
 import { createSubmission } from "@/server/community/submissions";
 import { YOUTUBE_DATA_MAX_DAYS } from "@/server/maintenance/platform-data";
@@ -111,7 +111,23 @@ export async function crowdForSet(
     (latest, m) => (!latest || m.fetchedAt > latest ? m.fetchedAt : latest),
     null,
   );
-  return { rows: Object.fromEntries(crowdByPosition(entries, moments)), fetchedAt };
+  const rows: Record<number, { asked: number; loved: number }> = Object.fromEntries(
+    crowdByPosition(entries, moments),
+  );
+  // Plus visitors who pressed "I want to know too" here.
+  try {
+    const requests = await db
+      .select({ position: idRequests.position, asks: idRequests.asks })
+      .from(idRequests)
+      .where(eq(idRequests.djSetId, setId));
+    for (const r of requests) {
+      const row = rows[r.position] ?? { asked: 0, loved: 0 };
+      rows[r.position] = { ...row, asked: row.asked + r.asks };
+    }
+  } catch (error) {
+    console.error("[comments] could not load ID requests", error);
+  }
+  return { rows, fetchedAt };
 }
 
 const lastTried = new Map<string, number>();

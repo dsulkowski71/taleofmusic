@@ -19,7 +19,7 @@ export type IdCard = {
   after: string | null;
   /** Suggestions waiting for a moderator. */
   suggestions: number;
-  /** People asking in the YouTube comments what plays there. */
+  /** People asking what plays there: YouTube comments plus Ask too on this site. */
   asking: number;
 };
 
@@ -105,13 +105,15 @@ async function loadIdBoard(
           WHERE m.dj_set_id = s.id AND e.start_seconds IS NOT NULL
             AND m.seconds >= e.start_seconds
             AND m.seconds < COALESCE((SELECT MIN(n.start_seconds) FROM tracklist_entries n
-              WHERE n.dj_set_id = s.id AND n.start_seconds > e.start_seconds), 2147483647)), 0)`
+              WHERE n.dj_set_id = s.id AND n.start_seconds > e.start_seconds), 2147483647)), 0)
+          + COALESCE((SELECT r.asks FROM id_requests r
+              WHERE r.dj_set_id = s.id AND r.position = e.position), 0)`
             : sql`0`
         } AS asking
       FROM tracklist_entries e
       JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
       WHERE e.identification = 'unidentified' ${inGenre}
-      -- Most wanted first: the IDs people ask about in the comments.
+      -- Most wanted first: the IDs people ask about (comments and Ask too).
       ORDER BY asking DESC, s.published_at DESC NULLS LAST, e.position
       LIMIT ${limit}`),
     db.execute<{ n: number }>(sql`

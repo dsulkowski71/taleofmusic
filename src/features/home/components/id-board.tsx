@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuickIdForm } from "@/features/home/components/quick-id-form";
 import { EmbedFrame } from "@/features/player/embed-frame";
+import { AskTooButton } from "@/features/community/components/ask-too-button";
 import { usePlayer } from "@/features/player/player";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import type { IdCard } from "@/server/community/id-board";
@@ -98,14 +99,12 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
                         <span className="tabular shrink-0 rounded-full bg-black px-2.5 py-0.5 text-xs font-bold text-white">
                           ID
                         </span>
-                        {card.asking > 0 ? (
-                          <span
-                            className="tabular shrink-0 rounded-full bg-signal px-2 py-0.5 text-xs font-bold"
-                            title="People asking in the YouTube comments"
-                          >
-                            {card.asking} asking
-                          </span>
-                        ) : null}
+                        <AskTooButton
+                          setId={card.setId}
+                          position={card.position}
+                          asking={card.asking}
+                          label={`track ${card.position} of ${card.setTitle}`}
+                        />
                         <Link
                           href={`/sets/${card.setSlug}` as Route}
                           className="truncate text-sm font-semibold hover:underline"

@@ -7,6 +7,7 @@ import { youtubeTimeLink } from "@/features/dj-sets/seo";
 import { mediaPlatformNames, searchLinks } from "@/features/tracks/media-links";
 import type { AcceptedMediaLink } from "@/server/community/media-links";
 import { TimeButton } from "@/features/player/time-button";
+import { AskTooButton } from "@/features/community/components/ask-too-button";
 import { AddToPlaylistButton } from "@/features/playlist/add-to-playlist-button";
 import type { PlayableSet } from "@/features/player/types";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
@@ -156,11 +157,16 @@ export function Tracklist({
                     {playStyleBadges[entry.playStyle]}
                   </span>
                 ) : null}
-                {isId && (crowd[entry.position]?.asked ?? 0) > 0 ? (
-                  <span
-                    className="ml-2 inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-black"
-                    title="People asking in the YouTube comments what plays here"
-                  >
+                {isId && actions ? (
+                  <AskTooButton
+                    setId={actions.setId}
+                    position={entry.position}
+                    asking={crowd[entry.position]?.asked ?? 0}
+                    label={`track ${entry.position}`}
+                    className="ml-2 h-7 align-middle"
+                  />
+                ) : isId && (crowd[entry.position]?.asked ?? 0) > 0 ? (
+                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-black">
                     <MessageCircleQuestion className="size-3.5" aria-hidden="true" />
                     {crowd[entry.position]!.asked} asking
                   </span>

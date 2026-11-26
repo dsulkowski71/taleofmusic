@@ -110,20 +110,19 @@ export default async function HomePage() {
 
         <IdBoard cards={ids.cards} />
 
-        <FreshTracklists initial={sets} />
-
-        <div className="columns-1 gap-6 md:columns-2 xl:columns-3">
+        {/* Four equal panels in one row on wide screens, two on tablets. */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
           {families.length > 0 ? (
             <section
               aria-labelledby="remixed-heading"
-              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+              className="flex flex-col rounded-2xl bg-card p-5"
             >
               <h2 id="remixed-heading" className="text-xl font-bold sm:text-2xl">
                 Most remixed
               </h2>
               <p className="text-sm text-muted-foreground">Tracks played in the most versions.</p>
               <ol className="mt-3 divide-y divide-border px-0">
-                {families.map((track, index) => (
+                {families.slice(0, 5).map((track, index) => (
                   <li key={track.slug} className="flex items-center gap-3 py-3">
                     <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
                     <span className="min-w-0 flex-1">
@@ -145,14 +144,14 @@ export default async function HomePage() {
           {charts && charts.mashupTracks.length > 0 ? (
             <section
               aria-labelledby="mashups-heading"
-              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+              className="flex flex-col rounded-2xl bg-card p-5"
             >
               <h2 id="mashups-heading" className="text-xl font-bold sm:text-2xl">
                 Mashup favourites
               </h2>
               <p className="text-sm text-muted-foreground">Tracks DJs mash up most.</p>
               <ol className="mt-3 divide-y divide-border px-0">
-                {charts.mashupTracks.slice(0, 6).map((track, index) => (
+                {charts.mashupTracks.slice(0, 5).map((track, index) => (
                   <li key={track.slug} className="flex items-center gap-3 py-3">
                     <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
                     <span className="min-w-0 flex-1">
@@ -172,47 +171,21 @@ export default async function HomePage() {
               </ol>
             </section>
           ) : null}
-          {charts && charts.recentlyIdentified.length > 0 ? (
-            <section
-              aria-labelledby="solved-heading"
-              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
-            >
-              <h2 id="solved-heading" className="text-lg font-bold">
-                Just identified
-              </h2>
-              <ul className="mt-3 space-y-3">
-                {charts.recentlyIdentified.slice(0, 5).map((item) => (
-                  <li key={`${item.setSlug}-${item.position}-${item.title}`} className="text-sm">
-                    <span className="mr-1.5 rounded-full bg-black px-1.5 py-0.5 text-[11px] font-bold text-white line-through decoration-signal decoration-2">
-                      ID
-                    </span>
-                    <b>{item.artist}</b> – {item.title}
-                    <Link
-                      href={`/sets/${item.setSlug}` as Route}
-                      className="block truncate text-muted-foreground hover:underline"
-                    >
-                      in {item.setTitle}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
           {charts && charts.topTracks.length > 0 ? (
             <section
               aria-labelledby="top-heading"
-              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+              className="flex flex-col rounded-2xl bg-card p-5"
             >
               <div className="flex items-baseline justify-between gap-4">
                 <h2 id="top-heading" className="text-xl font-bold sm:text-2xl">
-                  Top tracks in sets
+                  Top tracks
                 </h2>
                 <Link href="/charts" className="text-sm font-semibold text-primary hover:underline">
                   All charts
                 </Link>
               </div>
               <ol className="mt-3">
-                {charts.topTracks.slice(0, 8).map((track, index) => (
+                {charts.topTracks.slice(0, 5).map((track, index) => (
                   <li
                     key={track.slug}
                     className="flex items-center gap-3 border-b border-border py-3 last:border-0"
@@ -238,15 +211,16 @@ export default async function HomePage() {
           {charts && charts.contributors.length > 0 ? (
             <section
               aria-labelledby="hunters-heading"
-              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+              className="flex flex-col rounded-2xl bg-card p-5"
             >
-              <h2 id="hunters-heading" className="text-lg font-bold">
+              <h2 id="hunters-heading" className="text-xl font-bold sm:text-2xl">
                 Top ID hunters
               </h2>
-              <ol className="mt-3 space-y-2 text-sm">
+              <p className="text-sm text-muted-foreground">Most tracks named by the community.</p>
+              <ol className="mt-3 divide-y divide-border">
                 {charts.contributors.slice(0, 5).map((person, index) => (
-                  <li key={person.name} className="flex items-center gap-3">
-                    <span className="tabular w-5 font-bold">{index + 1}</span>
+                  <li key={person.name} className="flex items-center gap-3 py-3">
+                    <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
                     <span className="flex-1 truncate">
                       {person.profileSlug ? (
                         <Link href={`/members/${person.profileSlug}` as Route} className={listLink}>
@@ -256,13 +230,17 @@ export default async function HomePage() {
                         person.name
                       )}
                     </span>
-                    <span className="tabular text-muted-foreground">{person.accepted} IDs</span>
+                    <span className="tabular shrink-0 text-sm text-muted-foreground">
+                      {person.accepted} IDs
+                    </span>
                   </li>
                 ))}
               </ol>
             </section>
           ) : null}
         </div>
+
+        <FreshTracklists initial={sets} />
 
         <section aria-labelledby="genres-heading">
           <div className="flex items-baseline justify-between gap-4">

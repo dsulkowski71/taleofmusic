@@ -190,7 +190,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
         else if (playing === to) setPlaying(index);
       },
       clear: () => {
-        setItems([]);
+        setItems(() => []);
         setPlaying(null);
       },
       playAt,

@@ -1,5 +1,6 @@
 "use client";
 
+import { AskTooButton } from "@/features/community/components/ask-too-button";
 import { Disc3 } from "lucide-react";
 import { EmbedNotice } from "@/features/player/embed-notice";
 import type { Route } from "next";
@@ -84,11 +85,13 @@ export function IdHunterList({ cards }: { cards: IdCard[] }) {
                             ID
                           </span>
                           <span className="font-semibold">Track {card.position}</span>
-                          {card.asking > 0 ? (
-                            <span className="rounded-full bg-black px-2 py-0.5 text-xs font-bold text-white">
-                              {card.asking} asking
-                            </span>
-                          ) : null}
+                          <AskTooButton
+                            setId={card.setId}
+                            position={card.position}
+                            asking={card.asking}
+                            label={`track ${card.position} of ${card.setTitle}`}
+                            className="h-7"
+                          />
                           {card.suggestions > 0 ? (
                             <span className="text-xs text-muted-foreground">
                               {card.suggestions} {card.suggestions === 1 ? "guess" : "guesses"}{" "}

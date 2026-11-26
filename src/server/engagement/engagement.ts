@@ -3,6 +3,7 @@ import { and, count, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   djSets,
+  idRequests,
   setDailyViews,
   setLikes,
   trackLikes,
@@ -181,4 +182,56 @@ export async function savedItems(db: DbExecutor, userId: string, limit = 200) {
       .limit(limit),
   ]);
   return { sets, tracks: savedTracks };
+}
+
+/**
+ * One visitor saying "I want to know this track too" about an ID of a published set: counted at
+ * most once per visitor per ID per day, without storing the address. Returns the new total.
+ */
+export async function recordIdRequest(
+  db: DbExecutor,
+  input: { setId: string; position: number; address: string; userAgent: string | null; now?: Date },
+): Promise<{ status: "counted" | "seen" | "ignored"; asks: number }> {
+  if (
+    !z.uuid().safeParse(input.setId).success ||
+    !Number.isInteger(input.position) ||
+    input.position < 1 ||
+    input.position > 2000 ||
+    isLikelyBot(input.userAgent)
+  ) {
+    return { status: "ignored", asks: 0 };
+  }
+  const { rows } = await db.execute<{ ok: number }>(sql`
+    SELECT 1 AS ok FROM tracklist_entries e
+    JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
+    WHERE e.dj_set_id = ${input.setId} AND e.position = ${input.position}
+      AND e.identification = 'unidentified'`);
+  if (rows.length === 0) return { status: "ignored", asks: 0 };
+
+  const day = utcDay(input.now);
+  const salt = await saltOf(db, day);
+  const hash = createHash("sha256")
+    .update(`${salt}|ask|${input.setId}|${input.position}|${input.address}|${input.userAgent ?? ""}`)
+    .digest("hex");
+  const fresh = await db
+    .insert(viewSeen)
+    .values({ hash, day })
+    .onConflictDoNothing()
+    .returning({ hash: viewSeen.hash });
+  if (fresh.length === 0) {
+    const [row] = await db
+      .select({ asks: idRequests.asks })
+      .from(idRequests)
+      .where(and(eq(idRequests.djSetId, input.setId), eq(idRequests.position, input.position)));
+    return { status: "seen", asks: row?.asks ?? 0 };
+  }
+  const [row] = await db
+    .insert(idRequests)
+    .values({ djSetId: input.setId, position: input.position, asks: 1 })
+    .onConflictDoUpdate({
+      target: [idRequests.djSetId, idRequests.position],
+      set: { asks: sql`${idRequests.asks} + 1`, updatedAt: sql`now()` },
+    })
+    .returning({ asks: idRequests.asks });
+  return { status: "counted", asks: row?.asks ?? 1 };
 }

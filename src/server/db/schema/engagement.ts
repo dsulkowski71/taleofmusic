@@ -85,3 +85,20 @@ export const trackLikes = pgTable(
     index("track_likes_track_idx").on(t.trackId, t.createdAt),
   ],
 );
+
+/**
+ * "I want to know this track too" on an unnamed track (ID) of a set: how many visitors asked.
+ * Counted once per visitor per day, the same cookie-free way as views (see view_seen).
+ */
+export const idRequests = pgTable(
+  "id_requests",
+  {
+    djSetId: uuid("dj_set_id")
+      .notNull()
+      .references(() => djSets.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    asks: integer("asks").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "id_requests_pk", columns: [t.djSetId, t.position] })],
+);
