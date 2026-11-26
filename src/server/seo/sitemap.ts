@@ -72,7 +72,6 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
   return entries;
 }
 
-
 const escapeXml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
