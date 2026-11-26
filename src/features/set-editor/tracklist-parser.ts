@@ -90,20 +90,18 @@ export function splitVersion(raw: string): { title: string; version: string | nu
 
 /** Removes links (keeping a markdown link's text, e.g. its timestamp) and decoration. */
 function prepareLine(line: string): string {
-  return (
-    line
-      .replace(MARKDOWN_LINK, "$1")
-      // Emoji and symbols before the line ("🎵 00:00 …", "► Artist - Title").
-      .replace(/^[^\p{L}\p{N}[(#=~+\-–—•*·>]+/u, "")
-      // "12.30 Artist - Title" / "1.02.03 …": times written with dots.
-      .replace(/^(\d{1,2})\.(\d{2})(?:\.(\d{2}))?(?=\s)/, (_m, a: string, b: string, c?: string) =>
-        c ? `${a}:${b}:${c}` : `${a}:${b}`,
-      )
-      .replace(BARE_URL, " ")
-      .replace(/\*\*|__|`/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-  );
+  return line
+    .replace(MARKDOWN_LINK, "$1")
+    // Emoji and symbols before the line ("🎵 00:00 …", "► Artist - Title").
+    .replace(/^[^\p{L}\p{N}[(#=~+\-–—•*·>]+/u, "")
+    // "12.30 Artist - Title" / "1.02.03 …": times written with dots.
+    .replace(/^(\d{1,2})\.(\d{2})(?:\.(\d{2}))?(?=\s)/, (_m, a: string, b: string, c?: string) =>
+      c ? `${a}:${b}:${c}` : `${a}:${b}`,
+    )
+    .replace(BARE_URL, " ")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function parseLine(line: string, options: Required<ParseOptions>): TrackProposal | null {
@@ -217,22 +215,31 @@ function plainTracklistLines(lines: string[], options: Required<ParseOptions>): 
   const result = new Set<number>();
   const looksLikeTrack = (line: string) => {
     const p = parseLineParts(line, { ...options, lenient: true });
-    return Boolean(p && (p.artist || p.title) && line.trim().length <= 160);
+    return Boolean(p && line.trim().length <= 160 && !/[.!?]\s*$/.test(line.trim()));
   };
+  const strictTrack = (line: string) => Boolean(parseLineParts(line, options));
   let start = 0;
   while (start < lines.length) {
     while (start < lines.length && !lines[start]!.trim()) start += 1;
     let end = start;
     while (end < lines.length && lines[end]!.trim()) end += 1;
-    const block = lines.slice(start, end);
-    const previous = lines.slice(Math.max(0, start - 2), start).join(" ");
-    const headed =
-      TRACKLIST_HEADING.test(previous.trim()) || TRACKLIST_HEADING.test(block[0]?.trim() ?? "");
+    // A heading inside the block: the list starts after it.
+    const headingAt = lines
+      .slice(start, end)
+      .findIndex((line) => TRACKLIST_HEADING.test(line.trim()));
+    const headedBefore = lines
+      .slice(Math.max(0, start - 2), start)
+      .some((line) => TRACKLIST_HEADING.test(line.trim()));
+    const from = headingAt >= 0 ? start + headingAt + 1 : start;
+    const block = lines.slice(from, end);
     const tracky = block.map(looksLikeTrack);
     const count = tracky.filter(Boolean).length;
-    if ((headed && count >= 3) || (count >= 5 && count >= block.length * 0.7)) {
+    // Already numbered or timed: the strict reading is right, nothing to add.
+    const plain = block.filter(strictTrack).length < count / 2;
+    const headed = headingAt >= 0 || headedBefore;
+    if (plain && ((headed && count >= 3) || (count >= 5 && count >= block.length * 0.7))) {
       tracky.forEach((ok, i) => {
-        if (ok) result.add(start + i);
+        if (ok) result.add(from + i);
       });
     }
     start = end;
