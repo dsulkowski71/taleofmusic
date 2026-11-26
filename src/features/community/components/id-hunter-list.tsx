@@ -53,7 +53,10 @@ export function IdHunterList({ cards }: { cards: IdCard[] }) {
               )}
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg leading-snug font-bold">
-                  <Link href={`/sets/${set.setSlug}` as Route} className="hover:text-primary hover:underline">
+                  <Link
+                    href={`/sets/${set.setSlug}` as Route}
+                    className="hover:text-primary hover:underline"
+                  >
                     {set.setTitle}
                   </Link>
                 </h2>
@@ -86,7 +89,8 @@ export function IdHunterList({ cards }: { cards: IdCard[] }) {
                           ) : null}
                           {card.suggestions > 0 ? (
                             <span className="text-xs text-muted-foreground">
-                              {card.suggestions} {card.suggestions === 1 ? "guess" : "guesses"} waiting
+                              {card.suggestions} {card.suggestions === 1 ? "guess" : "guesses"}{" "}
+                              waiting
                             </span>
                           ) : null}
                         </p>

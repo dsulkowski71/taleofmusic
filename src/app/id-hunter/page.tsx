@@ -63,8 +63,8 @@ export default async function IdHunterPage({ searchParams }: Props) {
             ID Hunter
           </h1>
           <p className="mt-4 max-w-[52ch] text-lg">
-            {DESCRIPTION} Press play to hear the moment, look at what plays around it, then name
-            it — no account needed, a moderator checks every answer.
+            {DESCRIPTION} Press play to hear the moment, look at what plays around it, then name it
+            — no account needed, a moderator checks every answer.
           </p>
         </div>
         <dl className="grid grid-cols-3 gap-6 text-center lg:text-left">
