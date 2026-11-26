@@ -75,11 +75,15 @@ async function loadIdBoard(
           WHERE sub.dj_set_id = s.id AND sub.target_position = e.position
             AND sub.kind = 'identification'
             AND sub.status IN ('submitted', 'under_review', 'needs_evidence')) AS suggestions,
-        ${withComments ? sql`COALESCE((SELECT SUM(m.asked)::int FROM set_moments m
+        ${
+          withComments
+            ? sql`COALESCE((SELECT SUM(m.asked)::int FROM set_moments m
           WHERE m.dj_set_id = s.id AND e.start_seconds IS NOT NULL
             AND m.seconds >= e.start_seconds
             AND m.seconds < COALESCE((SELECT MIN(n.start_seconds) FROM tracklist_entries n
-              WHERE n.dj_set_id = s.id AND n.start_seconds > e.start_seconds), 2147483647)), 0)` : sql`0`} AS asking
+              WHERE n.dj_set_id = s.id AND n.start_seconds > e.start_seconds), 2147483647)), 0)`
+            : sql`0`
+        } AS asking
       FROM tracklist_entries e
       JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
       WHERE e.identification = 'unidentified'
