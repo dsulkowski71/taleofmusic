@@ -153,7 +153,10 @@ function save(state: State) {
 }
 
 /* The lists live in localStorage; this small store keeps every component in step with them. */
-const SERVER_STATE: State = { lists: [{ id: "server", name: DEFAULT_NAME, items: [] }], active: "server" };
+const SERVER_STATE: State = {
+  lists: [{ id: "server", name: DEFAULT_NAME, items: [] }],
+  active: "server",
+};
 let cache: State | null = null;
 const listeners = new Set<() => void>();
 

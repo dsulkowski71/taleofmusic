@@ -184,7 +184,8 @@ export function PlaylistBar() {
             <button
               type="button"
               onClick={() => {
-                if (items.length > 0 && window.confirm("Remove every track from this playlist?")) clear();
+                if (items.length > 0 && window.confirm("Remove every track from this playlist?"))
+                  clear();
               }}
               className="hover:text-foreground hover:underline"
             >
@@ -194,7 +195,8 @@ export function PlaylistBar() {
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm(`Delete the playlist “${active.name}”?`)) deleteList(active.id);
+                  if (window.confirm(`Delete the playlist “${active.name}”?`))
+                    deleteList(active.id);
                 }}
                 className="hover:text-foreground hover:underline"
               >

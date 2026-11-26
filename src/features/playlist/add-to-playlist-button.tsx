@@ -38,7 +38,11 @@ export function AddToPlaylistButton({
   useEffect(() => {
     if (!menu) return;
     const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : !box.current?.contains(event.target as Node)
+      ) {
         setMenu(false);
       }
     };
@@ -110,13 +114,17 @@ export function AddToPlaylistButton({
                     <span
                       className={cn(
                         "inline-flex size-4 shrink-0 items-center justify-center rounded border",
-                        inList ? "border-primary bg-primary text-primary-foreground" : "border-input",
+                        inList
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input",
                       )}
                     >
                       {inList ? <Check aria-hidden="true" className="size-3" /> : null}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{list.name}</span>
-                    <span className="tabular text-xs text-muted-foreground">{list.items.length}</span>
+                    <span className="tabular text-xs text-muted-foreground">
+                      {list.items.length}
+                    </span>
                   </button>
                 </li>
               );
