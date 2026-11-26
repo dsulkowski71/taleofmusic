@@ -8,6 +8,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { FreshTracklists } from "@/features/home/components/fresh-tracklists";
 import { PopularPlaylist } from "@/features/home/components/popular-playlist";
 import { popularThisWeek } from "@/server/charts/popular";
+import { genreCounts, type GenreCount } from "@/server/genres/genres";
 import { SetTile, Shelf } from "@/features/home/components/set-tile";
 import {
   loadCharts,
@@ -43,11 +44,12 @@ async function loadHome() {
     charts: null as Charts | null,
     families: [] as ChartFamily[],
     popular: { tracks: [], byListens: false } as Awaited<ReturnType<typeof popularThisWeek>>,
+    genres: [] as GenreCount[],
   };
   if (!isDatabaseConfigured()) return none;
   try {
     const db = getDb();
-    const [sets, ids, charts, families, popular] = await Promise.all([
+    const [sets, ids, charts, families, popular, genres] = await Promise.all([
       listPublishedSets(db, 12),
       idBoard(db, 6),
       loadCharts(db, 8),
@@ -57,8 +59,9 @@ async function loadHome() {
         console.error("[home] popular", error);
         return { tracks: [], byListens: false };
       }),
+      genreCounts(db),
     ]);
-    return { sets, ids, charts, families, popular };
+    return { sets, ids, charts, families, popular, genres };
   } catch (error) {
     // The home page must render even when the database is unavailable.
     console.error("[home] could not load lists", error);
@@ -70,7 +73,7 @@ const listLink =
   "font-semibold hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 export default async function HomePage() {
-  const { sets, ids, charts, families, popular } = await loadHome();
+  const { sets, ids, charts, families, popular, genres } = await loadHome();
   const mostPlayed = (charts?.viewedSets ?? []).flatMap((s) => (s.summary ? [s] : []));
 
   return (
@@ -247,7 +250,10 @@ export default async function HomePage() {
           ) : null}
         </div>
 
-        <FreshTracklists initial={sets} />
+        <FreshTracklists
+          initial={sets}
+          genres={[...genres].sort((a, b) => b.sets - a.sets).slice(0, 10)}
+        />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
+import { djSets } from "@/server/db/schema";
 import type { PlayableSet } from "@/features/player/types";
 import type { DbExecutor } from "@/server/db/types";
 import { summarizeSets } from "@/server/sets/public-sets";
@@ -94,9 +95,14 @@ export async function popularThisWeek(
 
   const summaries = await summarizeSets(db, [...new Set(rows.map((r) => r.set_id))]);
   const setById = new Map<string, (typeof summaries)[number]>();
-  const { rows: ids } = await db.execute<{ id: string; slug: string }>(
-    sql`SELECT id, slug FROM dj_sets WHERE id = ANY(${[...new Set(rows.map((r) => r.set_id))]}::uuid[])`,
-  );
+  const setIds = [...new Set(rows.map((r) => r.set_id))];
+  const ids =
+    setIds.length > 0
+      ? await db
+          .select({ id: djSets.id, slug: djSets.slug })
+          .from(djSets)
+          .where(inArray(djSets.id, setIds))
+      : [];
   for (const { id, slug } of ids) {
     const summary = summaries.find((s) => s.slug === slug);
     if (summary) setById.set(id, summary);

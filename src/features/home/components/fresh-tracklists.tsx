@@ -10,11 +10,18 @@ import type { DjSetSummary } from "@/features/dj-sets/types";
 import { SetTile } from "@/features/home/components/set-tile";
 
 const PAGE = 12;
-/** After this many, a link to the full list: the sections below stay reachable. */
 
 /** The newest sets as covers, loading more on their own while the visitor scrolls. */
-export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
+export function FreshTracklists({
+  initial,
+  genres = [],
+}: {
+  initial: DjSetSummary[];
+  /** Genres to filter by (with their number of sets). */
+  genres?: { slug: string; name: string; sets: number }[];
+}) {
   const [sets, setSets] = useState(initial);
+  const [genre, setGenre] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(initial.length >= PAGE);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -27,7 +34,9 @@ export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
     setLoading(true);
     setFailed(false);
     try {
-      const response = await fetch(`/api/sets?offset=${sets.length}&limit=${PAGE}`);
+      const query = new URLSearchParams({ offset: String(sets.length), limit: String(PAGE) });
+      if (genre) query.set("genre", genre);
+      const response = await fetch(`/api/sets?${query.toString()}`);
       if (!response.ok) throw new Error(String(response.status));
       const data = (await response.json()) as { sets: DjSetSummary[]; hasMore: boolean };
       setSets((current) => {
@@ -41,7 +50,33 @@ export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
       busy.current = false;
       setLoading(false);
     }
-  }, [sets.length]);
+  }, [sets.length, genre]);
+
+  /** Shows only one genre (or all again): starts the list over. */
+  const pick = async (next: string | null) => {
+    if (next === genre || busy.current) return;
+    busy.current = true;
+    setGenre(next);
+    setLoading(true);
+    setFailed(false);
+    try {
+      if (next === null) {
+        setSets(initial);
+        setHasMore(initial.length >= PAGE);
+      } else {
+        const response = await fetch(`/api/sets?offset=0&limit=${PAGE}&genre=${next}`);
+        if (!response.ok) throw new Error(String(response.status));
+        const data = (await response.json()) as { sets: DjSetSummary[]; hasMore: boolean };
+        setSets(data.sets);
+        setHasMore(data.hasMore);
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  };
 
   // Keeps loading while the visitor scrolls, to the last set.
   const auto = hasMore && !failed;
@@ -58,7 +93,7 @@ export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
     return () => observer.disconnect();
   }, [auto, loadMore]);
 
-  if (sets.length === 0) {
+  if (initial.length === 0) {
     return (
       <p className="rounded-2xl bg-card p-6 text-muted-foreground">
         No published sets yet. Paste a link above to add the first one.
@@ -76,7 +111,33 @@ export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
           See all
         </Link>
       </div>
-      <EmbedNotice className="mt-1" />
+      {genres.length > 0 ? (
+        <div role="group" aria-label="Filter by genre" className="mt-3 flex flex-wrap gap-2">
+          {[{ slug: null, name: "All", sets: 0 }, ...genres].map((g) => {
+            const active = genre === g.slug;
+            return (
+              <button
+                key={g.slug ?? "all"}
+                type="button"
+                onClick={() => void pick(g.slug)}
+                aria-pressed={active}
+                className={
+                  active
+                    ? "h-9 rounded-full bg-black px-4 text-sm font-semibold text-white"
+                    : "h-9 rounded-full border border-input bg-background px-4 text-sm font-semibold hover:border-foreground"
+                }
+              >
+                {g.name}
+                {g.sets > 0 ? <span className="tabular ml-1.5 opacity-70">{g.sets}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      <EmbedNotice className="mt-2" />
+      {sets.length === 0 && !loading ? (
+        <p className="mt-4 text-sm text-muted-foreground">No sets in this genre yet.</p>
+      ) : null}
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {sets.map((set) => (
           <SetTile key={set.slug} set={set} />
