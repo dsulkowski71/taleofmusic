@@ -84,7 +84,7 @@ export function PlaylistBar() {
         role="region"
         aria-label="My playlist"
         className={cn(
-          "fixed right-0 bottom-16 z-40 flex max-h-[calc(100vh-6rem)] w-full flex-col rounded-t-xl border border-border bg-card shadow-2xl transition-transform sm:right-4 sm:w-[26rem] motion-reduce:transition-none",
+          "fixed right-0 bottom-16 z-40 flex max-h-[calc(100vh-6rem)] w-full flex-col rounded-t-xl border border-border bg-card shadow-2xl transition-transform motion-reduce:transition-none sm:right-4 sm:w-[26rem]",
           // Hidden, not removed: the embed keeps playing while the panel is closed.
           open ? "translate-y-0" : "invisible translate-y-[calc(100%+4rem)]",
         )}

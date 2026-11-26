@@ -47,12 +47,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <PlayerProvider>
           <PlaylistProvider>
-          <SiteHeader />
-          <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-            {children}
-          </main>
-          <SiteFooter />
-          <PlaylistBar />
+            <SiteHeader />
+            <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+              {children}
+            </main>
+            <SiteFooter />
+            <PlaylistBar />
           </PlaylistProvider>
         </PlayerProvider>
       </body>

@@ -68,7 +68,8 @@ function isItem(value: unknown): value is PlaylistItem {
     typeof v.seconds === "number" &&
     Number.isInteger(v.seconds) &&
     v.seconds >= 0 &&
-    (v.trackSlug === null || (typeof v.trackSlug === "string" && /^[a-z0-9-]+$/.test(v.trackSlug))) &&
+    (v.trackSlug === null ||
+      (typeof v.trackSlug === "string" && /^[a-z0-9-]+$/.test(v.trackSlug))) &&
     Array.isArray(v.sources) &&
     v.sources.length > 0 &&
     v.sources.every(
