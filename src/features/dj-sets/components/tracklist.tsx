@@ -164,7 +164,7 @@ export function Tracklist({
                     title="A moment people point out in the YouTube comments"
                   >
                     <Flame className="size-3.5 text-signal" aria-hidden="true" />
-                    Crowd favourite · {crowd[entry.position]!.loved}
+                    Crowd favourite
                   </span>
                 ) : null}
                 {entry.officiallyConfirmed ? (
