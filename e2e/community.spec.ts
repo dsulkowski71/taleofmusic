@@ -435,7 +435,7 @@ test("a member can delete their account", async ({ browser }) => {
 
 test("a visitor without an account sends an edit; it waits for a moderator", async ({ page }) => {
   await page.goto("/sets");
-  await page.getByRole("link", { name: setTitle, exact: true }).click();
+  await page.getByRole("link", { name: setTitle, exact: true }).first().click();
   await expect(page.locator("#suggest")).toContainText("No account needed");
   await page.getByRole("radio", { name: /Suggest an edit/ }).check();
   await page.getByLabel("Track in the tracklist").selectOption("1");
