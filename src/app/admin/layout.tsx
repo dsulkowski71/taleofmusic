@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { isAppError } from "@/lib/errors";
 import { requireAdmin } from "@/server/admin/require-admin";
 
@@ -15,7 +15,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   try {
     await requireAdmin();
   } catch (error) {
-    if (isAppError(error)) notFound();
+    // Signed in with an account that isn't an editor (or the password wasn't asked for yet):
+    // ask for the editor password instead of hiding the panel.
+    if (isAppError(error)) redirect("/admin?login=1");
     throw error;
   }
 

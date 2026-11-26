@@ -85,8 +85,10 @@ test("a member can't open the editor, even with a session", async ({ browser, pa
   expect((await page.goto("/admin"))?.status()).toBe(401);
   const context = await browser.newContext({ storageState: memberState });
   const memberPage = await context.newPage();
-  expect((await memberPage.goto("/admin"))?.status()).toBe(404);
-  expect((await memberPage.goto("/admin/venues"))?.status()).toBe(404);
+  // Signed in as a member: the editor asks for its password instead of opening.
+  expect((await memberPage.goto("/admin"))?.status()).toBe(401);
+  await expect(memberPage).toHaveURL(/\/admin\?login=1$/);
+  expect((await memberPage.goto("/admin/venues"))?.status()).toBe(401);
   await context.close();
 });
 

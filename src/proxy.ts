@@ -22,8 +22,10 @@ export function proxy(request: NextRequest) {
   };
 
   // A signed-in account may be an admin: the pages check its role in the database.
+  // "?login=1" (sent by the panel when the account isn't an editor) always asks for the password.
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
-  if (result !== "granted" && hasSession) {
+  const askPassword = request.nextUrl.searchParams.has("login");
+  if (result !== "granted" && hasSession && !askPassword) {
     const response = NextResponse.next();
     for (const [key, value] of Object.entries(privateHeaders)) response.headers.set(key, value);
     return response;
@@ -31,7 +33,7 @@ export function proxy(request: NextRequest) {
   if (result === "disabled") {
     return new NextResponse("Not found", { status: 404, headers: privateHeaders });
   }
-  if (result === "denied") {
+  if (result === "denied" || (askPassword && result !== "granted")) {
     return new NextResponse("Sign-in required", {
       status: 401,
       headers: {
