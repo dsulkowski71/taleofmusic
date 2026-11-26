@@ -304,7 +304,12 @@ export async function rebuildTrackFamilies(
     const track = await resolveTrack(db, { artist, title, version: version || null });
     await db
       .update(tracklistEntries)
-      .set({ trackId: track.trackId, rawArtist: artist, rawTitle: title, rawVersion: version || null })
+      .set({
+        trackId: track.trackId,
+        rawArtist: artist,
+        rawTitle: title,
+        rawVersion: version || null,
+      })
       .where(eq(tracklistEntries.id, row.id));
     touched.add(track.trackId);
     rowsLinked += 1;

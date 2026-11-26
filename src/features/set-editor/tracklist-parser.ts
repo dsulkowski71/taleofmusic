@@ -72,7 +72,8 @@ export function stripLabel(text: string): string {
   let result = text;
   for (;;) {
     const match = /^(.*?)\s*\[([^\]]*)\]\s*$/.exec(result);
-    if (!match || match[1] === undefined || VERSION_WORDS.test(match[2] ?? "")) return result.trim();
+    if (!match || match[1] === undefined || VERSION_WORDS.test(match[2] ?? ""))
+      return result.trim();
     result = match[1];
   }
 }
