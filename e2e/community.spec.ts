@@ -84,7 +84,9 @@ test("beside the tracklist: listen to an ID from its moment, then name it", asyn
   await expect(page).toHaveURL(/suggest=2#suggest/);
 });
 
-test("Know this ID? on the home page plays an ID from its moment and links to its set", async ({ page }) => {
+test("Know this ID? on the home page plays an ID from its moment and links to its set", async ({
+  page,
+}) => {
   await page.goto("/");
   const ids = page.getByRole("region", { name: "Know this ID?" });
   // Plays right here, saying which set it comes from, with a way to open it.

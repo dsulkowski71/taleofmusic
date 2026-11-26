@@ -30,8 +30,8 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
             Know this ID?
           </h2>
           <p className="mt-4 max-w-[40ch]">
-            Tracks nobody has named yet. Press play to hear the moment, then tell us what plays —
-            no account needed, a moderator checks it.
+            Tracks nobody has named yet. Press play to hear the moment, then tell us what plays — no
+            account needed, a moderator checks it.
           </p>
           <Button asChild className="mt-6">
             <Link href="/id-hunter">Open ID Hunter</Link>
@@ -49,9 +49,7 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
                   </span>
                   <span className="text-white/70"> in </span>
                   <Link
-                    href={
-                      `/sets/${current.slug}?play=1&t=${seek?.seconds ?? 0}` as Route
-                    }
+                    href={`/sets/${current.slug}?play=1&t=${seek?.seconds ?? 0}` as Route}
                     className="font-semibold underline hover:text-lilac"
                   >
                     {current.title}
@@ -79,10 +77,8 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
           {cards.length > 0 ? (
             <ul aria-label="Open IDs">
               {cards.map((card) => {
-                const time =
-                  card.startSeconds !== null ? formatTimestamp(card.startSeconds) : null;
-                const isPlaying =
-                  playing === card && seek?.seconds === card.startSeconds;
+                const time = card.startSeconds !== null ? formatTimestamp(card.startSeconds) : null;
+                const isPlaying = playing === card && seek?.seconds === card.startSeconds;
                 return (
                   <li
                     key={`${card.setSlug}-${card.position}`}
