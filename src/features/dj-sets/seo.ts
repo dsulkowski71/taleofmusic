@@ -130,17 +130,20 @@ export function setDescription(input: {
   } else {
     parts.push(`${name} DJ set.`);
   }
-  // Up to three track names, as many as fit.
+  const genreSentence =
+    input.genres && input.genres.length > 0
+      ? `${listFormatter.format(input.genres.slice(0, 2))}.`
+      : null;
+  // Up to three track names, as many as fit next to the genre.
+  const room = MAX_DESCRIPTION - (genreSentence ? genreSentence.length + 1 : 0);
   for (let n = Math.min(3, input.topTracks?.length ?? 0); n > 0; n -= 1) {
     const sentence = `With ${listFormatter.format(input.topTracks!.slice(0, n))}.`;
-    if (`${parts.join(" ")} ${sentence}`.length <= MAX_DESCRIPTION) {
+    if (`${parts.join(" ")} ${sentence}`.length <= room) {
       parts.push(sentence);
       break;
     }
   }
-  if (input.genres && input.genres.length > 0) {
-    parts.push(`${listFormatter.format(input.genres.slice(0, 2))}.`);
-  }
+  if (genreSentence) parts.push(genreSentence);
   const played = setOccasionSentence({ ...input, displayTitle: name });
   if (played) parts.push(played);
   const platformNames = [...new Set(input.platforms)].map((id) => setPlatforms[id].name);

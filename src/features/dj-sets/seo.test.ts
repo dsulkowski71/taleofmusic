@@ -66,9 +66,8 @@ describe("setDescription", () => {
       topTracks: ["Adriatique – Disappear", "Kevin de Vries – Dance With Me"],
       genres: ["Melodic House & Techno"],
     });
-    expect(description).toContain(
-      "With Adriatique – Disappear and Kevin de Vries – Dance With Me.",
-    );
+    // Both tracks plus the genre would run past 160 characters: the genre stays, one track fits.
+    expect(description).toContain("With Adriatique – Disappear.");
     expect(description).toContain("Melodic House & Techno.");
     expect(
       setDescription({
