@@ -205,6 +205,29 @@ export async function mostLikedTracks(
   return result.rows;
 }
 
+export type ChartFamily = { slug: string; title: string; artist: string; versions: number };
+
+/**
+ * Originals with the most versions played (remixes, edits, mashup parts): the original's page
+ * lists them all.
+ */
+export async function mostVersionedTracks(db: DbExecutor, limit: number): Promise<ChartFamily[]> {
+  const { rows } = await db.execute<ChartFamily>(sql`
+    SELECT o.slug, o.title, MIN(ar.name) AS artist, COUNT(DISTINCT v.id)::int AS versions
+    FROM tracks o
+    JOIN entities oe ON oe.id = o.id AND oe.merged_into_id IS NULL
+    JOIN track_artists oa ON oa.track_id = o.id AND oa.role = 'main'
+    JOIN artists ar ON ar.id = oa.artist_id
+    JOIN tracks v ON v.title_normalized = o.title_normalized AND v.visibility = 'published'
+    JOIN track_artists va ON va.track_id = v.id AND va.role = 'main' AND va.artist_id = oa.artist_id
+    WHERE (o.version IS NULL OR o.version = '') AND o.visibility = 'published'
+    GROUP BY o.slug, o.title
+    HAVING COUNT(DISTINCT v.id) >= 2
+    ORDER BY versions DESC, o.title
+    LIMIT ${limit}`);
+  return rows;
+}
+
 export type Charts = {
   topTracks: ChartTrack[];
   trendingTracks: ChartTrack[];
