@@ -112,7 +112,6 @@ export default async function HomePage() {
           aria-label="Community"
           className="min-w-0 space-y-8 lg:sticky lg:top-6 lg:order-last"
         >
-
           {charts && charts.recentlyIdentified.length > 0 ? (
             <section aria-labelledby="solved-heading">
               <h2 id="solved-heading" className="text-lg font-bold">
