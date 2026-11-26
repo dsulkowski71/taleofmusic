@@ -23,12 +23,15 @@ const frameClass = {
 export function SetPlayer({
   set,
   autoStart = false,
+  startAt = null,
 }: {
   set: PlayableSet | null;
   /** Opened from a Play button in a list: start right away. */
   autoStart?: boolean;
+  /** …and from this second of the recording. */
+  startAt?: number | null;
 }) {
-  const { current, sourceIndex, seek, play, chooseSource, stop } = usePlayer();
+  const { current, sourceIndex, seek, play, playFrom, chooseSource, stop } = usePlayer();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const playing = Boolean(set && current?.slug === set.slug);
   const source = playing && set ? (set.sources[sourceIndex] ?? set.sources[0]) : undefined;
@@ -38,9 +41,10 @@ export function SetPlayer({
   useEffect(() => {
     if (autoStart && set && !started.current) {
       started.current = true;
-      play(set);
+      if (startAt !== null) playFrom(set, startAt);
+      else play(set);
     }
-  }, [autoStart, set, play]);
+  }, [autoStart, startAt, set, play, playFrom]);
 
   // Leaving the page stops the player (it lives on this page only).
   useEffect(() => () => stop(), [stop]);

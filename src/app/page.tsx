@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import { Play } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { mainNav } from "@/config/navigation";
@@ -118,6 +119,62 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section
+        aria-labelledby="ids-heading"
+        className="mx-auto mb-16 max-w-6xl px-4 sm:mb-20 sm:px-6"
+      >
+        <div className="grid gap-8 rounded-2xl bg-lilac p-6 sm:p-10 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <h2 id="ids-heading" className="font-cue text-6xl leading-[0.85] sm:text-8xl">
+              Know this ID?
+            </h2>
+            <p className="mt-4 max-w-[40ch]">
+              Tracks nobody has named yet. Press play to hear the moment, then tell us what plays
+              — no account needed, a moderator checks it.
+            </p>
+            <Button asChild className="mt-6">
+              <Link href="/id-hunter">Open ID Hunter</Link>
+            </Button>
+          </div>
+          {ids.length > 0 ? (
+            <ul aria-label="Open IDs" className="self-end">
+              {ids.map((id) => (
+                <li
+                  key={`${id.setSlug}-${id.position}`}
+                  className="flex items-baseline gap-4 border-t border-black/20 py-2.5"
+                >
+                  <span className="tabular w-14 shrink-0 text-sm font-semibold">
+                    {id.startSeconds !== null
+                      ? formatTimestamp(id.startSeconds)
+                      : `#${id.position}`}
+                  </span>
+                  <Link
+                    href={`/sets/${id.setSlug}?suggest=${id.position}#suggest` as Route}
+                    className="min-w-0 flex-1 font-semibold hover:underline"
+                  >
+                    {id.setTitle}
+                  </Link>
+                  <span className="tabular rounded-full bg-black px-2.5 py-0.5 text-xs font-bold text-white">
+                    ID
+                  </span>
+                  {id.startSeconds !== null ? (
+                    <Link
+                      href={`/sets/${id.setSlug}?play=1&t=${id.startSeconds}` as Route}
+                      aria-label={`Play ${id.setTitle} from ${formatTimestamp(id.startSeconds)}`}
+                      title="Listen from this moment"
+                      className="inline-flex size-10 shrink-0 items-center justify-center self-center rounded-full bg-black text-white hover:bg-primary focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:outline-none"
+                    >
+                      <Play aria-hidden="true" className="ml-0.5 size-4 fill-current" />
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </section>
+
+
       {sets.length > 0 ? (
         <section aria-labelledby="latest-heading" className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -156,51 +213,6 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
-
-      <section
-        aria-labelledby="ids-heading"
-        className="mx-auto mt-16 max-w-6xl px-4 sm:mt-20 sm:px-6"
-      >
-        <div className="grid gap-8 rounded-2xl bg-lilac p-6 sm:p-10 lg:grid-cols-[1fr_1.2fr]">
-          <div>
-            <h2 id="ids-heading" className="font-cue text-6xl leading-[0.85] sm:text-8xl">
-              Know this ID?
-            </h2>
-            <p className="mt-4 max-w-[40ch]">
-              Tracks nobody has named yet. Tell us what plays there — a moderator checks it before
-              the tracklist changes.
-            </p>
-            <Button asChild className="mt-6">
-              <Link href="/id-hunter">Open ID Hunter</Link>
-            </Button>
-          </div>
-          {ids.length > 0 ? (
-            <ul aria-label="Open IDs" className="self-end">
-              {ids.map((id) => (
-                <li
-                  key={`${id.setSlug}-${id.position}`}
-                  className="flex items-baseline gap-4 border-t border-black/20 py-3"
-                >
-                  <span className="tabular w-14 shrink-0 text-sm font-semibold">
-                    {id.startSeconds !== null
-                      ? formatTimestamp(id.startSeconds)
-                      : `#${id.position}`}
-                  </span>
-                  <Link
-                    href={`/sets/${id.setSlug}?suggest=${id.position}#suggest` as Route}
-                    className="min-w-0 flex-1 font-semibold hover:underline"
-                  >
-                    {id.setTitle}
-                  </Link>
-                  <span className="tabular rounded-full bg-black px-2.5 py-0.5 text-xs font-bold text-white">
-                    ID
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </section>
 
       <section
         aria-labelledby="browse-heading"

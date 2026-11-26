@@ -84,6 +84,14 @@ test("beside the tracklist: listen to an ID from its moment, then name it", asyn
   await expect(page).toHaveURL(/suggest=2#suggest/);
 });
 
+test("Know this ID? opens the home page and plays an ID from its moment", async ({ page }) => {
+  await page.goto("/");
+  const ids = page.getByRole("region", { name: "Know this ID?" });
+  await ids.getByRole("link", { name: `Play ${setTitle} from 4:30` }).click();
+  await expect(page).toHaveURL(/\?play=1&t=270$/);
+  await expect(page.getByRole("region", { name: "Player" }).locator("iframe")).toHaveCount(1);
+});
+
 test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) => {
   await page.goto("/id-hunter");
   const item = page.getByRole("listitem").filter({ hasText: setTitle });
