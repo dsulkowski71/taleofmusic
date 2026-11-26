@@ -4,10 +4,9 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { usePlayer } from "@/features/player/player";
 import type { PlayableSet, PlayableSource } from "@/features/player/types";
@@ -100,6 +99,27 @@ function save(items: PlaylistItem[]) {
   }
 }
 
+/* The list lives in localStorage; this small store keeps every component in step with it. */
+const EMPTY: PlaylistItem[] = [];
+let cache: PlaylistItem[] | null = null;
+const listeners = new Set<() => void>();
+
+const store = {
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  get(): PlaylistItem[] {
+    if (cache === null) cache = load();
+    return cache;
+  },
+  set(update: (items: PlaylistItem[]) => PlaylistItem[]) {
+    cache = update(store.get());
+    save(cache);
+    for (const listener of listeners) listener();
+  },
+};
+
 const PlaylistContext = createContext<PlaylistApi | null>(null);
 
 /**
@@ -108,25 +128,19 @@ const PlaylistContext = createContext<PlaylistApi | null>(null);
  */
 export function PlaylistProvider({ children }: { children: React.ReactNode }) {
   const player = usePlayer();
-  const [items, setItems] = useState<PlaylistItem[]>([]);
+  const items = useSyncExternalStore(store.subscribe, store.get, () => EMPTY);
+  const setItems = store.set;
   const [playing, setPlaying] = useState<number | null>(null);
   const [n, setN] = useState(0);
   const [open, setOpen] = useState(false);
-  const loaded = useRef(false);
-
-  useEffect(() => {
-    setItems(load());
-    loaded.current = true;
-  }, []);
-  useEffect(() => {
-    if (loaded.current) save(items);
-  }, [items]);
 
   // One thing plays at a time: Play anywhere on a page stops the playlist.
-  const pagePlaying = Boolean(player.current);
-  useEffect(() => {
-    if (pagePlaying) setPlaying(null);
-  }, [pagePlaying, player.seek]);
+  const pageRequest = player.current ? `${player.current.slug}#${player.seek?.n ?? 0}` : null;
+  const [seenRequest, setSeenRequest] = useState(pageRequest);
+  if (pageRequest !== seenRequest) {
+    setSeenRequest(pageRequest);
+    if (pageRequest !== null && playing !== null) setPlaying(null);
+  }
 
   const { stop: stopPage } = player;
   const playAt = useCallback(
@@ -188,7 +202,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
       },
       stop: () => setPlaying(null),
     };
-  }, [items, playing, n, open, playAt]);
+  }, [items, setItems, playing, n, open, playAt]);
 
   return <PlaylistContext.Provider value={api}>{children}</PlaylistContext.Provider>;
 }
