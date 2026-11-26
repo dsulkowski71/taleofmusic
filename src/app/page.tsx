@@ -47,7 +47,7 @@ async function loadHome() {
     const db = getDb();
     const [sets, ids, charts, genres, families] = await Promise.all([
       listPublishedSets(db, 12),
-      idBoard(db, 9),
+      idBoard(db, 6),
       loadCharts(db, 8),
       genreCounts(db),
       mostVersionedTracks(db, 6),
@@ -173,7 +173,7 @@ export default async function HomePage() {
             </Shelf>
           ) : null}
 
-          <IdBoard cards={ids.cards} total={ids.total} />
+          <IdBoard cards={ids.cards} />
 
           {families.length > 0 || (charts?.mashupTracks.length ?? 0) > 0 ? (
             <div className="grid gap-8 md:grid-cols-2">

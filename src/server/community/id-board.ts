@@ -1,8 +1,12 @@
 import { sql } from "drizzle-orm";
 import { isAllowedThumbnail } from "@/features/dj-sets/seo";
+import type { PlayableSet } from "@/features/player/types";
 import type { DbExecutor } from "@/server/db/types";
+import { summarizeSets } from "@/server/sets/public-sets";
 
 export type IdCard = {
+  /** For the Play button: the set's embeds (null when it can't be played here). */
+  playable: PlayableSet | null;
   setSlug: string;
   setTitle: string;
   position: number;
@@ -26,6 +30,7 @@ export async function idBoard(
 ): Promise<{ cards: IdCard[]; total: number }> {
   const [{ rows }, { rows: totalRows }] = await Promise.all([
     db.execute<{
+      setId: string;
       setSlug: string;
       setTitle: string;
       position: number;
@@ -36,7 +41,7 @@ export async function idBoard(
       after: string | null;
       suggestions: number;
     }>(sql`
-      SELECT s.slug AS "setSlug", s.display_title AS "setTitle", e.position,
+      SELECT s.id AS "setId", s.slug AS "setSlug", s.display_title AS "setTitle", e.position,
         e.start_seconds AS "startSeconds",
         (SELECT ss.thumbnail_url FROM set_sources ss
           WHERE ss.dj_set_id = s.id AND ss.thumbnail_url IS NOT NULL
@@ -62,10 +67,13 @@ export async function idBoard(
       JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
       WHERE e.identification = 'unidentified'`),
   ]);
+  const summaries = await summarizeSets(db, [...new Set(rows.map((row) => row.setId))]);
+  const playable = new Map(summaries.map((set) => [set.slug, set.playable ?? null]));
   return {
     total: totalRows[0]?.n ?? 0,
-    cards: rows.map((row) => ({
+    cards: rows.map(({ setId: _setId, ...row }) => ({
       ...row,
+      playable: playable.get(row.setSlug) ?? null,
       thumbnailUrl: isAllowedThumbnail(row.thumbnailUrl) ? row.thumbnailUrl : null,
       genres: row.genres ? row.genres.split(",") : [],
     })),

@@ -84,10 +84,14 @@ test("beside the tracklist: listen to an ID from its moment, then name it", asyn
   await expect(page).toHaveURL(/suggest=2#suggest/);
 });
 
-test("Know this ID? opens the home page and plays an ID from its moment", async ({ page }) => {
+test("Know this ID? on the home page plays an ID from its moment and links to its set", async ({ page }) => {
   await page.goto("/");
   const ids = page.getByRole("region", { name: "Know this ID?" });
-  await ids.getByRole("link", { name: `Play ${setTitle} from 4:30` }).click();
+  // Plays right here, saying which set it comes from, with a way to open it.
+  await ids.getByRole("button", { name: `Play ${setTitle} from 4:30` }).click();
+  await expect(ids.locator("iframe")).toHaveAttribute("src", /autoplay=1/);
+  await expect(ids).toContainText(`Playing from 4:30 in ${setTitle}`);
+  await ids.getByRole("link", { name: "Open the set and its tracklist" }).click();
   await expect(page).toHaveURL(/\?play=1&t=270$/);
   await expect(page.getByRole("region", { name: "Player" }).locator("iframe")).toHaveCount(1);
 });
