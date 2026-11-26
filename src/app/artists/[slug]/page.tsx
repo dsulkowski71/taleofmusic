@@ -42,7 +42,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (result.kind !== "found")
     return { title: "Artist not found", robots: { index: false, follow: false } };
   const { artist } = result;
-  const genres = await artistGenres(getDb(), artist.id);
   return buildMetadata({
     title: artistSeoTitle(artist.name),
     description: artistDescription({
@@ -63,6 +62,7 @@ export default async function ArtistPage({ params }: Props) {
   if (result.kind === "redirect") permanentRedirect(`/artists/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
   const { artist } = result;
+  const genres = await artistGenres(getDb(), artist.id);
 
   const url = absoluteUrl(`/artists/${artist.slug}`);
   const jsonLd = artist.indexable
