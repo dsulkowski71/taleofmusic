@@ -96,8 +96,8 @@ describe("verified tracklist rows", () => {
 
     const [track] = await db.select().from(tracks).where(eq(tracks.title, title));
     expect(track?.visibility).toBe("published");
-    // One published set: visible, but too thin to index.
-    expect(track?.indexable).toBe(false);
+    // One published set is enough for the track page to be indexed.
+    expect(track?.indexable).toBe(true);
     expect((await artistByName(producer))?.visibility).toBe("published");
   });
 
@@ -157,10 +157,10 @@ describe("verified tracklist rows", () => {
     expect(track.artistIds).toHaveLength(2);
   });
 
-  it("make the track page indexable after a second published set", async () => {
+  it("keep the track page indexable while at least one published set plays it", async () => {
     const producer = uniq("Popular");
     const title = uniq("Hit");
-    await createPublishedSet(uniq("First DJ"), [row(producer, title, true)]);
+    const first = await createPublishedSet(uniq("First DJ"), [row(producer, title, true)]);
     const second = await createPublishedSet(uniq("Second DJ"), [row(producer, title, true)]);
     const [track] = await db.select().from(tracks).where(eq(tracks.title, title));
     expect(track).toMatchObject({ visibility: "published", indexable: true });
@@ -169,8 +169,11 @@ describe("verified tracklist rows", () => {
     expect(page.kind).toBe("found");
     if (page.kind === "found") expect(page.track.appearances).toHaveLength(2);
 
-    // Taking a set down updates the track page too.
+    // Taking sets down updates the track page too.
     await unpublishSet(db, second.setId);
+    const [still] = await db.select().from(tracks).where(eq(tracks.title, title));
+    expect(still?.indexable).toBe(true);
+    await unpublishSet(db, first.setId);
     const [after] = await db.select().from(tracks).where(eq(tracks.title, title));
     expect(after?.indexable).toBe(false);
   });
