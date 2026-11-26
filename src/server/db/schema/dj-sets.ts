@@ -179,3 +179,18 @@ export const tracklistEntries = pgTable(
     index("tracklist_entries_set_start_idx").on(t.djSetId, t.startSeconds),
   ],
 );
+
+/** Genres of a set (up to three, from the list in features/genres). */
+export const setGenres = pgTable(
+  "set_genres",
+  {
+    djSetId: uuid("dj_set_id")
+      .notNull()
+      .references(() => djSets.id, { onDelete: "cascade" }),
+    genre: varchar("genre", { length: 40 }).notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "set_genres_pk", columns: [t.djSetId, t.genre] }),
+    index("set_genres_genre_idx").on(t.genre),
+  ],
+);

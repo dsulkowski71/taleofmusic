@@ -21,6 +21,8 @@ import { getCurrentUser } from "@/server/auth/session";
 import { acceptedLinksBySlug } from "@/server/community/media-links";
 import { hasLiked, likeCount } from "@/server/engagement/engagement";
 import { getDb } from "@/server/db/client";
+import { GenreChips } from "@/features/genres/components/genre-chips";
+import { trackGenres } from "@/server/genres/genres";
 
 export const dynamic = "force-dynamic";
 
@@ -103,10 +105,11 @@ export default async function TrackPage({ params }: Props) {
   const { track } = result;
   const db = getDb();
   const user = await getCurrentUser();
-  const [linkMap, likes, liked] = await Promise.all([
+  const [linkMap, likes, liked, genres] = await Promise.all([
     acceptedLinksBySlug(db, [track.slug]),
     likeCount(db, "track", track.id),
     user ? hasLiked(db, user.id, "track", track.id) : Promise.resolve(false),
+    trackGenres(db, track.id),
   ]);
   const links = linkMap[track.slug] ?? [];
 
@@ -168,6 +171,7 @@ export default async function TrackPage({ params }: Props) {
         <h1 className="font-display mt-2 max-w-4xl text-3xl leading-[1.05] text-balance sm:text-5xl">
           {title}
         </h1>
+        <GenreChips genres={genres} className="mt-4" />
         {remixers.length > 0 ? (
           <p className="mt-4 text-muted-foreground">
             Remix by{" "}

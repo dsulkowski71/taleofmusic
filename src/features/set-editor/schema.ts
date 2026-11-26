@@ -1,3 +1,4 @@
+import { GENRE_SLUGS, MAX_SET_GENRES } from "@/features/genres/genres";
 import { z } from "zod";
 import { PLAY_STYLES } from "@/features/dj-sets/play-styles";
 import { setPlatforms, type SetPlatformId } from "@/features/dj-sets/platforms";
@@ -192,6 +193,11 @@ export const setFormSchema = z
       ),
     /** Optional for older callers; the editor always sends it. Missing = not linked to any occasion. */
     occasion: occasionSchema.optional(),
+    /** Up to three; missing (older callers) = keep the set's current genres. */
+    genres: z
+      .array(z.enum(GENRE_SLUGS))
+      .max(MAX_SET_GENRES, `Pick at most ${MAX_SET_GENRES} genres.`)
+      .optional(),
     entries: z
       .array(entrySchema)
       .max(MAX_ENTRIES, `A tracklist can have at most ${MAX_ENTRIES} tracks.`),

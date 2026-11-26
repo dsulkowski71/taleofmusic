@@ -18,6 +18,8 @@ import {
 } from "@/features/dj-sets/seo";
 import { CommunitySection } from "@/features/community/components/community-section";
 import { IdPanel } from "@/features/community/components/id-panel";
+import { GenreChips } from "@/features/genres/components/genre-chips";
+import { setGenresOf } from "@/server/genres/genres";
 import { editionName } from "@/features/occasions/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { LikeButton } from "@/features/engagement/like-button";
@@ -119,7 +121,7 @@ export default async function SetPage({ params, searchParams }: Props) {
   const { set } = result;
   const db = getDb();
   const user = await getCurrentUser();
-  const [mediaLinks, plays, likes, liked] = await Promise.all([
+  const [mediaLinks, plays, likes, liked, genres] = await Promise.all([
     acceptedLinksBySlug(
       db,
       set.entries.map((e) => e.trackSlug).filter((slug): slug is string => Boolean(slug)),
@@ -127,6 +129,7 @@ export default async function SetPage({ params, searchParams }: Props) {
     setViews(db, set.id, 30),
     likeCount(db, "set", set.id),
     user ? hasLiked(db, user.id, "set", set.id) : Promise.resolve(false),
+    setGenresOf(db, set.id),
   ]);
   const published = set.visibility === "published";
 
@@ -207,6 +210,7 @@ export default async function SetPage({ params, searchParams }: Props) {
           {/* The dash stays at the end of a line, never at the start of the next one. */}
           {heading.replace(/ ([-–—]) /g, "\u00a0$1 ")}
         </h1>
+        <GenreChips genres={genres} className="mt-4" />
         <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {set.performers.length > 0 ? (
             <div>

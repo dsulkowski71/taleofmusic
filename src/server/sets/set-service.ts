@@ -1,3 +1,4 @@
+import { isGenreSlug } from "@/features/genres/genres";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
@@ -14,6 +15,7 @@ import { refreshTrackPublication, resolveTrack } from "@/server/catalog/tracks";
 import {
   artists,
   djSetArtists,
+  setGenres,
   djSets,
   setSources,
   trackArtists,
@@ -102,6 +104,13 @@ async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: 
   };
   // Older callers send no occasion: then existing links stay as they are.
   if (form.occasion) Object.assign(stats, await applyOccasion(db, setId, form));
+  if (form.genres) {
+    await db.delete(setGenres).where(eq(setGenres.djSetId, setId));
+    const genres = [...new Set(form.genres)];
+    if (genres.length > 0) {
+      await db.insert(setGenres).values(genres.map((genre) => ({ djSetId: setId, genre })));
+    }
+  }
   const seen = new Set<string>();
   await db.delete(djSetArtists).where(eq(djSetArtists.djSetId, setId));
   let position = 0;
@@ -348,6 +357,14 @@ export async function getSetForEditor(db: DbExecutor, setId: string): Promise<Ed
       performers: performerRows.map((row) => row.name).join(", "),
       performedOn: set.performedOn ?? "",
       occasion: await occasionForEditor(db, setId),
+      genres: (
+        await db
+          .select({ genre: setGenres.genre })
+          .from(setGenres)
+          .where(eq(setGenres.djSetId, setId))
+      )
+        .map((row) => row.genre)
+        .filter(isGenreSlug),
       entries: entries.map((entry) => ({
         timestamp: entry.startSeconds === null ? "" : formatTimestamp(entry.startSeconds),
         artist: entry.rawArtist ?? "",

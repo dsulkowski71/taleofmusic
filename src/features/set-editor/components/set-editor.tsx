@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { useFieldArray, useForm, type FieldError } from "react-hook-form";
+import { GENRES } from "@/features/genres/genres";
 import { saveSetAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { PLAY_STYLES, playStyleLabels } from "@/features/dj-sets/play-styles";
@@ -86,7 +87,11 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
 
   const form = useForm<SetFormValues>({
     resolver: zodResolver(setFormSchema),
-    defaultValues: { ...initialValues, occasion: initialValues.occasion ?? emptyOccasion },
+    defaultValues: {
+      ...initialValues,
+      occasion: initialValues.occasion ?? emptyOccasion,
+      genres: initialValues.genres ?? [],
+    },
     mode: "onBlur",
   });
   const { fields, append, remove, move, replace } = useFieldArray({
@@ -184,6 +189,27 @@ export function SetEditor({ initialValues, setId, source }: SetEditorProps) {
           />
         </Field>
       </section>
+
+      <fieldset className="space-y-3">
+        <legend className="text-lg font-bold">Genres</legend>
+        <p className="text-sm text-muted-foreground">
+          Up to three. Artists and tracks take their genres from their sets.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {GENRES.map((genre) => (
+            <label
+              key={genre.slug}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+            >
+              <input type="checkbox" value={genre.slug} className="sr-only" {...form.register("genres")} />
+              {genre.name}
+            </label>
+          ))}
+        </div>
+        {errors.genres ? (
+          <FormMessage tone="error">{(errors.genres as FieldError).message}</FormMessage>
+        ) : null}
+      </fieldset>
 
       <OccasionFields form={form} idPrefix={baseId} />
 

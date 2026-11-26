@@ -43,6 +43,7 @@ export function previewToEditor(preview: AutofilledPreview): {
       performers: performers.slice(0, 1000),
       performedOn: detected.performedOn,
       occasion: detected.occasion,
+      genres: detected.genres,
       // Rows that wouldn't pass the editor's checks are left for the editor to add by hand.
       entries: proposalsToEntries(preview.proposals).filter(
         (e) => entrySchema.safeParse(e).success,

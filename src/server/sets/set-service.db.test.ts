@@ -17,6 +17,8 @@ import {
   smartCase,
   unpublishSet,
 } from "@/server/sets/set-service";
+import { artistGenres, genreCounts, setGenresOf } from "@/server/genres/genres";
+import { listPublishedSets } from "@/server/sets/public-sets";
 import { createTestDb } from "../../../tests/db/helpers";
 
 // Synthetic test data only.
@@ -65,6 +67,39 @@ describe("spelling of tracklist rows", () => {
     expect(smartCase("movin on")).toBe("Movin On");
     expect(smartCase("adriatique ft. sissa")).toBe("Adriatique ft. Sissa");
     expect(smartCase("deadmau5 x Kaskade")).toBe("deadmau5 x Kaskade");
+  });
+});
+
+describe("genres", () => {
+  it("saves a set's genres; genre pages, artists and tracks take them from published sets", async () => {
+    const performer = `Genre DJ ${process.pid}-${Date.now()}`;
+    const created = await saveSet(db, {
+      source: source(),
+      form: form({ performers: performer, genres: ["trance", "uplifting-trance"] }),
+    });
+    if (!created.ok) throw new Error("save failed");
+    expect(await setGenresOf(db, created.setId)).toEqual(["trance", "uplifting-trance"]);
+    const editor = await getSetForEditor(db, created.setId);
+    expect(editor?.form.genres).toEqual(["trance", "uplifting-trance"]);
+    // Drafts count nowhere.
+    const before = (await genreCounts(db)).find((g) => g.slug === "uplifting-trance")?.sets ?? 0;
+    await publishSet(db, created.setId);
+    const after = (await genreCounts(db)).find((g) => g.slug === "uplifting-trance")?.sets ?? 0;
+    expect(after).toBe(before + 1);
+    const inGenre = await listPublishedSets(db, 500, 0, { genre: "uplifting-trance" });
+    expect(inGenre.map((s) => s.id)).toContain(created.setId);
+    expect(inGenre.find((s) => s.id === created.setId)?.genres).toEqual(
+      expect.arrayContaining(["trance", "uplifting-trance"]),
+    );
+    const [artist] = await db.select().from(artists).where(eq(artists.name, performer));
+    expect(await artistGenres(db, artist!.id)).toEqual(
+      expect.arrayContaining(["trance", "uplifting-trance"]),
+    );
+    // Saving without genres (older callers) keeps them; an empty list clears them.
+    await saveSet(db, { setId: created.setId, form: form({ performers: performer }) });
+    expect(await setGenresOf(db, created.setId)).toHaveLength(2);
+    await saveSet(db, { setId: created.setId, form: form({ performers: performer, genres: [] }) });
+    expect(await setGenresOf(db, created.setId)).toEqual([]);
   });
 });
 

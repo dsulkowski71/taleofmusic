@@ -1,3 +1,4 @@
+import { detectGenres, genreName, type GenreSlug } from "@/features/genres/genres";
 import { normalizeName } from "../../lib/text/normalize";
 
 /**
@@ -22,6 +23,8 @@ export type DetectedDetails = {
     city: string;
     country: string;
   };
+  /** Genres named in the title or the opening lines of the description. */
+  genres: GenreSlug[];
   /** Human-readable list of what was filled in, e.g. "festival “Tomorrowland 2025” (title)". */
   found: string[];
 };
@@ -242,6 +245,7 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
       city: "",
       country: "",
     },
+    genres: [],
     found: [],
   };
   const title = (input.title ?? "").replace(/#\S+/g, " ").replace(/\s+/g, " ").trim();
@@ -348,5 +352,15 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     result.displayTitle = stripSetWords(title);
   }
   if (result.displayTitle) result.found.push(`public name “${result.displayTitle}”`);
+  // Genres: the title, and the description's first lines that aren't part of a tracklist.
+  const intro = description
+    .split("\n")
+    .filter((line) => line.trim() && !/\d{1,2}:\d{2}/.test(line))
+    .slice(0, 3)
+    .join(" ");
+  result.genres = detectGenres(`${title} ${intro}`);
+  if (result.genres.length > 0) {
+    result.found.push(`genres ${result.genres.map((g) => `“${genreName(g)}”`).join(", ")}`);
+  }
   return result;
 }

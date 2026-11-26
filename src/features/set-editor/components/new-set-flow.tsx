@@ -23,6 +23,7 @@ function toEditor(preview: AutofilledPreview): { source: EditorSource; form: Set
       performers: detected.performers.slice(0, 1000),
       performedOn: detected.performedOn,
       occasion: detected.occasion,
+      genres: detected.genres,
       entries: proposalsToEntries(preview.proposals),
     },
   };

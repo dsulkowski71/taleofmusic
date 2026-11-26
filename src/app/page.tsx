@@ -17,6 +17,7 @@ import { playQueue, setDetail, SetRow } from "@/features/dj-sets/components/set-
 import { loadCharts, type Charts } from "@/server/charts/charts";
 import { listOpenIds } from "@/server/community/submissions";
 import { getDb } from "@/server/db/client";
+import { genreCounts, type GenreCount } from "@/server/genres/genres";
 import { listPublishedSets } from "@/server/sets/public-sets";
 
 export const dynamic = "force-dynamic";
@@ -38,16 +39,22 @@ const cueLines = [
 ];
 
 async function loadHome() {
-  const none = { sets: [] as DjSetSummary[], ids: [], charts: null as Charts | null };
+  const none = {
+    sets: [] as DjSetSummary[],
+    ids: [],
+    charts: null as Charts | null,
+    genres: [] as GenreCount[],
+  };
   if (!isDatabaseConfigured()) return none;
   try {
     const db = getDb();
-    const [sets, ids, charts] = await Promise.all([
+    const [sets, ids, charts, genres] = await Promise.all([
       listPublishedSets(db, 6),
       listOpenIds(db, 4),
       loadCharts(db, 5),
+      genreCounts(db),
     ]);
-    return { sets, ids, charts };
+    return { sets, ids, charts, genres };
   } catch (error) {
     // The home page must render even when the database is unavailable.
     console.error("[home] could not load lists", error);
@@ -56,7 +63,7 @@ async function loadHome() {
 }
 
 export default async function HomePage() {
-  const { sets, ids, charts } = await loadHome();
+  const { sets, ids, charts, genres } = await loadHome();
   const latestQueue = playQueue(sets);
 
   return (
@@ -220,6 +227,21 @@ export default async function HomePage() {
         <h2 id="browse-heading" className="font-display text-3xl sm:text-4xl">
           Browse
         </h2>
+        {genres.length > 0 ? (
+          <ul aria-label="Genres" className="mt-6 flex flex-wrap gap-2">
+            {genres.map((genre) => (
+              <li key={genre.slug}>
+                <Link
+                  href={`/genres/${genre.slug}` as Route}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-black px-4 font-semibold text-white hover:bg-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                  {genre.name}
+                  <span className="tabular text-sm font-normal text-white/70">{genre.sets}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <ul className="mt-6 grid gap-x-12 sm:grid-cols-2">
           {browseSections.map((item) => (
             <li key={item.href} className="border-t border-black">

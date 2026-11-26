@@ -13,6 +13,7 @@ import {
   events,
   festivalEditions,
   festivals,
+  setGenres,
   setSources,
   slugRedirects,
   stages,
@@ -353,12 +354,21 @@ export async function listPublishedSets(
   db: DbExecutor,
   limit = 50,
   offset = 0,
+  options: { genre?: string } = {},
 ): Promise<DjSetSummary[]> {
   const sets = await db
     .select({ id: djSets.id })
     .from(djSets)
     .innerJoin(entities, eq(entities.id, djSets.id))
-    .where(and(eq(djSets.visibility, "published"), isNull(entities.mergedIntoId)))
+    .where(
+      and(
+        eq(djSets.visibility, "published"),
+        isNull(entities.mergedIntoId),
+        options.genre
+          ? sql`exists (select 1 from set_genres g where g.dj_set_id = ${djSets.id} and g.genre = ${options.genre})`
+          : undefined,
+      ),
+    )
     .orderBy(desc(djSets.publishedAt), desc(djSets.id))
     .limit(limit)
     .offset(offset);
@@ -397,6 +407,10 @@ export async function summarizeSets(db: DbExecutor, ids: string[]): Promise<DjSe
     .innerJoin(artists, eq(artists.id, djSetArtists.artistId))
     .where(inArray(djSetArtists.djSetId, ids))
     .orderBy(asc(djSetArtists.position));
+  const genreRows = await db
+    .select({ djSetId: setGenres.djSetId, genre: setGenres.genre })
+    .from(setGenres)
+    .where(inArray(setGenres.djSetId, ids));
   const sourceRows = await db
     .select({
       djSetId: setSources.djSetId,
@@ -438,6 +452,7 @@ export async function summarizeSets(db: DbExecutor, ids: string[]): Promise<DjSe
         slug: set.slug,
         displayTitle: set.displayTitle,
         artistNames,
+        genres: genreRows.filter((g) => g.djSetId === set.id).map((g) => g.genre),
         eventLabel,
         performedOn: set.performedOn ?? undefined,
         sources: [...new Set(sources.map((s) => s.platform))],

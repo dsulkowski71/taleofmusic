@@ -20,6 +20,11 @@ export const mainNav = [
     description: "Recorded sets from clubs and festivals, each with its tracklist.",
   },
   {
+    title: "Genres",
+    href: "/genres",
+    description: "Trance, techno, house and more: sets, artists and tracks by genre.",
+  },
+  {
     title: "Artists",
     href: "/artists",
     description: "DJs and producers, with every set and track they're linked to.",

@@ -10,6 +10,8 @@ export type DjSetSummary = {
   /** Public name, e.g. "Artist – Event Venue". Never the raw source title. */
   displayTitle: string;
   artistNames: string[];
+  /** Genre slugs (features/genres). */
+  genres?: string[];
   /** Confirmed event or venue label. */
   eventLabel?: string;
   /** Confirmed performance date (YYYY-MM-DD). */

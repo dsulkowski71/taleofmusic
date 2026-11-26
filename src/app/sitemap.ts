@@ -10,6 +10,7 @@ import {
 } from "@/server/catalog/occasion-pages";
 import { listIndexableTracks } from "@/server/catalog/tracks";
 import { getDb } from "@/server/db/client";
+import { genreCounts } from "@/server/genres/genres";
 import { listIndexableSets } from "@/server/sets/public-sets";
 
 // Built per request from the database (never at build time, when the database isn't reachable).
@@ -55,6 +56,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // A database problem must not break the sitemap: serve what loaded.
       console.error(`[sitemap] could not load ${section.path}`, error);
     }
+  }
+  try {
+    const genres = await genreCounts(getDb());
+    if (genres.length > 0) {
+      entries.push({ url: absoluteUrl("/genres"), changeFrequency: "daily", priority: 0.7 });
+      for (const genre of genres) {
+        entries.push({ url: absoluteUrl(`/genres/${genre.slug}`), priority: 0.6 });
+      }
+    }
+  } catch (error) {
+    console.error("[sitemap] could not load /genres", error);
   }
   return entries;
 }

@@ -11,6 +11,8 @@ import { buildBreadcrumbJsonLd } from "@/features/occasions/json-ld";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { getPublicArtistBySlug, type PublicArtistLookup } from "@/server/catalog/artists";
 import { getDb } from "@/server/db/client";
+import { GenreChips } from "@/features/genres/components/genre-chips";
+import { artistGenres } from "@/server/genres/genres";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (result.kind !== "found")
     return { title: "Artist not found", robots: { index: false, follow: false } };
   const { artist } = result;
+  const genres = await artistGenres(getDb(), artist.id);
   return buildMetadata({
     title: artistSeoTitle(artist.name),
     description: artistDescription({
@@ -103,6 +106,7 @@ export default async function ArtistPage({ params }: Props) {
         <h1 className="font-display max-w-4xl text-3xl leading-[1.05] text-balance sm:text-5xl">
           {artist.name}
         </h1>
+        <GenreChips genres={genres} className="mt-4" />
         {artist.aliases.length > 0 ? (
           <p className="mt-4 text-muted-foreground">
             Also known as <span className="text-foreground">{artist.aliases.join(", ")}</span>
