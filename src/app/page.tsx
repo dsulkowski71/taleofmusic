@@ -110,7 +110,10 @@ export default async function HomePage() {
 
       <div className="grid grid-cols-1 items-start gap-10 pb-20 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Right column on wide screens; first on phones, because IDs are what we're about. */}
-        <aside aria-label="Community" className="min-w-0 space-y-8 lg:sticky lg:top-6 lg:order-last">
+        <aside
+          aria-label="Community"
+          className="min-w-0 space-y-8 lg:sticky lg:top-6 lg:order-last"
+        >
           <section aria-labelledby="ids-heading" className="rounded-2xl bg-lilac p-5 text-black">
             <h2 id="ids-heading" className="font-cue text-5xl leading-[0.85]">
               Know this ID?
