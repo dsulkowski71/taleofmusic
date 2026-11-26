@@ -133,7 +133,7 @@ export function setDescription(input: {
   // Up to three track names, as many as fit.
   for (let n = Math.min(3, input.topTracks?.length ?? 0); n > 0; n -= 1) {
     const sentence = `With ${listFormatter.format(input.topTracks!.slice(0, n))}.`;
-    if (`${parts.join(" ")} ${sentence}`.length <= MAX_DESCRIPTION - 30) {
+    if (`${parts.join(" ")} ${sentence}`.length <= MAX_DESCRIPTION) {
       parts.push(sentence);
       break;
     }

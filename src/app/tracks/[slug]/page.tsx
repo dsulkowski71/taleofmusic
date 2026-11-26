@@ -24,6 +24,8 @@ import { hasLiked, likeCount } from "@/server/engagement/engagement";
 import { getDb } from "@/server/db/client";
 import { GenreChips } from "@/features/genres/components/genre-chips";
 import { trackGenres } from "@/server/genres/genres";
+import { playedNextTo } from "@/server/catalog/related";
+import { RelatedTracks } from "@/features/tracks/components/related-tracks";
 import { summarizeSets } from "@/server/sets/public-sets";
 import { NowPlayingPanel } from "@/features/player/now-playing-panel";
 import { PlayMomentButton } from "@/features/player/play-moment-button";
@@ -115,6 +117,7 @@ export default async function TrackPage({ params }: Props) {
     user ? hasLiked(db, user.id, "track", track.id) : Promise.resolve(false),
     trackGenres(db, track.id),
   ]);
+  const neighbours = await playedNextTo(db, track.id);
   // The sets' embeds, so Play can start each set right here from the track's moment.
   const playables = new Map(
     (await summarizeSets(db, [...new Set(track.appearances.map((a) => a.setId))])).flatMap((set) =>
@@ -346,6 +349,14 @@ export default async function TrackPage({ params }: Props) {
             </ul>
           </section>
         ) : null}
+
+        <RelatedTracks
+          id="neighbours-heading"
+          title="Played next to it"
+          note="Tracks DJs played right before or after this one."
+          tracks={neighbours}
+          countLabel={(n) => `${n}×`}
+        />
       </div>
     </article>
   );

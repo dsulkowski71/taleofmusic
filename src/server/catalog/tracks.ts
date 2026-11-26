@@ -633,5 +633,5 @@ export async function listIndexableTracks(
     .select({ slug: tracks.slug, updatedAt: tracks.updatedAt })
     .from(tracks)
     .where(and(eq(tracks.visibility, "published"), eq(tracks.indexable, true)))
-    .limit(45_000);
+    .limit(500_000);
 }

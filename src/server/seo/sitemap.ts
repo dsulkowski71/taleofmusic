@@ -1,3 +1,4 @@
+import "server-only";
 import type { MetadataRoute } from "next";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { absoluteUrl } from "@/lib/seo/metadata";
@@ -13,15 +14,15 @@ import { getDb } from "@/server/db/client";
 import { genreCounts } from "@/server/genres/genres";
 import { listIndexableSets } from "@/server/sets/public-sets";
 
-// Built per request from the database (never at build time, when the database isn't reachable).
-export const dynamic = "force-dynamic";
+/** One sitemap file holds at most 50,000 addresses; we split well before that. */
+export const SITEMAP_CHUNK = 40_000;
 
 /**
- * Only indexable pages: the home page and published set, artist, track, festival, edition and
- * event pages that passed the quality checks.
+ * Only indexable pages: the home page and published set, artist, track, festival, edition,
+ * event, venue and genre pages that passed the quality checks.
  * Drafts, unlisted, thin, merged (duplicate) pages and empty sections are left out.
  */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 },
   ];
@@ -70,3 +71,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   return entries;
 }
+
+
+const escapeXml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export function urlsetXml(entries: MetadataRoute.Sitemap): string {
+  const urls = entries
+    .map((entry) => {
+      const lastmod =
+        entry.lastModified instanceof Date
+          ? `<lastmod>${entry.lastModified.toISOString()}</lastmod>`
+          : entry.lastModified
+            ? `<lastmod>${escapeXml(String(entry.lastModified))}</lastmod>`
+            : "";
+      const freq = entry.changeFrequency ? `<changefreq>${entry.changeFrequency}</changefreq>` : "";
+      const priority = entry.priority !== undefined ? `<priority>${entry.priority}</priority>` : "";
+      return `<url><loc>${escapeXml(entry.url)}</loc>${lastmod}${freq}${priority}</url>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+export function sitemapIndexXml(files: number): string {
+  const items = Array.from(
+    { length: files },
+    (_, index) => `<sitemap><loc>${absoluteUrl(`/sitemaps/${index + 1}.xml`)}</loc></sitemap>`,
+  ).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</sitemapindex>\n`;
+}
+
+export const XML_HEADERS = {
+  "Content-Type": "application/xml; charset=utf-8",
+  "Cache-Control": "public, max-age=3600",
+};

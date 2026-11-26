@@ -483,7 +483,7 @@ export async function listIndexableSets(
       ),
     )
     .orderBy(desc(djSets.updatedAt))
-    .limit(45_000);
+    .limit(500_000);
 }
 
 /** True when at least one set page is indexable (decides whether /sets itself is indexed). */

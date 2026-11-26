@@ -70,6 +70,16 @@ describe("setDescription", () => {
       "With Adriatique – Disappear and Kevin de Vries – Dance With Me.",
     );
     expect(description).toContain("Melodic House & Techno.");
+    expect(
+      setDescription({
+        displayTitle: "A - B",
+        trackCount: 2,
+        unidentifiedCount: 0,
+        platforms: [],
+        topTracks: ["C – D"],
+        genres: ["Trance"],
+      }),
+    ).toContain("With C – D. Trance.");
     expect(description.length).toBeLessThanOrEqual(160);
   });
 

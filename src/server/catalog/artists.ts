@@ -367,7 +367,7 @@ export async function listIndexableArtists(
     .select({ slug: artists.slug, updatedAt: artists.updatedAt })
     .from(artists)
     .where(and(eq(artists.visibility, "published"), eq(artists.indexable, true)))
-    .limit(45_000);
+    .limit(500_000);
 }
 
 /* ---------- Admin ---------- */

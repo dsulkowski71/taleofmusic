@@ -13,6 +13,8 @@ import { getPublicArtistBySlug, type PublicArtistLookup } from "@/server/catalog
 import { getDb } from "@/server/db/client";
 import { GenreChips } from "@/features/genres/components/genre-chips";
 import { artistGenres } from "@/server/genres/genres";
+import { artistTopTracks, playsWith } from "@/server/catalog/related";
+import { RelatedTracks } from "@/features/tracks/components/related-tracks";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +64,11 @@ export default async function ArtistPage({ params }: Props) {
   if (result.kind === "redirect") permanentRedirect(`/artists/${result.slug}` as Route);
   if (result.kind === "not_found") notFound();
   const { artist } = result;
-  const genres = await artistGenres(getDb(), artist.id);
+  const [genres, topTracks, partners] = await Promise.all([
+    artistGenres(getDb(), artist.id),
+    artistTopTracks(getDb(), artist.id),
+    playsWith(getDb(), artist.id),
+  ]);
 
   const url = absoluteUrl(`/artists/${artist.slug}`);
   const jsonLd = artist.indexable
@@ -187,6 +193,34 @@ export default async function ArtistPage({ params }: Props) {
             </ul>
           )}
         </section>
+
+        <RelatedTracks
+          id="plays-heading"
+          title={`Tracks ${artist.name} plays most`}
+          tracks={topTracks}
+          countLabel={(n) => `${n} ${n === 1 ? "set" : "sets"}`}
+        />
+
+        {partners.length > 0 ? (
+          <section aria-labelledby="partners-heading">
+            <h2 id="partners-heading" className="text-xl font-bold">
+              Plays b2b with
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {partners.map((partner) => (
+                <li key={partner.slug}>
+                  <Link
+                    href={`/artists/${partner.slug}` as Route}
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-input px-4 text-sm font-semibold hover:bg-muted"
+                  >
+                    {partner.name}
+                    <span className="tabular text-muted-foreground">{partner.count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </article>
   );
