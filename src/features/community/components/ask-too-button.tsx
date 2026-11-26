@@ -65,6 +65,8 @@ export function AskTooButton({
   const [count, setCount] = useState(asking);
   const [busy, setBusy] = useState(false);
 
+  const visible = count > 0 ? `${count} asking` : "Ask too";
+
   async function ask() {
     if (asked || busy) return;
     setBusy(true);
@@ -88,11 +90,7 @@ export function AskTooButton({
       type="button"
       onClick={ask}
       aria-pressed={asked}
-      aria-label={
-        asked
-          ? `You asked what ${label} is. ${count} asking.`
-          : `I want to know ${label} too${count > 0 ? ` (${count} asking)` : ""}`
-      }
+      aria-label={`${visible}: ${asked ? `you asked what ${label} is` : `I want to know ${label} too`}`}
       title={asked ? "You asked — we'll move it up for the community" : "I want to know this too"}
       className={cn(
         "tabular inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:outline-none",
@@ -103,7 +101,7 @@ export function AskTooButton({
       )}
     >
       <Hand aria-hidden="true" className="size-3.5" />
-      {count > 0 ? `${count} asking` : "Ask too"}
+      {visible}
     </button>
   );
 }
