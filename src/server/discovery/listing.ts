@@ -42,7 +42,9 @@ export async function resolveYoutubeChannel(input: string, deps: ListingDeps): P
     allowedHosts: YT_HOSTS,
     transport: deps.transport,
   });
-  const found = z.object({ items: z.array(z.object({ id: z.string() })).optional() }).safeParse(json);
+  const found = z
+    .object({ items: z.array(z.object({ id: z.string() })).optional() })
+    .safeParse(json);
   const channelId = found.success ? found.data.items?.[0]?.id : undefined;
   if (!channelId || !CHANNEL_ID.test(channelId)) throw new ListingError("Channel not found.");
   return channelId;

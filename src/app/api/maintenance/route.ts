@@ -52,7 +52,10 @@ export async function POST(request: NextRequest) {
     await purgeFoundTitles(db);
     discovery = await runDiscovery(
       db,
-      { fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED, youtubeApiKey: serverEnv.YOUTUBE_API_KEY },
+      {
+        fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED,
+        youtubeApiKey: serverEnv.YOUTUBE_API_KEY,
+      },
       { sources: 15, uploads: 15 },
     );
   } catch (error) {

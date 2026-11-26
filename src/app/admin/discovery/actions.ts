@@ -37,7 +37,10 @@ export async function addSourceAction(formData: FormData) {
     back(error instanceof ListingError ? error.message : "Couldn't read that channel.");
     return;
   }
-  const label = String(formData.get("label") ?? "").trim().slice(0, 200) || input.trim().slice(0, 200);
+  const label =
+    String(formData.get("label") ?? "")
+      .trim()
+      .slice(0, 200) || input.trim().slice(0, 200);
   const db = getDb();
   const [row] = await db
     .insert(watchSources)

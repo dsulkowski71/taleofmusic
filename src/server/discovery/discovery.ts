@@ -25,7 +25,9 @@ export type DiscoveryReport = {
 };
 
 /** Platform id of an upload from its link alone (YouTube video id, Mixcloud user/show…). */
-function externalIdOf(url: string): { platform: "youtube" | "soundcloud" | "mixcloud"; id: string } | null {
+function externalIdOf(
+  url: string,
+): { platform: "youtube" | "soundcloud" | "mixcloud"; id: string } | null {
   const parsed = parseSetUrl(url);
   if (!parsed.ok) return null;
   const id = adapters[parsed.platform].externalIdFromUrl(new URL(parsed.url));
@@ -57,9 +59,7 @@ async function processUpload(
     title: source.title ?? "",
     durationSeconds: source.durationSeconds,
   });
-  const named = proposals.filter(
-    (p) => p.artist && p.title && p.identification !== "unidentified",
-  );
+  const named = proposals.filter((p) => p.artist && p.title && p.identification !== "unidentified");
   const base = {
     title: source.title?.slice(0, 500) ?? null,
     tracks: proposals.length,
@@ -112,7 +112,11 @@ async function createSet(
   db: Database,
   preview: Preview,
   publish: boolean,
-): Promise<{ status: "draft" | "published" | "skipped"; reason: string | null; setId: string | null }> {
+): Promise<{
+  status: "draft" | "published" | "skipped";
+  reason: string | null;
+  setId: string | null;
+}> {
   const filled = await autofillPreview(db, preview, "");
   const { source, form } = previewToEditor(filled);
   const checked = setFormSchema.safeParse(form);
@@ -292,7 +296,12 @@ export async function purgeFoundTitles(db: Database): Promise<number> {
   const rows = await db
     .update(foundSets)
     .set({ title: null })
-    .where(and(lt(foundSets.foundAt, sql`now() - interval '30 days'`), sql`${foundSets.title} IS NOT NULL`))
+    .where(
+      and(
+        lt(foundSets.foundAt, sql`now() - interval '30 days'`),
+        sql`${foundSets.title} IS NOT NULL`,
+      ),
+    )
     .returning({ id: foundSets.id });
   return rows.length;
 }

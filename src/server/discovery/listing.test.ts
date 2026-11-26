@@ -23,8 +23,12 @@ describe("finding sets", () => {
   });
 
   it("skips clips that aren't sets", () => {
-    expect(notASetReason({ title: "Tomorrowland 2026 | Official Aftermovie", durationSeconds: null })).toBeTruthy();
-    expect(notASetReason({ title: "Artist live", durationSeconds: 600 })).toBe("Shorter than 30 minutes");
+    expect(
+      notASetReason({ title: "Tomorrowland 2026 | Official Aftermovie", durationSeconds: null }),
+    ).toBeTruthy();
+    expect(notASetReason({ title: "Artist live", durationSeconds: 600 })).toBe(
+      "Shorter than 30 minutes",
+    );
     expect(notASetReason({ title: "Anyma @ Ultra 2026", durationSeconds: 3600 })).toBeNull();
   });
 });
