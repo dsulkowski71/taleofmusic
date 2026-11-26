@@ -43,17 +43,17 @@ export function EmbedFrame({ set, className }: { set: PlayableSet; className?: s
   if (!source) return null;
   return (
     <>
-    <iframe
-      ref={frameRef}
-      key={video ? src : source.embedUrl}
-      src={src}
-      title={`${set.title} on ${source.platformName}`}
-      className={cn("block rounded-lg border-0 bg-card", frameClass[source.platform], className)}
-      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-      referrerPolicy="strict-origin-when-cross-origin"
-      sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
-    />
-    <VolumeControl className="mt-2 max-w-56" />
+      <iframe
+        ref={frameRef}
+        key={video ? src : source.embedUrl}
+        src={src}
+        title={`${set.title} on ${source.platformName}`}
+        className={cn("block rounded-lg border-0 bg-card", frameClass[source.platform], className)}
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        referrerPolicy="strict-origin-when-cross-origin"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+      />
+      <VolumeControl className="mt-2 max-w-56" />
     </>
   );
 }

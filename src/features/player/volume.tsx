@@ -50,7 +50,10 @@ async function applyVolume(platform: Platform, iframe: HTMLIFrameElement, volume
   if (platform === "youtube") {
     // The YouTube embed (enablejsapi=1) takes commands over postMessage.
     const send = (message: object) =>
-      iframe.contentWindow?.postMessage(JSON.stringify(message), "https://www.youtube-nocookie.com");
+      iframe.contentWindow?.postMessage(
+        JSON.stringify(message),
+        "https://www.youtube-nocookie.com",
+      );
     send({ event: "listening", id: 1 });
     send({ event: "command", func: volume === 0 ? "mute" : "unMute", args: [] });
     send({ event: "command", func: "setVolume", args: [volume] });

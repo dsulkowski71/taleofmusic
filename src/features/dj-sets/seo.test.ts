@@ -236,7 +236,9 @@ describe("embedUrlFor", () => {
       embedUrlFor("youtube", "https://www.youtube.com/watch?v=abcDEF12345", "abcDEF12345", {
         autoplay: true,
       }),
-    ).toBe("https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1&playsinline=1&enablejsapi=1");
+    ).toBe(
+      "https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1&playsinline=1&enablejsapi=1",
+    );
   });
 
   it("prepares a set for the player, or nothing when no source can be embedded", () => {
