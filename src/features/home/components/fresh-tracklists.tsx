@@ -11,7 +11,6 @@ import { SetTile } from "@/features/home/components/set-tile";
 
 const PAGE = 12;
 /** After this many, a link to the full list: the sections below stay reachable. */
-const AUTO_LIMIT = 60;
 
 /** The newest sets as covers, loading more on their own while the visitor scrolls. */
 export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
@@ -44,7 +43,8 @@ export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
     }
   }, [sets.length]);
 
-  const auto = hasMore && sets.length < AUTO_LIMIT && !failed;
+  // Keeps loading while the visitor scrolls, to the last set.
+  const auto = hasMore && !failed;
   useEffect(() => {
     const node = sentinel.current;
     if (!node || !auto) return;

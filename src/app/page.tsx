@@ -16,7 +16,6 @@ import {
 import { idBoard } from "@/server/community/id-board";
 import { IdBoard } from "@/features/home/components/id-board";
 import { getDb } from "@/server/db/client";
-import { genreCounts, type GenreCount } from "@/server/genres/genres";
 import { listPublishedSets } from "@/server/sets/public-sets";
 
 export const dynamic = "force-dynamic";
@@ -40,20 +39,18 @@ async function loadHome() {
     sets: [] as DjSetSummary[],
     ids: { cards: [], total: 0 } as Awaited<ReturnType<typeof idBoard>>,
     charts: null as Charts | null,
-    genres: [] as GenreCount[],
     families: [] as ChartFamily[],
   };
   if (!isDatabaseConfigured()) return none;
   try {
     const db = getDb();
-    const [sets, ids, charts, genres, families] = await Promise.all([
+    const [sets, ids, charts, families] = await Promise.all([
       listPublishedSets(db, 12),
       idBoard(db, 6),
       loadCharts(db, 8),
-      genreCounts(db),
       mostVersionedTracks(db, 6),
     ]);
-    return { sets, ids, charts, genres, families };
+    return { sets, ids, charts, families };
   } catch (error) {
     // The home page must render even when the database is unavailable.
     console.error("[home] could not load lists", error);
@@ -65,7 +62,7 @@ const listLink =
   "font-semibold hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 export default async function HomePage() {
-  const { sets, ids, charts, genres, families } = await loadHome();
+  const { sets, ids, charts, families } = await loadHome();
   const mostPlayed = (charts?.viewedSets ?? []).flatMap((s) => (s.summary ? [s] : []));
 
   return (
@@ -241,45 +238,6 @@ export default async function HomePage() {
         </div>
 
         <FreshTracklists initial={sets} />
-
-        <section aria-labelledby="genres-heading">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="genres-heading" className="text-xl font-bold sm:text-2xl">
-              Browse by genre
-            </h2>
-            <Link href="/genres" className="text-sm font-semibold text-primary hover:underline">
-              All genres
-            </Link>
-          </div>
-          {genres.length > 0 ? (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-              {genres.slice(0, 8).map((genre, index) => (
-                <li key={genre.slug}>
-                  <Link
-                    href={`/genres/${genre.slug}` as Route}
-                    className="flex aspect-[16/9] flex-col justify-between rounded-xl p-4 text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                    style={{
-                      backgroundColor: ["#4b2fd6", "#111111", "#a51f17", "#17604a"][index % 4],
-                    }}
-                  >
-                    <span className="text-lg leading-tight font-bold">{genre.name}</span>
-                    <span className="tabular text-sm text-white">
-                      {genre.sets} {genre.sets === 1 ? "set" : "sets"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-muted-foreground">
-              Genres appear as soon as editors tag sets.{" "}
-              <Link href="/genres" className="underline">
-                See the list
-              </Link>
-              .
-            </p>
-          )}
-        </section>
       </div>
     </div>
   );
