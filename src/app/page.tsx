@@ -69,14 +69,15 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
-      <section className="flex flex-col gap-8 pt-10 pb-10 sm:pt-14 lg:flex-row lg:items-end lg:justify-between">
+      <section className="pt-8 pb-8 sm:pt-10">
         <div>
-          <h1 className="font-cue text-[clamp(1.75rem,7.5vw,4.75rem)] leading-[0.9]">
+          {/* One line, like a tracklist read across: cue time, then the word. */}
+          <h1 className="font-cue flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[clamp(2rem,5.5vw,4.25rem)] leading-[0.95] sm:gap-x-7">
             {cueLines.map((line) => (
-              <span key={line.time} className="flex items-baseline gap-3 sm:gap-6">
+              <span key={line.time} className="inline-flex items-baseline gap-2">
                 <span
                   aria-hidden="true"
-                  className="tabular w-12 shrink-0 font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:w-16 sm:text-sm"
+                  className="tabular font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:text-sm"
                 >
                   {line.time}
                 </span>
@@ -86,14 +87,14 @@ export default async function HomePage() {
                 </span>
               </span>
             ))}
-            <span aria-hidden="true" className="flex items-baseline gap-3 sm:gap-6">
-              <span className="tabular w-12 shrink-0 font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:w-16 sm:text-sm">
+            <span aria-hidden="true" className="inline-flex items-baseline gap-2">
+              <span className="tabular font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:text-sm">
                 ??:??
               </span>
               <span className="text-signal">ID?</span>
             </span>
           </h1>
-          <Omnibox size="large" className="mt-8 max-w-3xl" />
+          <Omnibox size="large" className="mt-6 max-w-3xl" />
         </div>
       </section>
 

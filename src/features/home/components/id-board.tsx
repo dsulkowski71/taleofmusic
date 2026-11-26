@@ -27,7 +27,7 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
 
   return (
     <section aria-labelledby="ids-heading">
-      <div className="grid gap-8 rounded-2xl bg-lilac p-6 text-black sm:p-10 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-8 rounded-2xl bg-lilac p-6 text-black sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div>
           <h2 id="ids-heading" className="font-cue text-6xl leading-[0.85] sm:text-8xl">
             Know this ID?
@@ -41,7 +41,7 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
           </Button>
         </div>
 
-        <div className="self-end">
+        <div className="min-w-0 self-end">
           {current && playing ? (
             <div className="mb-4 rounded-xl bg-black p-3 text-white">
               <div className="mb-2 flex items-center gap-3">
