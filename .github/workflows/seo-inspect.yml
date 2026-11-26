@@ -1,0 +1,57 @@
+name: SEO inspect
+
+# What a search engine gets from one page of the live site: status, robots rules, title,
+# description, canonical, social tags and structured data. Read-only.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Page address on taleofmusic.com"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch as Googlebot and summarise
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          case "$URL" in https://taleofmusic.com/*) ;; *) echo "Only taleofmusic.com pages"; exit 1;; esac
+          UA="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+          curl -sS -A "$UA" -D /tmp/headers -o /tmp/page.html "$URL"
+          curl -sS -A "$UA" https://taleofmusic.com/robots.txt -o /tmp/robots.txt
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import html, json, re
+          page = open("/tmp/page.html", encoding="utf-8").read()
+          headers = open("/tmp/headers").read()
+          robots = open("/tmp/robots.txt").read()
+          def meta(attr, name):
+              m = re.search(r'<meta[^>]+%s="%s"[^>]*content="([^"]*)"' % (attr, re.escape(name)), page) or \
+                  re.search(r'<meta[^>]+content="([^"]*)"[^>]+%s="%s"' % (attr, re.escape(name)), page)
+              return html.unescape(m.group(1)) if m else "(none)"
+          title = re.search(r"<title>(.*?)</title>", page, re.S)
+          canonical = re.search(r'<link[^>]+rel="canonical"[^>]+href="([^"]+)"', page)
+          h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+          print("## Page as Googlebot sees it\n")
+          print("- HTTP:", headers.splitlines()[0])
+          print("- X-Robots-Tag:", next((l.split(":",1)[1].strip() for l in headers.splitlines() if l.lower().startswith("x-robots-tag")), "(none)"))
+          print("- robots.txt:", " | ".join(l for l in robots.splitlines() if l.strip()))
+          print("- title:", html.unescape(title.group(1)) if title else "(none)")
+          print("- description:", meta("name", "description"))
+          print("- robots meta:", meta("name", "robots"))
+          print("- canonical:", canonical.group(1) if canonical else "(none)")
+          print("- h1:", re.sub("<[^>]+>", "", html.unescape(h1.group(1))).strip() if h1 else "(none)")
+          for p in ["og:title", "og:description", "og:image", "og:type"]:
+              print(f"- {p}:", meta("property", p))
+          for p in ["twitter:card", "twitter:title"]:
+              print(f"- {p}:", meta("name", p))
+          print("\n## Structured data\n")
+          for block in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+              data = json.loads(html.unescape(block))
+              print("```json\n" + json.dumps(data, indent=2, ensure_ascii=False)[:6000] + "\n```")
+          PY
