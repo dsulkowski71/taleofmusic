@@ -93,6 +93,9 @@ test("Know this ID? on the home page plays an ID from its moment and links to it
   await ids.getByRole("button", { name: `Play ${setTitle} from 4:30` }).click();
   await expect(ids.locator("iframe")).toHaveAttribute("src", /autoplay=1/);
   await expect(ids).toContainText(`Playing from 4:30 in ${setTitle}`);
+  // Naming it right here opens a small form (it isn't sent in this test).
+  await ids.getByRole("button", { name: `Name it: track 2 of ${setTitle}` }).click();
+  await expect(ids.getByRole("form", { name: "Name track 2" })).toBeVisible();
   await ids.getByRole("link", { name: "Open the set and its tracklist" }).click();
   await expect(page).toHaveURL(/\?play=1&t=270$/);
   await expect(page.getByRole("region", { name: "Player" }).locator("iframe")).toHaveCount(1);

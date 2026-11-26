@@ -7,6 +7,7 @@ import { summarizeSets } from "@/server/sets/public-sets";
 export type IdCard = {
   /** For the Play button: the set's embeds (null when it can't be played here). */
   playable: PlayableSet | null;
+  setId: string;
   setSlug: string;
   setTitle: string;
   position: number;
@@ -71,7 +72,7 @@ export async function idBoard(
   const playable = new Map(summaries.map((set) => [set.slug, set.playable ?? null]));
   return {
     total: totalRows[0]?.n ?? 0,
-    cards: rows.map(({ setId: _setId, ...row }) => ({
+    cards: rows.map((row) => ({
       ...row,
       playable: playable.get(row.setSlug) ?? null,
       thumbnailUrl: isAllowedThumbnail(row.thumbnailUrl) ? row.thumbnailUrl : null,
