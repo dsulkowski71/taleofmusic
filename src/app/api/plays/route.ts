@@ -7,7 +7,8 @@ import { clientKey } from "@/server/search/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-const done = () => new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+const done = () =>
+  new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 
 /** A listen to a track inside a set (feeds "Popular this week"). Always answers 204. */
 export async function POST(request: NextRequest) {

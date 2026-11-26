@@ -31,7 +31,10 @@ type Row = {
  * with the moment of a set to play it from. While there are few listens, it is topped up with the
  * tracks DJs played most in sets published in the last 30 days.
  */
-export async function popularThisWeek(db: DbExecutor, limit = 12): Promise<{
+export async function popularThisWeek(
+  db: DbExecutor,
+  limit = 12,
+): Promise<{
   tracks: PopularTrack[];
   byListens: boolean;
 }> {

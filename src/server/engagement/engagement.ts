@@ -266,7 +266,9 @@ export async function recordMomentPlay(
   const day = utcDay(input.now);
   const salt = await saltOf(db, day);
   const hash = createHash("sha256")
-    .update(`${salt}|play|${moment.set_id}|${moment.position}|${input.address}|${input.userAgent ?? ""}`)
+    .update(
+      `${salt}|play|${moment.set_id}|${moment.position}|${input.address}|${input.userAgent ?? ""}`,
+    )
     .digest("hex");
   const fresh = await db
     .insert(viewSeen)

@@ -23,13 +23,18 @@ export function PopularPlaylist({
 }) {
   const playlist = usePlaylist();
   if (tracks.length === 0) return null;
-  const items = tracks.map((t) => playlistItemFor(t.set, t.seconds, t.label, t.trackSlug, t.endSeconds));
+  const items = tracks.map((t) =>
+    playlistItemFor(t.set, t.seconds, t.label, t.trackSlug, t.endSeconds),
+  );
   const playFrom = (index: number) => {
     playlist.playList(NAME, [...items.slice(index), ...items.slice(0, index)]);
   };
 
   return (
-    <section aria-labelledby="popular-heading" className="rounded-2xl bg-black p-5 text-white sm:p-6">
+    <section
+      aria-labelledby="popular-heading"
+      className="rounded-2xl bg-black p-5 text-white sm:p-6"
+    >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="popular-heading" className="text-2xl font-bold sm:text-3xl">
