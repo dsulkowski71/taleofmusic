@@ -129,8 +129,8 @@ export default async function HomePage() {
               Know this ID?
             </h2>
             <p className="mt-4 max-w-[40ch]">
-              Tracks nobody has named yet. Press play to hear the moment, then tell us what plays
-              — no account needed, a moderator checks it.
+              Tracks nobody has named yet. Press play to hear the moment, then tell us what plays —
+              no account needed, a moderator checks it.
             </p>
             <Button asChild className="mt-6">
               <Link href="/id-hunter">Open ID Hunter</Link>
@@ -173,7 +173,6 @@ export default async function HomePage() {
           ) : null}
         </div>
       </section>
-
 
       {sets.length > 0 ? (
         <section aria-labelledby="latest-heading" className="mx-auto max-w-6xl px-4 sm:px-6">
