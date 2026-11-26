@@ -54,7 +54,7 @@ describe("YouTube", () => {
 
   it("parses the description into proposals when an API key is set", async () => {
     const url =
-      "https://www.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails&id=abcDEF12345&key=test-key-0123456789abcdef";
+      "https://www.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails%2CliveStreamingDetails%2CrecordingDetails&id=abcDEF12345&key=test-key-0123456789abcdef";
     const { transport } = transportFor({
       [url]: {
         status: 200,
@@ -230,7 +230,7 @@ describe("tracklists from comments", () => {
 
   it("finds a tracklist in YouTube comments (with an API key) and credits the commenter", async () => {
     const key = "test-key-0123456789abcdef";
-    const videoUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails&id=abcDEF12345&key=${key}`;
+    const videoUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails%2CliveStreamingDetails%2CrecordingDetails&id=abcDEF12345&key=${key}`;
     const commentsUrl = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=abcDEF12345&maxResults=100&order=relevance&textFormat=plainText&key=${key}`;
     const comment = (text: string, author: string, channel: string) => ({
       snippet: {
