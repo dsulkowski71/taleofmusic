@@ -1,0 +1,298 @@
+import { and, asc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { previewToEditor } from "@/features/set-editor/from-preview";
+import { setFormSchema } from "@/features/set-editor/schema";
+import type { Database } from "@/server/db/client";
+import { foundSets, setSources, watchSources } from "@/server/db/schema";
+import { autofillPreview } from "@/server/import/autofill";
+import { adapters, importFromUrl } from "@/server/import/import-service";
+import { parseSetUrl } from "@/features/dj-sets/platforms";
+import { publishSet, saveSet } from "@/server/sets/set-service";
+import { latestUploads, ListingError, type Upload } from "./listing";
+import { MAX_CHECKS, MIN_NAMED, MIN_TRACKLIST, notASetReason, RECHECK_DAYS } from "./rules";
+
+export { notASetReason };
+
+export type DiscoveryDeps = { fetchEnabled: boolean; youtubeApiKey?: string };
+
+export type DiscoveryReport = {
+  sourcesChecked: number;
+  found: number;
+  withTracklist: number;
+  published: number;
+  waiting: number;
+  skipped: number;
+  errors: string[];
+};
+
+/** Platform id of an upload from its link alone (YouTube video id, Mixcloud user/show…). */
+function externalIdOf(url: string): { platform: "youtube" | "soundcloud" | "mixcloud"; id: string } | null {
+  const parsed = parseSetUrl(url);
+  if (!parsed.ok) return null;
+  const id = adapters[parsed.platform].externalIdFromUrl(new URL(parsed.url));
+  return id ? { platform: parsed.platform, id } : null;
+}
+
+/**
+ * Reads one upload: its tracklist decides. With a tracklist it becomes a set (published when
+ * the channel is trusted, else a draft for review); without one it waits and is checked again.
+ */
+async function processUpload(
+  db: Database,
+  row: { id: string; url: string; checks: number; autoPublish: boolean },
+  deps: DiscoveryDeps,
+  report: DiscoveryReport,
+) {
+  const now = new Date();
+  const outcome = await importFromUrl(row.url, deps);
+  if (!outcome.ok) {
+    await db
+      .update(foundSets)
+      .set({ status: "skipped", reason: outcome.message, checkedAt: now, checks: row.checks + 1 })
+      .where(eq(foundSets.id, row.id));
+    report.skipped += 1;
+    return;
+  }
+  const { source, proposals } = outcome.preview;
+  const titleReason = notASetReason({
+    title: source.title ?? "",
+    durationSeconds: source.durationSeconds,
+  });
+  const named = proposals.filter(
+    (p) => p.artist && p.title && p.identification !== "unidentified",
+  );
+  const base = {
+    title: source.title?.slice(0, 500) ?? null,
+    tracks: proposals.length,
+    namedTracks: named.length,
+    checkedAt: now,
+    checks: row.checks + 1,
+  };
+  if (titleReason) {
+    await db
+      .update(foundSets)
+      .set({ ...base, status: "skipped", reason: titleReason })
+      .where(eq(foundSets.id, row.id));
+    report.skipped += 1;
+    return;
+  }
+  if (proposals.length < MIN_TRACKLIST || named.length < MIN_NAMED) {
+    const gaveUp = row.checks + 1 >= MAX_CHECKS;
+    await db
+      .update(foundSets)
+      .set({
+        ...base,
+        status: "waiting",
+        reason: gaveUp
+          ? "No tracklist after several checks"
+          : `No tracklist yet (${named.length} named tracks found)`,
+      })
+      .where(eq(foundSets.id, row.id));
+    report.waiting += 1;
+    return;
+  }
+
+  const created = await createSet(db, outcome.preview, row.autoPublish);
+  await db
+    .update(foundSets)
+    .set({
+      ...base,
+      status: created.status,
+      reason: created.reason,
+      djSetId: created.setId,
+    })
+    .where(eq(foundSets.id, row.id));
+  report.withTracklist += 1;
+  if (created.status === "published") report.published += 1;
+}
+
+type Preview = Extract<Awaited<ReturnType<typeof importFromUrl>>, { ok: true }>["preview"];
+
+/** Saves the set like a member's suggestion; publishes it when asked to. */
+async function createSet(
+  db: Database,
+  preview: Preview,
+  publish: boolean,
+): Promise<{ status: "draft" | "published" | "skipped"; reason: string | null; setId: string | null }> {
+  const filled = await autofillPreview(db, preview, "");
+  const { source, form } = previewToEditor(filled);
+  const checked = setFormSchema.safeParse(form);
+  if (!checked.success) {
+    return { status: "skipped", reason: "Couldn't read the set's details", setId: null };
+  }
+  const saved = await saveSet(db, { form: checked.data, source });
+  if (!saved.ok) {
+    return {
+      status: "skipped",
+      reason: saved.message ?? "Couldn't save",
+      setId: saved.existingSetId ?? null,
+    };
+  }
+  if (publish) {
+    const published = await publishSet(db, saved.setId);
+    if (published.ok) return { status: "published", reason: null, setId: saved.setId };
+    return { status: "draft", reason: published.message ?? null, setId: saved.setId };
+  }
+  return { status: "draft", reason: null, setId: saved.setId };
+}
+
+/**
+ * One round: lists the newest uploads of the sources checked longest ago, remembers the new ones,
+ * then reads a limited number of uploads (new ones first, then waiting ones due for a recheck).
+ */
+export async function runDiscovery(
+  db: Database,
+  deps: DiscoveryDeps,
+  limits: { sources?: number; uploads?: number; sourceId?: string } = {},
+): Promise<DiscoveryReport> {
+  const report: DiscoveryReport = {
+    sourcesChecked: 0,
+    found: 0,
+    withTracklist: 0,
+    published: 0,
+    waiting: 0,
+    skipped: 0,
+    errors: [],
+  };
+  if (!deps.fetchEnabled) {
+    report.errors.push("Loading from platforms is switched off.");
+    return report;
+  }
+
+  const sources = await db
+    .select()
+    .from(watchSources)
+    .where(
+      limits.sourceId
+        ? eq(watchSources.id, limits.sourceId)
+        : and(
+            eq(watchSources.active, true),
+            or(
+              isNull(watchSources.lastCheckedAt),
+              lt(watchSources.lastCheckedAt, sql`now() - interval '20 hours'`),
+            ),
+          ),
+    )
+    .orderBy(sql`${watchSources.lastCheckedAt} ASC NULLS FIRST`)
+    .limit(limits.sources ?? 25);
+
+  for (const source of sources) {
+    report.sourcesChecked += 1;
+    let uploads: Upload[] = [];
+    let error: string | null = null;
+    try {
+      uploads = await latestUploads(source, { youtubeApiKey: deps.youtubeApiKey });
+    } catch (e) {
+      error = e instanceof ListingError ? e.message : "Couldn't read this source right now.";
+      if (!(e instanceof ListingError)) console.error("[discovery] listing", e);
+      report.errors.push(`${source.label}: ${error}`);
+    }
+    await db
+      .update(watchSources)
+      .set({ lastCheckedAt: new Date(), lastError: error })
+      .where(eq(watchSources.id, source.id));
+
+    const candidates = uploads
+      .map((upload) => ({ upload, key: externalIdOf(upload.url) }))
+      .filter((c): c is { upload: Upload; key: NonNullable<typeof c.key> } => c.key !== null);
+    if (candidates.length === 0) continue;
+    // Already in the catalogue: nothing to do.
+    const known = await db
+      .select({ externalId: setSources.externalId })
+      .from(setSources)
+      .where(
+        inArray(
+          setSources.externalId,
+          candidates.map((c) => c.key.id),
+        ),
+      );
+    const knownIds = new Set(known.map((k) => k.externalId));
+    for (const { upload, key } of candidates) {
+      if (knownIds.has(key.id)) continue;
+      const skip = notASetReason(upload);
+      const inserted = await db
+        .insert(foundSets)
+        .values({
+          sourceId: source.id,
+          platform: key.platform,
+          externalId: key.id,
+          url: upload.url,
+          title: upload.title.slice(0, 500),
+          status: skip ? "skipped" : "new",
+          reason: skip,
+        })
+        .onConflictDoNothing()
+        .returning({ id: foundSets.id });
+      if (inserted.length > 0) report.found += 1;
+    }
+  }
+
+  // Read uploads: new ones, then waiting ones due for another look.
+  const due = await db
+    .select({
+      id: foundSets.id,
+      url: foundSets.url,
+      checks: foundSets.checks,
+      autoPublish: watchSources.autoPublish,
+    })
+    .from(foundSets)
+    .leftJoin(watchSources, eq(watchSources.id, foundSets.sourceId))
+    .where(
+      and(
+        limits.sourceId ? eq(foundSets.sourceId, limits.sourceId) : undefined,
+        or(
+          eq(foundSets.status, "new"),
+          and(
+            eq(foundSets.status, "waiting"),
+            lt(foundSets.checks, MAX_CHECKS),
+            lte(foundSets.checkedAt, sql`now() - make_interval(days => ${RECHECK_DAYS})`),
+          ),
+        ),
+      ),
+    )
+    .orderBy(asc(foundSets.checks), asc(foundSets.foundAt))
+    .limit(limits.uploads ?? 20);
+
+  for (const row of due) {
+    try {
+      await processUpload(db, { ...row, autoPublish: row.autoPublish ?? false }, deps, report);
+    } catch (e) {
+      console.error("[discovery] upload", e);
+      report.errors.push(`${row.url}: couldn't be read`);
+      await db
+        .update(foundSets)
+        .set({ checkedAt: new Date(), checks: row.checks + 1, reason: "Couldn't be read" })
+        .where(eq(foundSets.id, row.id));
+    }
+  }
+  return report;
+}
+
+/** Admin: makes a set from a waiting upload anyway (published, but not indexed: thin tracklist). */
+export async function addWithoutTracklist(
+  db: Database,
+  foundId: string,
+  deps: DiscoveryDeps,
+): Promise<{ ok: boolean; message: string; setId?: string }> {
+  const [row] = await db.select().from(foundSets).where(eq(foundSets.id, foundId));
+  if (!row) return { ok: false, message: "This upload is no longer on the list." };
+  const outcome = await importFromUrl(row.url, deps);
+  if (!outcome.ok) return { ok: false, message: outcome.message };
+  const created = await createSet(db, outcome.preview, false);
+  await db
+    .update(foundSets)
+    .set({ status: created.status, reason: created.reason, djSetId: created.setId })
+    .where(eq(foundSets.id, row.id));
+  return created.setId
+    ? { ok: true, message: "Saved as a draft.", setId: created.setId }
+    : { ok: false, message: created.reason ?? "Couldn't save." };
+}
+
+/** YouTube texts may be kept 30 days: older found uploads keep only their link and status. */
+export async function purgeFoundTitles(db: Database): Promise<number> {
+  const rows = await db
+    .update(foundSets)
+    .set({ title: null })
+    .where(and(lt(foundSets.foundAt, sql`now() - interval '30 days'`), sql`${foundSets.title} IS NOT NULL`))
+    .returning({ id: foundSets.id });
+  return rows.length;
+}

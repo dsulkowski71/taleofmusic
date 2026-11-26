@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
+import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
 import { purgeViewTraces } from "@/server/engagement/engagement";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
 import {
@@ -45,9 +46,22 @@ export async function POST(request: NextRequest) {
       }
     }
   }
+  // New sets from the watched channels (a limited round; the rest follows tomorrow).
+  let discovery = null;
+  try {
+    await purgeFoundTitles(db);
+    discovery = await runDiscovery(
+      db,
+      { fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED, youtubeApiKey: serverEnv.YOUTUBE_API_KEY },
+      { sources: 15, uploads: 15 },
+    );
+  } catch (error) {
+    console.error("[maintenance] discovery", error);
+  }
   return NextResponse.json(
     {
       ok: true,
+      discovery,
       purgedYoutubeSources: purged,
       purgedViewTraces: viewTraces,
       purgedMoments,

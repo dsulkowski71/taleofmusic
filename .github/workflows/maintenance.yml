@@ -1,0 +1,31 @@
+name: Site maintenance
+
+# Calls the site's maintenance endpoint: data clean-up, comment counts and finding new sets
+# on the watched channels. Every 3 hours, so new sets arrive through the day.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call /api/maintenance
+        env:
+          TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::MAINTENANCE_TOKEN secret is not set — skipping."
+            exit 0
+          fi
+          curl -fsS --max-time 290 -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            https://taleofmusic.com/api/maintenance | tee result.json
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat result.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
