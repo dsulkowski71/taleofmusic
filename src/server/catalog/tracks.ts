@@ -388,6 +388,7 @@ export type PublicTrack = {
   indexable: boolean;
   credits: { name: string; slug: string; role: CreditRole; isPublic: boolean }[];
   appearances: {
+    setId: string;
     setSlug: string;
     setTitle: string;
     startSeconds: number | null;
@@ -542,6 +543,7 @@ export async function getPublicTrackBySlug(
         isPublic: c.visibility === "published",
       })),
       appearances: appearanceRows.map((a) => ({
+        setId: a.setId,
         setSlug: a.setSlug,
         setTitle: a.setTitle,
         startSeconds: a.startSeconds,

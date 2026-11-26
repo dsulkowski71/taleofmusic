@@ -23,6 +23,9 @@ import { hasLiked, likeCount } from "@/server/engagement/engagement";
 import { getDb } from "@/server/db/client";
 import { GenreChips } from "@/features/genres/components/genre-chips";
 import { trackGenres } from "@/server/genres/genres";
+import { summarizeSets } from "@/server/sets/public-sets";
+import { NowPlayingPanel } from "@/features/player/now-playing-panel";
+import { PlayMomentButton } from "@/features/player/play-moment-button";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +114,15 @@ export default async function TrackPage({ params }: Props) {
     user ? hasLiked(db, user.id, "track", track.id) : Promise.resolve(false),
     trackGenres(db, track.id),
   ]);
+  // The sets' embeds, so Play can start each set right here from the track's moment.
+  const playables = new Map(
+    (await summarizeSets(db, [...new Set(track.appearances.map((a) => a.setId))])).flatMap(
+      (set) =>
+        set.playable
+          ? [[track.appearances.find((a) => a.setSlug === set.slug)!.setId, set.playable] as const]
+          : [],
+    ),
+  );
   const links = linkMap[track.slug] ?? [];
 
   const url = absoluteUrl(`/tracks/${track.slug}`);
@@ -236,7 +248,10 @@ export default async function TrackPage({ params }: Props) {
           <h2 id="played-heading" className="text-xl font-bold">
             Played in {distinctSets(track)} {distinctSets(track) === 1 ? "DJ set" : "DJ sets"}
           </h2>
-          <ul className="mt-4 divide-y divide-border border-y border-border">
+          <div className="mt-4">
+            <NowPlayingPanel slugs={track.appearances.map((a) => a.setSlug)} />
+          </div>
+          <ul className="divide-y divide-border border-y border-border">
             {track.appearances.map((appearance, index) => {
               const time =
                 appearance.startSeconds === null ? null : formatTimestamp(appearance.startSeconds);
@@ -247,7 +262,7 @@ export default async function TrackPage({ params }: Props) {
               return (
                 <li
                   key={`${appearance.setSlug}-${index}`}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3"
                 >
                   <span className="min-w-0">
                     <Link
@@ -265,21 +280,31 @@ export default async function TrackPage({ params }: Props) {
                       </time>
                     ) : null}
                   </span>
-                  {time ? (
-                    timeLink ? (
-                      <a
-                        href={timeLink}
-                        rel="nofollow noopener noreferrer"
-                        target="_blank"
-                        className="tabular text-sm text-primary hover:underline"
-                        aria-label={`Played at ${time} — open on YouTube at this time`}
-                      >
-                        at {time}
-                      </a>
-                    ) : (
-                      <span className="tabular text-sm text-muted-foreground">at {time}</span>
-                    )
-                  ) : null}
+                  <span className="flex items-center gap-3">
+                    {time ? (
+                      timeLink ? (
+                        <a
+                          href={timeLink}
+                          rel="nofollow noopener noreferrer"
+                          target="_blank"
+                          className="tabular text-sm text-muted-foreground hover:underline"
+                          aria-label={`Played at ${time} — open on YouTube at this time`}
+                        >
+                          at {time}
+                        </a>
+                      ) : (
+                        <span className="tabular text-sm text-muted-foreground">at {time}</span>
+                      )
+                    ) : null}
+                    {appearance.startSeconds !== null ? (
+                      <PlayMomentButton
+                        set={playables.get(appearance.setId) ?? null}
+                        slug={appearance.setSlug}
+                        title={appearance.setTitle}
+                        seconds={appearance.startSeconds}
+                      />
+                    ) : null}
+                  </span>
                 </li>
               );
             })}
