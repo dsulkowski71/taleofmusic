@@ -18,6 +18,7 @@ describe("finding sets", () => {
         url: "https://soundcloud.com/artist/festival-2026",
         title: "Artist @ Festival 2026",
         durationSeconds: 3723,
+        publishedAt: null,
       },
     ]);
   });

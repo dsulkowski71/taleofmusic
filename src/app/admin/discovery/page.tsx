@@ -13,6 +13,7 @@ import {
   addSourceAction,
   checkNowAction,
   dismissAction,
+  recheckAction,
   removeSourceAction,
   toggleSourceAction,
 } from "./actions";
@@ -38,6 +39,7 @@ async function load() {
       tracks: foundSets.tracks,
       namedTracks: foundSets.namedTracks,
       checks: foundSets.checks,
+      readAfter: foundSets.readAfter,
       foundAt: foundSets.foundAt,
       source: watchSources.label,
       setId: foundSets.djSetId,
@@ -74,6 +76,7 @@ function FoundList({ items, waiting }: { items: Found[]; waiting?: boolean }) {
             <span className="block text-xs text-muted-foreground">
               {PLATFORM[item.platform]} · {item.source ?? "removed channel"} · found{" "}
               {when(item.foundAt)} · {item.namedTracks}/{item.tracks} tracks named
+              {item.status === "new" ? ` · first check ${when(item.readAfter)}` : ""}
               {item.reason ? ` · ${item.reason}` : ""}
             </span>
           </span>
@@ -105,6 +108,12 @@ function FoundList({ items, waiting }: { items: Found[]; waiting?: boolean }) {
             </span>
           ) : waiting ? (
             <span className="flex items-center gap-2">
+              <form action={recheckAction}>
+                <input type="hidden" name="id" value={item.id} />
+                <Button type="submit" size="sm">
+                  Check again
+                </Button>
+              </form>
               <form action={addAnywayAction}>
                 <input type="hidden" name="id" value={item.id} />
                 <Button type="submit" size="sm" variant="outline">
@@ -291,7 +300,8 @@ export default async function DiscoveryPage({
           Without tracklist ({without.length})
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Checked again every 3 days (4 times): a tracklist often appears later in the comments.
+          Each upload is first read a day after it went online, so people have time to post the
+          tracklist in the comments; without one it is checked again every 3 days (4 times).
           These pages wouldn&apos;t be indexed by Google until they have one.
         </p>
         <FoundList items={without} waiting />

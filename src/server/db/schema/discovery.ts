@@ -52,6 +52,8 @@ export const foundSets = pgTable(
     checks: integer("checks").notNull().default(0),
     djSetId: uuid("dj_set_id").references(() => djSets.id, { onDelete: "set null" }),
     foundAt: timestamp("found_at", { withTimezone: true }).notNull().defaultNow(),
+    /** First read a day after upload: people often post the tracklist in the comments. */
+    readAfter: timestamp("read_after", { withTimezone: true }).notNull().defaultNow(),
     checkedAt: timestamp("checked_at", { withTimezone: true }),
   },
   (t) => [

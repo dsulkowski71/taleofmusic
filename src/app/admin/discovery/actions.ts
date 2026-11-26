@@ -7,7 +7,7 @@ import { serverEnv } from "@/config/env.server";
 import { requireAdmin } from "@/server/admin/require-admin";
 import { getDb } from "@/server/db/client";
 import { foundSets, watchSources } from "@/server/db/schema";
-import { addWithoutTracklist, runDiscovery } from "@/server/discovery/discovery";
+import { addWithoutTracklist, recheckFound, runDiscovery } from "@/server/discovery/discovery";
 import { ListingError, resolveYoutubeChannel, usernameFrom } from "@/server/discovery/listing";
 
 const deps = () => ({
@@ -113,4 +113,19 @@ export async function dismissAction(formData: FormData) {
     .set({ status: "skipped", reason: "Dismissed by an editor" })
     .where(eq(foundSets.id, String(formData.get("id"))));
   revalidatePath("/admin/discovery");
+}
+
+export async function recheckAction(formData: FormData) {
+  await requireAdmin();
+  const report = await recheckFound(getDb(), String(formData.get("id")), deps());
+  revalidatePath("/admin/discovery");
+  back(
+    report.withTracklist
+      ? report.published
+        ? "Tracklist found — the set is published."
+        : "Tracklist found — saved as a draft."
+      : report.waiting
+        ? "Still no tracklist."
+        : (report.errors[0] ?? "Checked."),
+  );
 }

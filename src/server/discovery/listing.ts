@@ -12,6 +12,8 @@ export type Upload = {
   title: string;
   /** Seconds, when the listing says (else checked later from the upload itself). */
   durationSeconds: number | null;
+  /** When it was uploaded, if the listing says. */
+  publishedAt: Date | null;
 };
 
 export type ListingDeps = { youtubeApiKey?: string; transport?: Transport };
@@ -72,6 +74,7 @@ const playlistSchema = z.object({
       z.object({
         snippet: z.object({
           title: z.string().max(500),
+          publishedAt: z.string().optional(),
           resourceId: z.object({ videoId: z.string().regex(/^[\w-]{6,20}$/) }),
         }),
       }),
@@ -97,6 +100,7 @@ async function youtubeUploads(channelId: string, deps: ListingDeps, limit: numbe
     url: `https://www.youtube.com/watch?v=${item.snippet.resourceId.videoId}`,
     title: item.snippet.title,
     durationSeconds: null,
+    publishedAt: dateOf(item.snippet.publishedAt),
   }));
 }
 
@@ -107,6 +111,7 @@ const cloudcastsSchema = z.object({
         url: z.url({ protocol: /^https$/ }),
         name: z.string().max(500),
         audio_length: z.number().int().nullable().optional(),
+        created_time: z.string().optional(),
       }),
     )
     .default([]),
@@ -124,7 +129,18 @@ async function mixcloudUploads(username: string, deps: ListingDeps, limit: numbe
   if (!parsed.success) throw new ListingError("Mixcloud returned unexpected data.");
   return parsed.data.data
     .filter((c) => new URL(c.url).hostname === "www.mixcloud.com")
-    .map((c) => ({ url: c.url, title: c.name, durationSeconds: c.audio_length ?? null }));
+    .map((c) => ({
+      url: c.url,
+      title: c.name,
+      durationSeconds: c.audio_length ?? null,
+      publishedAt: dateOf(c.created_time),
+    }));
+}
+
+function dateOf(value: string | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value.trim());
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 const decode = (value: string) =>
@@ -144,6 +160,7 @@ export function soundcloudFeedItems(xml: string, limit: number): Upload[] {
     const link = /<link>([\s\S]*?)<\/link>/.exec(item ?? "")?.[1];
     const title = /<title>([\s\S]*?)<\/title>/.exec(item ?? "")?.[1];
     const duration = /<itunes:duration>([\d:]+)<\/itunes:duration>/.exec(item ?? "")?.[1];
+    const pubDate = /<pubDate>([\s\S]*?)<\/pubDate>/.exec(item ?? "")?.[1];
     if (!link || !title) continue;
     let url: URL;
     try {
@@ -155,7 +172,12 @@ export function soundcloudFeedItems(xml: string, limit: number): Upload[] {
     const seconds = duration
       ? duration.split(":").reduce((total, part) => total * 60 + Number(part), 0)
       : null;
-    items.push({ url: url.toString(), title: decode(title), durationSeconds: seconds || null });
+    items.push({
+      url: url.toString(),
+      title: decode(title),
+      durationSeconds: seconds || null,
+      publishedAt: dateOf(pubDate),
+    });
     if (items.length >= limit) break;
   }
   return items;

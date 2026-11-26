@@ -8,7 +8,14 @@ import { adapters, importFromUrl } from "@/server/import/import-service";
 import { parseSetUrl } from "@/features/dj-sets/platforms";
 import { publishSet, saveSet } from "@/server/sets/set-service";
 import { latestUploads, ListingError, type Upload } from "./listing";
-import { MAX_CHECKS, MIN_NAMED, MIN_TRACKLIST, notASetReason, RECHECK_DAYS } from "./rules";
+import {
+  firstReadAt,
+  MAX_CHECKS,
+  MIN_NAMED,
+  MIN_TRACKLIST,
+  notASetReason,
+  RECHECK_DAYS,
+} from "./rules";
 
 export { notASetReason };
 
@@ -223,6 +230,7 @@ export async function runDiscovery(
           title: upload.title.slice(0, 500),
           status: skip ? "skipped" : "new",
           reason: skip,
+          readAfter: firstReadAt(upload.publishedAt),
         })
         .onConflictDoNothing()
         .returning({ id: foundSets.id });
@@ -244,7 +252,7 @@ export async function runDiscovery(
       and(
         limits.sourceId ? eq(foundSets.sourceId, limits.sourceId) : undefined,
         or(
-          eq(foundSets.status, "new"),
+          and(eq(foundSets.status, "new"), lte(foundSets.readAfter, sql`now()`)),
           and(
             eq(foundSets.status, "waiting"),
             lt(foundSets.checks, MAX_CHECKS),
@@ -304,4 +312,34 @@ export async function purgeFoundTitles(db: Database): Promise<number> {
     )
     .returning({ id: foundSets.id });
   return rows.length;
+}
+
+/** Admin: reads one upload again right now (e.g. a tracklist was just posted). */
+export async function recheckFound(
+  db: Database,
+  foundId: string,
+  deps: DiscoveryDeps,
+): Promise<DiscoveryReport> {
+  const report: DiscoveryReport = {
+    sourcesChecked: 0,
+    found: 0,
+    withTracklist: 0,
+    published: 0,
+    waiting: 0,
+    skipped: 0,
+    errors: [],
+  };
+  const [row] = await db
+    .select({
+      id: foundSets.id,
+      url: foundSets.url,
+      autoPublish: watchSources.autoPublish,
+    })
+    .from(foundSets)
+    .leftJoin(watchSources, eq(watchSources.id, foundSets.sourceId))
+    .where(eq(foundSets.id, foundId));
+  if (!row) return report;
+  // A manual check doesn't use up the automatic ones.
+  await processUpload(db, { ...row, checks: 0, autoPublish: row.autoPublish ?? false }, deps, report);
+  return report;
 }
