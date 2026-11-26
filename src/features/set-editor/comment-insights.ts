@@ -54,7 +54,10 @@ export function analyzeComments(
               "",
             )
             .trim();
-          const [row] = parseTracklistFromText(`${match[1]} ${named}`, { origin: "description" });
+          const [row] = parseTracklistFromText(`${match[1]} ${named}`, {
+            origin: "description",
+            lenient: true,
+          });
           if (row?.artist && row.title && row.identification !== "unidentified") {
             const key = `${Math.round(seconds / 15)}|${row.artist.toLowerCase()}|${row.title.toLowerCase()}`;
             if (seenHere.has(`a${key}`)) continue;
