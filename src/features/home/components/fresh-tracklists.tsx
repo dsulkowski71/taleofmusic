@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import type { Route } from "next";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -75,6 +76,7 @@ export function FreshTracklists({ initial }: { initial: DjSetSummary[] }) {
           See all
         </Link>
       </div>
+      <EmbedNotice className="mt-1" />
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {sets.map((set) => (
           <SetTile key={set.slug} set={set} />

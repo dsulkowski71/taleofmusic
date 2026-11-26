@@ -79,7 +79,7 @@ export default function PrivacyPage() {
         (Art. 6(1)(c) and (f) GDPR).
       </p>
 
-      <h2>Embedded players</h2>
+      <h2 id="players">Embedded players</h2>
       <p>
         DJ sets play in players from YouTube, SoundCloud or Mixcloud. Nothing is loaded from these
         services until you press play. After that, the provider may set its own cookies and process

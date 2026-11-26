@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { ChartsSections, hasAnyChart } from "@/features/charts/components/charts-panel";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -50,7 +51,8 @@ export default async function ChartsPage() {
         title="Charts"
         description="Counted from published sets and accepted community IDs — no guesses, no paid placements."
       />
-      <div className="mt-10">
+      <EmbedNotice className="mt-4" />
+      <div className="mt-8">
         <ChartsSections charts={charts} />
       </div>
     </div>

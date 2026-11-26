@@ -1,4 +1,5 @@
 import { Disc3 } from "lucide-react";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { cache } from "react";
@@ -119,6 +120,7 @@ export default async function SetsPage({ searchParams }: Props) {
           <h2 id="all-sets-heading" className="text-xl font-bold sm:text-2xl">
             {page === 1 ? "Latest sets" : `Latest sets, page ${page}`}
           </h2>
+          <EmbedNotice className="mt-1" />
           <ol className="mt-4 overflow-hidden rounded-2xl border border-border bg-card px-3 sm:px-5">
             {sets.map((set) => (
               <li key={set.slug} className="border-b border-border last:border-0">

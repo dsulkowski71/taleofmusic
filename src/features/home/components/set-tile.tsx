@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { genreName } from "@/features/genres/genres";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import { PlayButton } from "@/features/player/play-button";
 
 /** Cover colours for sets without a thumbnail, picked from the slug so a set keeps its colour. */
@@ -94,6 +95,7 @@ export function Shelf({
           </Link>
         ) : null}
       </div>
+      <EmbedNotice className="mt-1" />
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {children}
       </div>

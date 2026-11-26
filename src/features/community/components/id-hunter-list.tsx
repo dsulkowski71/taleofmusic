@@ -1,6 +1,7 @@
 "use client";
 
 import { Disc3 } from "lucide-react";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -30,6 +31,7 @@ export function IdHunterList({ cards }: { cards: IdCard[] }) {
       <div className="z-20 lg:sticky lg:top-3">
         <NowPlayingPanel slugs={groups.map((g) => g.set.setSlug)} />
       </div>
+      <EmbedNotice className="mb-3" />
       <ul aria-label="Open IDs by set" className="space-y-6">
         {groups.map(({ set, ids }) => (
           <li key={set.setSlug} className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">

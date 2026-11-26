@@ -1,6 +1,7 @@
 "use client";
 
 import { Play, X } from "lucide-react";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -36,6 +37,7 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
             Tracks nobody has named yet. Press play to hear the moment, then tell us what plays — no
             account needed, a moderator checks it.
           </p>
+          <EmbedNotice className="mt-3 text-black/70" />
           <Button asChild className="mt-6">
             <Link href="/id-hunter">Open ID Hunter</Link>
           </Button>

@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -82,6 +83,7 @@ export default async function GenrePage({ params, searchParams }: Props) {
             <h2 id="genre-sets" className="sr-only">
               {name} sets
             </h2>
+            <EmbedNotice className="mb-3" />
             <ol className="overflow-hidden rounded-2xl border border-border bg-card px-3 sm:px-5">
               {sets.map((set) => (
                 <li key={set.slug} className="border-b border-border last:border-0">

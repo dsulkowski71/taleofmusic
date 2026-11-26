@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import { EmbedNotice } from "@/features/player/embed-notice";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -247,6 +248,7 @@ export default async function TrackPage({ params }: Props) {
           <h2 id="played-heading" className="text-xl font-bold">
             Played in {distinctSets(track)} {distinctSets(track) === 1 ? "DJ set" : "DJ sets"}
           </h2>
+          <EmbedNotice className="mt-1" />
           <div className="mt-4">
             <NowPlayingPanel slugs={track.appearances.map((a) => a.setSlug)} />
           </div>
