@@ -1,0 +1,1 @@
+ALTER TABLE "found_sets" ADD COLUMN "read_after" timestamp with time zone DEFAULT now() NOT NULL;

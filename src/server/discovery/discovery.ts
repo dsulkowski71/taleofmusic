@@ -340,6 +340,11 @@ export async function recheckFound(
     .where(eq(foundSets.id, foundId));
   if (!row) return report;
   // A manual check doesn't use up the automatic ones.
-  await processUpload(db, { ...row, checks: 0, autoPublish: row.autoPublish ?? false }, deps, report);
+  await processUpload(
+    db,
+    { ...row, checks: 0, autoPublish: row.autoPublish ?? false },
+    deps,
+    report,
+  );
   return report;
 }
