@@ -124,25 +124,31 @@ export function Tracklist({
                     <span className="text-muted-foreground"> – unidentified</span>
                   </span>
                 ) : (
-                  <span className="break-words">
-                    {entry.artist ? <span className="font-semibold">{entry.artist}</span> : null}
-                    {entry.artist && entry.title ? " – " : null}
-                    {entry.title ? (
-                      entry.trackSlug ? (
-                        <Link
-                          href={`/tracks/${entry.trackSlug}` as Route}
-                          className="hover:text-primary hover:underline"
-                        >
-                          {entry.title}
-                        </Link>
-                      ) : (
-                        <span>{entry.title}</span>
-                      )
-                    ) : null}
-                    {entry.version ? (
-                      <span className="text-muted-foreground"> ({entry.version})</span>
-                    ) : null}
-                  </span>
+                  (() => {
+                    const name = (
+                      <>
+                        {entry.artist ? (
+                          <span className="font-semibold">{entry.artist}</span>
+                        ) : null}
+                        {entry.artist && entry.title ? " – " : null}
+                        {entry.title ? <span>{entry.title}</span> : null}
+                        {entry.version ? (
+                          <span className="text-muted-foreground"> ({entry.version})</span>
+                        ) : null}
+                      </>
+                    );
+                    // The whole row text (artist – title (version)) opens the track page.
+                    return entry.trackSlug ? (
+                      <Link
+                        href={`/tracks/${entry.trackSlug}` as Route}
+                        className="break-words decoration-primary underline-offset-4 hover:text-primary hover:underline"
+                      >
+                        {name}
+                      </Link>
+                    ) : (
+                      <span className="break-words">{name}</span>
+                    );
+                  })()
                 )}
                 {playStyleBadges[entry.playStyle] ? (
                   <span className="ml-2 inline-flex rounded-full bg-lilac px-2 py-0.5 text-xs font-semibold text-black">
