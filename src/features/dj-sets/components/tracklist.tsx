@@ -1,4 +1,4 @@
-import { BadgeCheck, CircleCheck } from "lucide-react";
+import { BadgeCheck, CircleCheck, Flame, MessageCircleQuestion } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { TrackActions } from "@/features/dj-sets/components/track-actions";
@@ -23,6 +23,8 @@ type TracklistProps = {
   mediaLinks?: Record<string, AcceptedMediaLink[]>;
   /** When the set can be played here, times play it from that moment in the player bar. */
   playable?: PlayableSet | null;
+  /** From the YouTube comments: how many asked about / loved each row (by position). */
+  crowd?: Record<number, { asked: number; loved: number }>;
 };
 
 /**
@@ -36,6 +38,7 @@ export function Tracklist({
   actions,
   mediaLinks = {},
   playable = null,
+  crowd = {},
 }: TracklistProps) {
   if (entries.length === 0) {
     return (
@@ -144,6 +147,24 @@ export function Tracklist({
                 {playStyleBadges[entry.playStyle] ? (
                   <span className="ml-2 inline-flex rounded-full bg-lilac px-2 py-0.5 text-xs font-semibold text-black">
                     {playStyleBadges[entry.playStyle]}
+                  </span>
+                ) : null}
+                {isId && (crowd[entry.position]?.asked ?? 0) > 0 ? (
+                  <span
+                    className="ml-2 inline-flex items-center gap-1 rounded-full bg-signal px-2 py-0.5 text-xs font-bold text-black"
+                    title="People asking in the YouTube comments what plays here"
+                  >
+                    <MessageCircleQuestion className="size-3.5" aria-hidden="true" />
+                    {crowd[entry.position]!.asked} asking
+                  </span>
+                ) : null}
+                {(crowd[entry.position]?.loved ?? 0) >= 2 ? (
+                  <span
+                    className="ml-2 inline-flex items-center gap-1 rounded-full bg-black px-2 py-0.5 text-xs font-bold text-white"
+                    title="A moment people point out in the YouTube comments"
+                  >
+                    <Flame className="size-3.5 text-signal" aria-hidden="true" />
+                    Crowd favourite · {crowd[entry.position]!.loved}
                   </span>
                 ) : null}
                 {entry.officiallyConfirmed ? (

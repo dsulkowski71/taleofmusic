@@ -1,8 +1,9 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { after } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { isDatabaseConfigured } from "@/config/env.server";
+import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { siteConfig } from "@/config/site";
 import { setPlatforms } from "@/features/dj-sets/platforms";
 import { SetPlayer } from "@/features/dj-sets/components/set-player";
@@ -20,6 +21,11 @@ import { CommunitySection } from "@/features/community/components/community-sect
 import { IdPanel } from "@/features/community/components/id-panel";
 import { GenreChips } from "@/features/genres/components/genre-chips";
 import { setGenresOf } from "@/server/genres/genres";
+import {
+  crowdForSet,
+  refreshCommentInsights,
+  shouldReadComments,
+} from "@/server/community/comment-insights";
 import { editionName } from "@/features/occasions/seo";
 import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
 import { LikeButton } from "@/features/engagement/like-button";
@@ -121,7 +127,7 @@ export default async function SetPage({ params, searchParams }: Props) {
   const { set } = result;
   const db = getDb();
   const user = await getCurrentUser();
-  const [mediaLinks, plays, likes, liked, genres] = await Promise.all([
+  const [mediaLinks, plays, likes, liked, genres, crowd] = await Promise.all([
     acceptedLinksBySlug(
       db,
       set.entries.map((e) => e.trackSlug).filter((slug): slug is string => Boolean(slug)),
@@ -130,8 +136,25 @@ export default async function SetPage({ params, searchParams }: Props) {
     likeCount(db, "set", set.id),
     user ? hasLiked(db, user.id, "set", set.id) : Promise.resolve(false),
     setGenresOf(db, set.id),
+    crowdForSet(db, set.id, set.entries),
   ]);
   const published = set.visibility === "published";
+  // Comment counts come from YouTube: read them again after the page is sent when they are old.
+  if (
+    published &&
+    serverEnv.YOUTUBE_API_KEY &&
+    set.sources.some((s) => s.platform === "youtube") &&
+    shouldReadComments(set.id, crowd.fetchedAt)
+  ) {
+    const key = serverEnv.YOUTUBE_API_KEY;
+    after(async () => {
+      try {
+        await refreshCommentInsights(getDb(), set.id, { youtubeApiKey: key });
+      } catch (error) {
+        console.error("[comments] could not read comments", error);
+      }
+    });
+  }
 
   const heading = setPageHeading(set.displayTitle);
   const url = absoluteUrl(`/sets/${set.slug}`);
@@ -310,6 +333,7 @@ export default async function SetPage({ params, searchParams }: Props) {
             }
             mediaLinks={mediaLinks}
             playable={playable}
+            crowd={crowd.rows}
           />
         </section>
         <IdPanel

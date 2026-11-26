@@ -96,6 +96,14 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
                         <span className="tabular shrink-0 rounded-full bg-black px-2.5 py-0.5 text-xs font-bold text-white">
                           ID
                         </span>
+                        {card.asking > 0 ? (
+                          <span
+                            className="tabular shrink-0 rounded-full bg-signal px-2 py-0.5 text-xs font-bold"
+                            title="People asking in the YouTube comments"
+                          >
+                            {card.asking} asking
+                          </span>
+                        ) : null}
                         <Link
                           href={`/sets/${card.setSlug}` as Route}
                           className="truncate text-sm font-semibold hover:underline"

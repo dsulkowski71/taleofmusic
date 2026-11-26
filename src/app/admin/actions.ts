@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
@@ -21,6 +22,7 @@ import {
 } from "@/server/import/autofill";
 import { importFromUrl, type ImportOutcome } from "@/server/import/import-service";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
+import { purgeExpiredMoments, refreshCommentInsights } from "@/server/community/comment-insights";
 import { decideMediaLink } from "@/server/community/media-links";
 import { applyMigrations, migrationStatus } from "@/server/maintenance/migrations";
 import { rebuildTrackFamilies } from "@/server/catalog/tracks";
@@ -60,7 +62,10 @@ export async function previewImportAction(
     if (!outcome.ok) return outcome;
     const db = isDatabaseConfigured() ? getDb() : null;
     // Housekeeping on the way: drop YouTube texts older than the API policy allows.
-    if (db) await purgeExpiredYoutubeData(db).catch((error: unknown) => console.error(error));
+    if (db) {
+      await purgeExpiredYoutubeData(db).catch((error: unknown) => console.error(error));
+      await purgeExpiredMoments(db).catch((error: unknown) => console.error(error));
+    }
     return { ok: true, preview: await autofillPreview(db, outcome.preview, text) };
   } catch (error) {
     return failure(error);
@@ -99,10 +104,21 @@ export async function saveSetAction(input: SaveSetInput): Promise<SaveResult> {
         },
       });
       revalidatePath("/admin/sets");
+      // Read the comments once the set is public (moments and answers to its IDs).
+      after(() => readComments(result.setId));
     }
     return result;
   } catch (error) {
     return failure(error);
+  }
+}
+
+/** Comment moments and answers for a published set; failures only get logged. */
+async function readComments(setId: string) {
+  try {
+    await refreshCommentInsights(getDb(), setId, { youtubeApiKey: serverEnv.YOUTUBE_API_KEY });
+  } catch (error) {
+    console.error("[comments] could not read comments", error);
   }
 }
 
@@ -120,6 +136,7 @@ export async function publishSetAction(setId: string): Promise<{ ok: boolean; me
         entityId: id,
         summary: `Published set “${await setTitle(id)}”`,
       });
+      after(() => readComments(id));
     }
     revalidatePath("/admin/sets");
     return result;

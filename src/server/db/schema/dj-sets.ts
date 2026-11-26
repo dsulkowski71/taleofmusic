@@ -194,3 +194,22 @@ export const setGenres = pgTable(
     index("set_genres_genre_idx").on(t.genre),
   ],
 );
+
+/**
+ * Times listeners mention in the comments under a set's YouTube upload: how many asked what
+ * plays there and how many loved it. Counts only — never comments or names. YouTube data:
+ * refreshed regularly and deleted after 30 days without a refresh.
+ */
+export const setMoments = pgTable(
+  "set_moments",
+  {
+    djSetId: uuid("dj_set_id")
+      .notNull()
+      .references(() => djSets.id, { onDelete: "cascade" }),
+    seconds: integer("seconds").notNull(),
+    asked: integer("asked").notNull().default(0),
+    loved: integer("loved").notNull().default(0),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "set_moments_pk", columns: [t.djSetId, t.seconds] })],
+);

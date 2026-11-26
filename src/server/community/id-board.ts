@@ -19,6 +19,8 @@ export type IdCard = {
   after: string | null;
   /** Suggestions waiting for a moderator. */
   suggestions: number;
+  /** People asking in the YouTube comments what plays there. */
+  asking: number;
 };
 
 /**
@@ -41,6 +43,7 @@ export async function idBoard(
       before: string | null;
       after: string | null;
       suggestions: number;
+      asking: number;
     }>(sql`
       SELECT s.id AS "setId", s.slug AS "setSlug", s.display_title AS "setTitle", e.position,
         e.start_seconds AS "startSeconds",
@@ -57,11 +60,17 @@ export async function idBoard(
         (SELECT COUNT(*)::int FROM submissions sub
           WHERE sub.dj_set_id = s.id AND sub.target_position = e.position
             AND sub.kind = 'identification'
-            AND sub.status IN ('submitted', 'under_review', 'needs_evidence')) AS suggestions
+            AND sub.status IN ('submitted', 'under_review', 'needs_evidence')) AS suggestions,
+        COALESCE((SELECT SUM(m.asked)::int FROM set_moments m
+          WHERE m.dj_set_id = s.id AND e.start_seconds IS NOT NULL
+            AND m.seconds >= e.start_seconds
+            AND m.seconds < COALESCE((SELECT MIN(n.start_seconds) FROM tracklist_entries n
+              WHERE n.dj_set_id = s.id AND n.start_seconds > e.start_seconds), 2147483647)), 0) AS asking
       FROM tracklist_entries e
       JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
       WHERE e.identification = 'unidentified'
-      ORDER BY s.published_at DESC NULLS LAST, e.position
+      -- Most wanted first: the IDs people ask about in the comments.
+      ORDER BY asking DESC, s.published_at DESC NULLS LAST, e.position
       LIMIT ${limit}`),
     db.execute<{ n: number }>(sql`
       SELECT COUNT(*)::int AS n FROM tracklist_entries e
