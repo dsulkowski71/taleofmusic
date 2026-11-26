@@ -70,12 +70,6 @@ export default async function GenrePage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted-foreground">
-        <Link href="/genres" className="hover:underline">
-          Genres
-        </Link>{" "}
-        / {name}
-      </nav>
       <PageHeader title={`${name} DJ sets`} description={describe(name, total)} />
 
       {sets.length === 0 ? (

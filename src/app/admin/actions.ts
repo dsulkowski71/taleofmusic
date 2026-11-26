@@ -377,12 +377,12 @@ export async function rebuildTrackFamiliesAction(): Promise<{ ok: boolean; messa
       action: "system.rebuild_tracks",
       entityKind: "system",
       entityId: null,
-      summary: `Rebuilt track versions: ${result.versions} versions checked, ${result.originalsCreated} originals added`,
+      summary: `Rebuilt tracks: ${result.rowsLinked} rows linked, ${result.versions} versions checked, ${result.originalsCreated} originals added`,
     });
     revalidatePath("/tracks");
     return {
       ok: true,
-      message: `Checked ${result.versions} versions, added ${result.originalsCreated} original${result.originalsCreated === 1 ? "" : "s"}.`,
+      message: `Gave ${result.rowsLinked} tracklist row${result.rowsLinked === 1 ? "" : "s"} their track page, checked ${result.versions} versions, added ${result.originalsCreated} original${result.originalsCreated === 1 ? "" : "s"}.`,
     };
   } catch (error) {
     return failure(error);

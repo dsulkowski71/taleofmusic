@@ -275,7 +275,41 @@ export async function refreshTrackPublication(
  */
 export async function rebuildTrackFamilies(
   db: DbExecutor,
-): Promise<{ versions: number; originalsCreated: number }> {
+): Promise<{ versions: number; originalsCreated: number; rowsLinked: number }> {
+  // 1. Named rows saved before every track got its own page: give them their track.
+  const unlinked = await db
+    .select({
+      id: tracklistEntries.id,
+      artist: tracklistEntries.rawArtist,
+      title: tracklistEntries.rawTitle,
+      version: tracklistEntries.rawVersion,
+    })
+    .from(tracklistEntries)
+    .where(
+      and(
+        isNull(tracklistEntries.trackId),
+        ne(tracklistEntries.identification, "unidentified"),
+        isNotNull(tracklistEntries.rawArtist),
+        isNotNull(tracklistEntries.rawTitle),
+      ),
+    );
+  const touched = new Set<string>();
+  let rowsLinked = 0;
+  for (const row of unlinked) {
+    const artist = row.artist?.replace(/^[=•*·>~+]+\s*/, "").trim();
+    const title = row.title?.trim();
+    if (!artist || !title || /^id$/i.test(artist) || /^id$/i.test(title)) continue;
+    const track = await resolveTrack(db, { artist, title, version: row.version?.trim() || null });
+    await db
+      .update(tracklistEntries)
+      .set({ trackId: track.trackId, rawArtist: artist })
+      .where(eq(tracklistEntries.id, row.id));
+    touched.add(track.trackId);
+    rowsLinked += 1;
+  }
+  for (const trackId of touched) await refreshTrackPublication(db, trackId);
+
+  // 2. Every remix or version gets its original.
   const versionRows = await db
     .select({ id: tracks.id, title: tracks.title })
     .from(tracks)
@@ -297,7 +331,7 @@ export async function rebuildTrackFamilies(
     if (original.created) originalsCreated += 1;
     await refreshTrackPublication(db, track.id);
   }
-  return { versions: versionRows.length, originalsCreated };
+  return { versions: versionRows.length, originalsCreated, rowsLinked };
 }
 
 /* ---------- Public pages ---------- */

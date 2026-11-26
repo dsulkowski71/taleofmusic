@@ -14,7 +14,6 @@ const PUBLIC_PAGES = [
   "/festivals",
   "/events",
   "/charts",
-  "/discover",
   "/id-hunter",
   "/search?q=trance",
   "/sign-in",

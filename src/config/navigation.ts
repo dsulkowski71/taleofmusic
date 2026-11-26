@@ -10,11 +10,6 @@ export type NavItem = {
 /** Main sections of the portal, in navigation order. */
 export const mainNav = [
   {
-    title: "Discover",
-    href: "/discover",
-    description: "New and notable sets, picked from what's published.",
-  },
-  {
     title: "DJ Sets",
     href: "/sets",
     description: "Recorded sets from clubs and festivals, each with its tracklist.",

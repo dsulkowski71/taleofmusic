@@ -185,25 +185,6 @@ export default async function SetPage({ params, searchParams }: Props) {
         />
       ) : null}
 
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-        <ol className="flex flex-wrap gap-2">
-          <li>
-            <Link href="/" className="hover:text-primary">
-              Home
-            </Link>
-            <span aria-hidden="true"> /</span>
-          </li>
-          <li>
-            <Link href="/sets" className="hover:text-primary">
-              DJ Sets
-            </Link>
-            <span aria-hidden="true"> /</span>
-          </li>
-          <li aria-current="page" className="text-foreground">
-            {set.displayTitle}
-          </li>
-        </ol>
-      </nav>
 
       <header className="mt-6 border-b border-border pb-8">
         <h1 className="font-display text-2xl leading-tight sm:text-3xl xl:text-4xl">

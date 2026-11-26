@@ -72,11 +72,12 @@ export default async function SystemPage() {
       </section>
       <section aria-labelledby="tracks-heading" className="mt-10 max-w-3xl">
         <h2 id="tracks-heading" className="text-xl font-bold">
-          Track versions
+          Track pages and versions
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          New sets do this by themselves. For sets saved earlier: gives every remix or edit its
-          original track, so each original&apos;s page lists all its versions. Safe to run again.
+          New sets do this by themselves. For sets saved earlier: gives every named tracklist row
+          its own track page, and every remix or edit its original, so each original&apos;s page
+          lists all its versions. Safe to run again.
         </p>
         {status ? <RebuildTracks /> : null}
       </section>

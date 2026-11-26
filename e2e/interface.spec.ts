@@ -2,7 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const sections = [
-  { name: "Discover", path: "/discover" },
   { name: "DJ Sets", path: "/sets" },
   { name: "Artists", path: "/artists" },
   { name: "Festivals", path: "/festivals" },

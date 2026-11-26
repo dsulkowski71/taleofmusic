@@ -39,7 +39,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [],
   },
   async redirects() {
-    return wwwRedirects;
+    // /discover was an empty placeholder; its job is done by the home page and /sets.
+    return [...wwwRedirects, { source: "/discover", destination: "/sets", permanent: true }];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
