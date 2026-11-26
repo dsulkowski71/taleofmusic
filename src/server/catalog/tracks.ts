@@ -403,6 +403,8 @@ export type PublicTrack = {
     setSlug: string;
     setTitle: string;
     startSeconds: number | null;
+    /** Where the next track of that set starts. */
+    endSeconds: number | null;
     performedOn: string | null;
     youtubeUrl: string | null;
   }[];
@@ -482,6 +484,9 @@ export async function getPublicTrackBySlug(
       setSlug: djSets.slug,
       setTitle: djSets.displayTitle,
       startSeconds: tracklistEntries.startSeconds,
+      endSeconds: sql<number | null>`(SELECT MIN(n.start_seconds) FROM tracklist_entries n
+        WHERE n.dj_set_id = ${tracklistEntries.djSetId}
+          AND n.start_seconds > ${tracklistEntries.startSeconds})`,
       performedOn: djSets.performedOn,
     })
     .from(tracklistEntries)
@@ -558,6 +563,7 @@ export async function getPublicTrackBySlug(
         setSlug: a.setSlug,
         setTitle: a.setTitle,
         startSeconds: a.startSeconds,
+        endSeconds: a.endSeconds === null ? null : Number(a.endSeconds),
         performedOn: a.performedOn,
         youtubeUrl: youtubeSources.find((s) => s.djSetId === a.setId)?.url ?? null,
       })),

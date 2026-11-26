@@ -10,9 +10,16 @@ type MixcloudWidget = {
   play: () => Promise<void>;
   seek: (seconds: number) => Promise<boolean>;
   setVolume: (volume: number) => Promise<void>;
+  events: {
+    progress: {
+      on: (listener: (position: number, duration: number) => void) => void;
+      off: (listener: (position: number, duration: number) => void) => void;
+    };
+  };
 };
 type SoundCloudWidget = {
-  bind: (event: string, listener: () => void) => void;
+  bind: (event: string, listener: (event?: { currentPosition?: number }) => void) => void;
+  unbind: (event: string) => void;
   seekTo: (milliseconds: number) => void;
   play: () => void;
   setVolume: (volume: number) => void;
@@ -21,7 +28,9 @@ declare global {
   interface Window {
     Mixcloud?: { PlayerWidget: (iframe: HTMLIFrameElement) => MixcloudWidget };
     SC?: {
-      Widget: ((iframe: HTMLIFrameElement) => SoundCloudWidget) & { Events: { READY: string } };
+      Widget: ((iframe: HTMLIFrameElement) => SoundCloudWidget) & {
+        Events: { READY: string; PLAY_PROGRESS: string };
+      };
     };
   }
 }
@@ -86,4 +95,75 @@ export async function seekEmbed(
   };
   widget.bind(SC.Widget.Events.READY, go);
   go();
+}
+
+/**
+ * Reports the playing position (seconds) of an embed through the platform's player API, so the
+ * playlist can move on when a track's time in the set is over. Returns a stop function.
+ */
+export function watchProgress(
+  platform: "youtube" | "soundcloud" | "mixcloud",
+  iframe: HTMLIFrameElement,
+  onTime: (seconds: number) => void,
+): () => void {
+  let stopped = false;
+  if (platform === "youtube") {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframe.contentWindow || typeof event.data !== "string") return;
+      try {
+        const data = JSON.parse(event.data) as { event?: string; info?: { currentTime?: number } };
+        if (data.event === "infoDelivery" && typeof data.info?.currentTime === "number") {
+          onTime(data.info.currentTime);
+        }
+      } catch {
+        // Not a player message.
+      }
+    };
+    const listen = () =>
+      iframe.contentWindow?.postMessage(
+        JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+        "https://www.youtube-nocookie.com",
+      );
+    window.addEventListener("message", onMessage);
+    iframe.addEventListener("load", listen);
+    const timers = [500, 2000, 5000].map((ms) => window.setTimeout(listen, ms));
+    return () => {
+      window.removeEventListener("message", onMessage);
+      iframe.removeEventListener("load", listen);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }
+  if (platform === "soundcloud") {
+    let widget: SoundCloudWidget | null = null;
+    loadScript("https://w.soundcloud.com/player/api.js")
+      .then(() => {
+        const SC = window.SC;
+        if (stopped || !SC) return;
+        widget = SC.Widget(iframe);
+        widget.bind(SC.Widget.Events.PLAY_PROGRESS, (event) => {
+          if (typeof event?.currentPosition === "number") onTime(event.currentPosition / 1000);
+        });
+      })
+      .catch(() => {});
+    return () => {
+      stopped = true;
+      if (widget && window.SC) widget.unbind(window.SC.Widget.Events.PLAY_PROGRESS);
+    };
+  }
+  let widget: MixcloudWidget | null = null;
+  const listener = (position: number) => onTime(position);
+  loadScript("https://widget.mixcloud.com/media/js/widgetApi.js")
+    .then(async () => {
+      const found = window.Mixcloud?.PlayerWidget(iframe);
+      if (!found || stopped) return;
+      await found.ready;
+      if (stopped) return;
+      widget = found;
+      widget.events.progress.on(listener);
+    })
+    .catch(() => {});
+  return () => {
+    stopped = true;
+    widget?.events.progress.off(listener);
+  };
 }

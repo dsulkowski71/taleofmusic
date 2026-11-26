@@ -219,6 +219,12 @@ export function Tracklist({
                   <AddToPlaylistButton
                     set={playable}
                     seconds={entry.startSeconds}
+                    endSeconds={
+                      entries.find(
+                        (next) =>
+                          next.startSeconds !== null && next.startSeconds > entry.startSeconds!,
+                      )?.startSeconds ?? null
+                    }
                     label={
                       isId && !entry.title
                         ? "ID"

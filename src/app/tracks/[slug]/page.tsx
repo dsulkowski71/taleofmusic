@@ -305,6 +305,7 @@ export default async function TrackPage({ params }: Props) {
                       <AddToPlaylistButton
                         set={playables.get(appearance.setId)!}
                         seconds={appearance.startSeconds}
+                        endSeconds={appearance.endSeconds}
                         label={`${main.map((c) => c.name).join(" & ")}${main.length > 0 ? " – " : ""}${title}`}
                         trackSlug={track.slug}
                       />

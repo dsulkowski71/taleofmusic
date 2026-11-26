@@ -14,7 +14,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { seekEmbed, youtubeFrom } from "@/features/player/seek";
+import { seekEmbed, watchProgress, youtubeFrom } from "@/features/player/seek";
 import { useEmbedVolume, VolumeControl } from "@/features/player/volume";
 import { usePlaylist, type PlaylistItem } from "@/features/playlist/playlist";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
@@ -26,8 +26,21 @@ const frameClass = {
   mixcloud: "h-[120px] w-full",
 } as const;
 
-function PlaylistFrame({ item, n }: { item: PlaylistItem; n: number }) {
+function PlaylistFrame({
+  item,
+  n,
+  onEnd,
+}: {
+  item: PlaylistItem;
+  n: number;
+  /** Called once when the track's time in the set is over. */
+  onEnd: () => void;
+}) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const onEndRef = useRef(onEnd);
+  useEffect(() => {
+    onEndRef.current = onEnd;
+  });
   const source = item.sources[0]!;
   const platform = source.platform;
   useEffect(() => {
@@ -37,6 +50,19 @@ function PlaylistFrame({ item, n }: { item: PlaylistItem; n: number }) {
     });
   }, [platform, item.seconds, n]);
   const src = platform === "youtube" ? youtubeFrom(source.embedUrl, item.seconds) : source.embedUrl;
+  // When the next track of the set starts, the playlist moves on to its own next track.
+  useEffect(() => {
+    const iframe = frameRef.current;
+    const end = item.endSeconds;
+    if (!iframe || !end) return;
+    let done = false;
+    return watchProgress(platform, iframe, (seconds) => {
+      if (!done && seconds >= end - 0.5 && seconds < end + 120) {
+        done = true;
+        onEndRef.current();
+      }
+    });
+  }, [platform, item.endSeconds, item.id, n]);
   useEmbedVolume(frameRef, platform, `${item.id}-${n}`);
   return (
     <iframe
@@ -60,8 +86,26 @@ const iconButton =
  * with a panel that slides up to listen, reorder and remove. Keeps playing across pages.
  */
 export function PlaylistBar() {
-  const { items, playing, n, open, setOpen, playAt, next, previous, stop, remove, move, clear } =
-    usePlaylist();
+  const {
+    items,
+    lists,
+    active,
+    playing,
+    n,
+    open,
+    setOpen,
+    setActive,
+    createList,
+    renameList,
+    deleteList,
+    playAt,
+    next,
+    previous,
+    stop,
+    remove,
+    move,
+    clear,
+  } = usePlaylist();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,7 +117,8 @@ export function PlaylistBar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
 
-  if (items.length === 0) return null;
+  const total = lists.reduce((sum, list) => sum + list.items.length, 0);
+  if (total === 0 && lists.length === 1) return null;
   const current = playing !== null ? items[playing] : undefined;
 
   return (
@@ -84,41 +129,83 @@ export function PlaylistBar() {
         ref={panelRef}
         id="playlist-panel"
         role="region"
-        aria-label="My playlist"
+        aria-label="Playlists"
         className={cn(
           "fixed right-0 bottom-16 z-40 flex max-h-[calc(100vh-6rem)] w-full flex-col rounded-t-xl border border-border bg-card shadow-2xl transition-transform motion-reduce:transition-none sm:right-4 sm:w-[26rem]",
           // Hidden, not removed: the embed keeps playing while the panel is closed.
           open ? "translate-y-0" : "invisible translate-y-[calc(100%+4rem)]",
         )}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <h2 className="font-bold">
-            My playlist{" "}
-            <span className="tabular font-normal text-muted-foreground">({items.length})</span>
-          </h2>
-          <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+          <label htmlFor="playlist-pick" className="sr-only">
+            Playlist
+          </label>
+          <select
+            id="playlist-pick"
+            value={active.id}
+            onChange={(event) => setActive(event.target.value)}
+            className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm font-bold"
+          >
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.name} ({list.items.length})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close the playlist"
+            className="inline-flex size-8 items-center justify-center rounded-full hover:bg-muted"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+          <div className="flex w-full flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground">
             <button
               type="button"
               onClick={() => {
-                if (window.confirm("Remove every track from your playlist?")) clear();
+                const name = window.prompt("Name of the new playlist");
+                if (name?.trim()) createList(name);
               }}
-              className="rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline"
+              className="hover:text-foreground hover:underline"
             >
-              Clear
+              New playlist
             </button>
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close the playlist"
-              className="inline-flex size-8 items-center justify-center rounded-full hover:bg-muted"
+              onClick={() => {
+                const name = window.prompt("Rename the playlist", active.name);
+                if (name?.trim()) renameList(active.id, name);
+              }}
+              className="hover:text-foreground hover:underline"
             >
-              <X aria-hidden="true" className="size-4" />
+              Rename
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (items.length > 0 && window.confirm("Remove every track from this playlist?")) clear();
+              }}
+              className="hover:text-foreground hover:underline"
+            >
+              Clear
+            </button>
+            {lists.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(`Delete the playlist “${active.name}”?`)) deleteList(active.id);
+                }}
+                className="hover:text-foreground hover:underline"
+              >
+                Delete
+              </button>
+            ) : null}
           </div>
         </div>
         {current ? (
           <div className="border-b border-border bg-black p-3">
-            <PlaylistFrame item={current} n={n} />
+            <PlaylistFrame item={current} n={n} onEnd={next} />
             <VolumeControl tone="dark" className="mt-2 text-white" />
           </div>
         ) : null}
@@ -197,8 +284,8 @@ export function PlaylistBar() {
           })}
         </ol>
         <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          Saved in this browser. Each track plays from its moment in the DJ set; press Next for the
-          following one.
+          Saved in this browser. Each track plays from its moment in the DJ set and the next one
+          starts when it ends.
         </p>
       </div>
 
@@ -209,11 +296,11 @@ export function PlaylistBar() {
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-controls="playlist-panel"
-            aria-label={`My playlist, ${items.length} ${items.length === 1 ? "track" : "tracks"}`}
+            aria-label={`${active.name} ${items.length} ${items.length === 1 ? "track" : "tracks"}`}
             className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/10 px-3 text-sm font-semibold hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
           >
             <ListMusic aria-hidden="true" className="size-4" />
-            <span className="hidden sm:inline">My playlist</span>
+            <span className="hidden max-w-40 truncate sm:inline">{active.name}</span>
             <span className="tabular">{items.length}</span>
           </button>
           <p className="min-w-0 flex-1 text-sm">

@@ -11,9 +11,9 @@ import {
 import { usePlayer } from "@/features/player/player";
 import type { PlayableSet, PlayableSource } from "@/features/player/types";
 
-/** One track of the visitor's playlist: a moment of a set, played from its start time. */
+/** One track of a playlist: a moment of a set, played from its start until the next track. */
 export type PlaylistItem = {
-  /** `${setSlug}@${seconds}` — the same moment is only added once. */
+  /** `${setSlug}@${seconds}` — the same moment is only added once per playlist. */
   id: string;
   /** "Artist – Title (Version)", or "ID" for unnamed tracks. */
   label: string;
@@ -21,20 +21,32 @@ export type PlaylistItem = {
   setSlug: string;
   setTitle: string;
   seconds: number;
+  /** Where the next track of the set starts: the playlist moves on there. */
+  endSeconds?: number | null;
   sources: PlayableSource[];
 };
 
+export type Playlist = { id: string; name: string; items: PlaylistItem[] };
+
+type State = { lists: Playlist[]; active: string };
+
 type PlaylistApi = {
+  lists: Playlist[];
+  active: Playlist;
   items: PlaylistItem[];
-  /** Index of the item playing in the playlist bar, or null. */
+  /** Index of the item playing (in the active playlist), or null. */
   playing: number | null;
   /** Changes on every play request, so the embed reloads even for the same item. */
   n: number;
   open: boolean;
   setOpen: (open: boolean) => void;
-  has: (id: string) => boolean;
-  add: (item: Omit<PlaylistItem, "id">) => void;
-  remove: (id: string) => void;
+  setActive: (listId: string) => void;
+  createList: (name: string) => string;
+  renameList: (listId: string, name: string) => void;
+  deleteList: (listId: string) => void;
+  has: (id: string, listId?: string) => boolean;
+  add: (item: Omit<PlaylistItem, "id">, listId?: string) => void;
+  remove: (id: string, listId?: string) => void;
   move: (id: string, by: -1 | 1) => void;
   clear: () => void;
   playAt: (index: number) => void;
@@ -43,10 +55,13 @@ type PlaylistApi = {
   stop: () => void;
 };
 
-const STORAGE_KEY = "tom-playlist-v1";
+const STORAGE_KEY = "tom-playlists-v2";
+const OLD_KEY = "tom-playlist-v1";
 const MAX_ITEMS = 200;
+const MAX_LISTS = 30;
+const DEFAULT_NAME = "My playlist";
 
-/** Only the official embeds this site builds itself (the list lives in the visitor's browser). */
+/** Only the official embeds this site builds itself (the lists live in the visitor's browser). */
 const EMBED_PREFIXES = [
   "https://www.youtube-nocookie.com/embed/",
   "https://w.soundcloud.com/player/",
@@ -67,6 +82,9 @@ function isItem(value: unknown): value is PlaylistItem {
     typeof v.seconds === "number" &&
     Number.isInteger(v.seconds) &&
     v.seconds >= 0 &&
+    (v.endSeconds === undefined ||
+      v.endSeconds === null ||
+      (typeof v.endSeconds === "number" && v.endSeconds > v.seconds)) &&
     (v.trackSlug === null ||
       (typeof v.trackSlug === "string" && /^[a-z0-9-]+$/.test(v.trackSlug))) &&
     Array.isArray(v.sources) &&
@@ -81,27 +99,62 @@ function isItem(value: unknown): value is PlaylistItem {
   );
 }
 
-function load(): PlaylistItem[] {
+const newId = () => Math.random().toString(36).slice(2, 10);
+const cleanName = (name: string) => name.replace(/\s+/g, " ").trim().slice(0, 60);
+
+function fresh(): State {
+  const id = newId();
+  return { lists: [{ id, name: DEFAULT_NAME, items: [] }], active: id };
+}
+
+function load(): State {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter(isItem).slice(0, MAX_ITEMS) : [];
+    if (raw) {
+      const parsed = JSON.parse(raw) as { lists?: unknown; active?: unknown };
+      const lists = (Array.isArray(parsed.lists) ? parsed.lists : [])
+        .filter(
+          (l): l is Playlist =>
+            !!l &&
+            typeof (l as Playlist).id === "string" &&
+            typeof (l as Playlist).name === "string" &&
+            Array.isArray((l as Playlist).items),
+        )
+        .slice(0, MAX_LISTS)
+        .map((l) => ({
+          id: l.id,
+          name: cleanName(l.name) || DEFAULT_NAME,
+          items: l.items.filter(isItem).slice(0, MAX_ITEMS),
+        }));
+      if (lists.length > 0) {
+        const active = lists.some((l) => l.id === parsed.active)
+          ? String(parsed.active)
+          : lists[0]!.id;
+        return { lists, active };
+      }
+    }
+    // The first version kept one list.
+    const old = window.localStorage.getItem(OLD_KEY);
+    const items: unknown = old ? JSON.parse(old) : [];
+    const state = fresh();
+    if (Array.isArray(items)) state.lists[0]!.items = items.filter(isItem).slice(0, MAX_ITEMS);
+    return state;
   } catch {
-    return [];
+    return fresh();
   }
 }
 
-function save(items: PlaylistItem[]) {
+function save(state: State) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Private mode or full storage: the playlist still works until the tab closes.
+    // Private mode or full storage: the playlists still work until the tab closes.
   }
 }
 
-/* The list lives in localStorage; this small store keeps every component in step with it. */
-const EMPTY: PlaylistItem[] = [];
-let cache: PlaylistItem[] | null = null;
+/* The lists live in localStorage; this small store keeps every component in step with them. */
+const SERVER_STATE: State = { lists: [{ id: "server", name: DEFAULT_NAME, items: [] }], active: "server" };
+let cache: State | null = null;
 const listeners = new Set<() => void>();
 
 const store = {
@@ -109,11 +162,11 @@ const store = {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
-  get(): PlaylistItem[] {
+  get(): State {
     if (cache === null) cache = load();
     return cache;
   },
-  set(update: (items: PlaylistItem[]) => PlaylistItem[]) {
+  set(update: (state: State) => State) {
     cache = update(store.get());
     save(cache);
     for (const listener of listeners) listener();
@@ -123,13 +176,12 @@ const store = {
 const PlaylistContext = createContext<PlaylistApi | null>(null);
 
 /**
- * The visitor's own playlist: tracks picked from tracklists, kept in this browser (no account),
+ * The visitor's playlists: tracks picked from tracklists, kept in this browser (no account),
  * played one after another in the bar at the bottom while they keep browsing.
  */
 export function PlaylistProvider({ children }: { children: React.ReactNode }) {
   const player = usePlayer();
-  const items = useSyncExternalStore(store.subscribe, store.get, () => EMPTY);
-  const setItems = store.set;
+  const state = useSyncExternalStore(store.subscribe, store.get, () => SERVER_STATE);
   const [playing, setPlaying] = useState<number | null>(null);
   const [n, setN] = useState(0);
   const [open, setOpen] = useState(false);
@@ -153,25 +205,69 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
   );
 
   const api = useMemo<PlaylistApi>(() => {
-    const ids = new Set(items.map((i) => i.id));
+    const active = state.lists.find((l) => l.id === state.active) ?? state.lists[0]!;
+    const items = active.items;
+    const updateList = (listId: string, change: (items: PlaylistItem[]) => PlaylistItem[]) =>
+      store.set((s) => ({
+        ...s,
+        lists: s.lists.map((l) => (l.id === listId ? { ...l, items: change(l.items) } : l)),
+      }));
+    const listOf = (listId?: string) =>
+      state.lists.find((l) => l.id === (listId ?? active.id)) ?? active;
     return {
+      lists: state.lists,
+      active,
       items,
       playing,
       n,
       open,
       setOpen,
-      has: (id) => ids.has(id),
-      add: (item) => {
+      setActive: (listId) => {
+        if (listId === active.id) return;
+        setPlaying(null);
+        store.set((s) => ({ ...s, active: listId }));
+      },
+      createList: (name) => {
+        const id = newId();
+        store.set((s) => ({
+          lists: [...s.lists, { id, name: cleanName(name) || DEFAULT_NAME, items: [] }].slice(
+            0,
+            MAX_LISTS,
+          ),
+          active: id,
+        }));
+        setPlaying(null);
+        return id;
+      },
+      renameList: (listId, name) => {
+        const clean = cleanName(name);
+        if (!clean) return;
+        store.set((s) => ({
+          ...s,
+          lists: s.lists.map((l) => (l.id === listId ? { ...l, name: clean } : l)),
+        }));
+      },
+      deleteList: (listId) => {
+        if (listId === active.id) setPlaying(null);
+        store.set((s) => {
+          const lists = s.lists.filter((l) => l.id !== listId);
+          if (lists.length === 0) return fresh();
+          return { lists, active: lists.some((l) => l.id === s.active) ? s.active : lists[0]!.id };
+        });
+      },
+      has: (id, listId) => listOf(listId).items.some((i) => i.id === id),
+      add: (item, listId) => {
         const id = playlistId(item.setSlug, item.seconds);
-        setItems((list) =>
+        updateList(listOf(listId).id, (list) =>
           list.some((i) => i.id === id) ? list : [...list, { ...item, id }].slice(0, MAX_ITEMS),
         );
       },
-      remove: (id) => {
-        const index = items.findIndex((i) => i.id === id);
+      remove: (id, listId) => {
+        const list = listOf(listId);
+        const index = list.items.findIndex((i) => i.id === id);
         if (index < 0) return;
-        setItems((list) => list.filter((i) => i.id !== id));
-        if (playing !== null) {
+        updateList(list.id, (all) => all.filter((i) => i.id !== id));
+        if (list.id === active.id && playing !== null) {
           if (index === playing) setPlaying(null);
           else if (index < playing) setPlaying(playing - 1);
         }
@@ -180,7 +276,7 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
         const index = items.findIndex((i) => i.id === id);
         const to = index + by;
         if (index < 0 || to < 0 || to >= items.length) return;
-        setItems((list) => {
+        updateList(active.id, (list) => {
           const copy = [...list];
           const [moved] = copy.splice(index, 1);
           copy.splice(to, 0, moved!);
@@ -190,19 +286,20 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
         else if (playing === to) setPlaying(index);
       },
       clear: () => {
-        setItems(() => []);
+        updateList(active.id, () => []);
         setPlaying(null);
       },
       playAt,
       next: () => {
         if (playing !== null && playing < items.length - 1) playAt(playing + 1);
+        else setPlaying(null);
       },
       previous: () => {
         if (playing !== null && playing > 0) playAt(playing - 1);
       },
       stop: () => setPlaying(null),
     };
-  }, [items, setItems, playing, n, open, playAt]);
+  }, [state, playing, n, open, playAt]);
 
   return <PlaylistContext.Provider value={api}>{children}</PlaylistContext.Provider>;
 }
@@ -219,6 +316,7 @@ export function playlistItemFor(
   seconds: number,
   label: string,
   trackSlug: string | null,
+  endSeconds: number | null = null,
 ): Omit<PlaylistItem, "id"> {
   return {
     label,
@@ -226,6 +324,7 @@ export function playlistItemFor(
     setSlug: set.slug,
     setTitle: set.title,
     seconds,
+    endSeconds: endSeconds !== null && endSeconds > seconds ? endSeconds : null,
     sources: set.sources,
   };
 }

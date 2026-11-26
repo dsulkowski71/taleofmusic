@@ -64,10 +64,10 @@ test("add tracks to my playlist and keep listening on other pages", async ({ pag
     .getByRole("link", { name: "I know this track" })
     .first()
     .click();
-  await page.getByRole("button", { name: "Add Closer – Last Tune to my playlist" }).click();
-  await page.getByRole("button", { name: "Add Opener – First Tune to my playlist" }).click();
+  await page.getByRole("button", { name: "Add to playlist: Closer – Last Tune" }).click();
+  await page.getByRole("button", { name: "Add to playlist: Opener – First Tune" }).click();
   await page.getByRole("button", { name: "Play the playlist" }).click();
-  const panel = page.getByRole("region", { name: "My playlist" });
+  const panel = page.getByRole("region", { name: "Playlists" });
   await page.getByRole("button", { name: /My playlist/ }).click();
   await expect(panel.locator("iframe")).toHaveAttribute("src", /mixcloud\.com\/widget/);
   await panel.getByRole("button", { name: "Move Opener – First Tune up" }).click();
