@@ -68,9 +68,8 @@ test.describe("public pages", () => {
     await expect(page).toHaveURL(/\/tracks\/[a-z0-9-]+$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(trackTitle);
     await expect(page.getByRole("link", { name: producer })).toBeVisible();
-    // One published set only: public but not indexed.
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+    // From its first published set the track page is indexed (as many pages in search as possible).
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
     await expect(page).toHaveTitle(`${producer} ${trackTitle}`);
   });
 

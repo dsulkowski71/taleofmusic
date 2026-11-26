@@ -28,7 +28,11 @@ import {
 import type { DbExecutor } from "@/server/db/types";
 import { createEntity, queueMatchCandidates } from "@/server/entities/registry";
 import { nameSimilarity } from "@/server/entities/resolution";
-import { knownArtistNames, resolveArtistName } from "@/server/catalog/artists";
+import {
+  knownArtistNames,
+  refreshArtistPublication,
+  resolveArtistName,
+} from "@/server/catalog/artists";
 import { uniqueSlug } from "@/server/catalog/slugs";
 
 const SIMILAR_TITLE = 0.85;
@@ -375,6 +379,12 @@ export async function rebuildTrackFamilies(
     if (original.created) originalsCreated += 1;
     await refreshTrackPublication(db, track.id);
   }
+  // 3. Rules for which pages are public and indexed changed over time: recheck them all.
+  const allTracks = await db.select({ id: tracks.id }).from(tracks);
+  for (const track of allTracks) await refreshTrackPublication(db, track.id, { withOriginal: false });
+  const allArtists = await db.select({ id: artists.id }).from(artists);
+  for (const artist of allArtists) await refreshArtistPublication(db, artist.id);
+
   return { versions: versionRows.length, originalsCreated, rowsLinked };
 }
 

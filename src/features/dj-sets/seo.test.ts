@@ -24,6 +24,18 @@ describe("titles (owner's rule example)", () => {
     expect(setSeoTitle("Massano - Live from Medellín 2026")).not.toMatch(/taleofmusic/i);
   });
 
+  it("shortens long names to fit a search result, keeping the performer and the year", () => {
+    const title = setSeoTitle(
+      "Kevin de Vries - Historic Virginia Key Beach Park for We Belong Here: Miami 2026",
+    );
+    expect(title).toBe("Kevin de Vries - We Belong Here: Miami 2026 TRACKLIST");
+    const long = setSeoTitle(
+      "Armin van Buuren - A State of Trance Celebration Weekend Main Stage Closing Set 2026",
+    );
+    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long).toMatch(/^Armin van Buuren - A State of Trance.* 2026 TRACKLIST$/);
+  });
+
   it("never doubles 'Tracklist'", () => {
     expect(setPageHeading("A - B Tracklist")).toBe("A - B");
     expect(setSeoTitle("A - B tracklist")).toBe("A - B TRACKLIST");
@@ -42,6 +54,20 @@ describe("setDescription", () => {
     expect(description).toBe(
       "Tracklist of Test Artist – Test Club: 24 tracks (3 ID). Listen on YouTube and SoundCloud. See every track with its time.",
     );
+    expect(description.length).toBeLessThanOrEqual(160);
+  });
+
+  it("names a few tracks and the genre when they fit", () => {
+    const description = setDescription({
+      displayTitle: "Kevin de Vries - We Belong Here Miami 2026",
+      trackCount: 21,
+      unidentifiedCount: 3,
+      platforms: ["youtube"],
+      topTracks: ["Adriatique – Disappear", "Kevin de Vries – Dance With Me"],
+      genres: ["Melodic House & Techno"],
+    });
+    expect(description).toContain("With Adriatique – Disappear and Kevin de Vries – Dance With Me.");
+    expect(description).toContain("Melodic House & Techno.");
     expect(description.length).toBeLessThanOrEqual(160);
   });
 
@@ -89,7 +115,7 @@ describe("set facts in the description and structured data", () => {
       performers: ["X"],
       publishedAt: null,
       image: null,
-      confirmedTracks: [],
+      tracks: [],
     };
     const [without] = buildSetJsonLd(base);
     expect(without).not.toHaveProperty("recordedAt");
@@ -261,7 +287,7 @@ describe("JSON-LD", () => {
     performers: ["A"],
     publishedAt: new Date("2026-01-01T00:00:00Z"),
     image: null,
-    confirmedTracks: [],
+    tracks: [],
   };
 
   it("contains MusicPlaylist and BreadcrumbList, without tracks when none are confirmed", () => {
@@ -277,15 +303,24 @@ describe("JSON-LD", () => {
     expect(breadcrumbs).toMatchObject({ "@type": "BreadcrumbList" });
   });
 
-  it("lists confirmed tracks only and allowed images only", () => {
+  it("lists the named tracks with their pages, the genre, and allowed images only", () => {
     const [playlist] = buildSetJsonLd({
       ...base,
       image: "https://evil.example/x.jpg",
-      confirmedTracks: [{ artist: "X", title: "Y" }],
+      tracks: [{ artist: "X", title: "Y", url: "https://taleofmusic.com/tracks/x-y" }],
+      genres: ["Trance"],
     });
     expect(playlist).toMatchObject({
       numTracks: 1,
-      track: [{ "@type": "MusicRecording", name: "Y" }],
+      genre: ["Trance"],
+      track: [
+        {
+          "@type": "MusicRecording",
+          name: "Y",
+          byArtist: { name: "X" },
+          url: "https://taleofmusic.com/tracks/x-y",
+        },
+      ],
     });
     expect(playlist).not.toHaveProperty("image");
   });

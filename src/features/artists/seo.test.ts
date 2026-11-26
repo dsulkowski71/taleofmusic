@@ -27,8 +27,8 @@ describe("evaluateArtistPage", () => {
     expect(evaluateArtistPage({ ...base, publishedSets: 1, indexableSets: 1 }).indexable).toBe(
       true,
     );
-    expect(evaluateArtistPage({ ...base, trackAppearances: 3 }).indexable).toBe(true);
-    expect(evaluateArtistPage({ ...base, trackAppearances: 2 }).indexable).toBe(false);
+    // Owner's rule: as many pages in search as possible — one verified play is enough.
+    expect(evaluateArtistPage({ ...base, trackAppearances: 1 }).indexable).toBe(true);
   });
 
   it("never shows merged artists", () => {
@@ -39,13 +39,12 @@ describe("evaluateArtistPage", () => {
 });
 
 describe("evaluateTrackPage", () => {
-  it("needs a published set to be visible and two to be indexed", () => {
+  it("is visible and indexed from its first published set", () => {
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 0 }).visibility).toBe("draft");
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 1 })).toMatchObject({
       visibility: "published",
-      indexable: false,
+      indexable: true,
     });
-    expect(evaluateTrackPage({ isMerged: false, publishedSets: 2 }).indexable).toBe(true);
     expect(evaluateTrackPage({ isMerged: true, publishedSets: 9 }).visibility).toBe("draft");
   });
 });

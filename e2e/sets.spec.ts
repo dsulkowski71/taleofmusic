@@ -108,13 +108,13 @@ test.describe("public pages", () => {
     );
   });
 
-  test("JSON-LD holds confirmed data only", async ({ page }) => {
+  test("JSON-LD lists the set's named tracks", async ({ page }) => {
     await page.goto(`/sets/${richSlug}`);
     const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
     const data = JSON.parse(blocks[0] ?? "[]") as Record<string, unknown>[];
     expect(data.map((d) => d["@type"])).toEqual(["MusicPlaylist", "BreadcrumbList"]);
-    // Tracklist rows are proposals, so no track appears in structured data yet.
-    expect(data[0]).not.toHaveProperty("track");
+    expect(data[0]).toHaveProperty("track");
+    expect((data[0] as { numTracks?: number }).numTracks).toBeGreaterThan(0);
     expect(data[0]).toMatchObject({ byArtist: [{ name: `Seo Performer ${run}` }] });
   });
 

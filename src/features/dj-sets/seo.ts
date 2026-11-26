@@ -22,9 +22,56 @@ export function setPageHeading(displayTitle: string): string {
   return baseTitle(displayTitle);
 }
 
-/** The <title> for search results: the public name followed by "TRACKLIST". */
+const SEO_TITLE_SUFFIX = " TRACKLIST";
+/** Search results show about 60 characters of a title. */
+export const MAX_SEO_TITLE = 60;
+
+/**
+ * The <title> for search results: the public name followed by "TRACKLIST", shortened to fit
+ * the search result (see shortenSetName). The page itself keeps the full name.
+ */
 export function setSeoTitle(displayTitle: string): string {
-  return `${baseTitle(displayTitle).replace(/\s+/g, " ")} TRACKLIST`;
+  const name = baseTitle(displayTitle).replace(/\s+/g, " ");
+  return `${shortenSetName(name, MAX_SEO_TITLE - SEO_TITLE_SUFFIX.length)}${SEO_TITLE_SUFFIX}`;
+}
+
+const YEAR = /\b(?:19|20)\d{2}\b/g;
+
+function cutWords(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max + 1);
+  const space = cut.lastIndexOf(" ");
+  return (space > max / 2 ? cut.slice(0, space) : text.slice(0, max)).replace(/[\s,:;–—-]+$/, "");
+}
+
+/**
+ * "Performer - Occasion Year" shortened to `max` characters, keeping the performer and the
+ * year: first the part after "for" ("Historic Virginia Key Beach Park for We Belong Here:
+ * Miami 2026" → "We Belong Here: Miami 2026"), then brackets, then words from the end of the
+ * occasion.
+ */
+export function shortenSetName(name: string, max: number): string {
+  if (name.length <= max) return name;
+  const match = /^(.*?)\s+([-–—])\s+(.*)$/.exec(name);
+  if (!match) return cutWords(name, max);
+  const [, who = "", dash = "-", whatFull = ""] = match;
+  const year = whatFull.match(YEAR)?.at(-1) ?? null;
+  const withYear = (what: string) =>
+    year && !what.includes(year) ? `${what.trim()} ${year}` : what.trim();
+  const join = (what: string) => `${who} ${dash} ${what}`;
+
+  let what = whatFull;
+  if (/ for /i.test(what)) what = withYear(what.split(/ for /i).at(-1) ?? what);
+  if (join(what).length <= max) return join(what);
+  what = withYear(what.replace(/\s*\([^)]*\)/g, ""));
+  if (join(what).length <= max) return join(what);
+  // Words off the end of the occasion, the year kept.
+  const room = max - who.length - dash.length - 2 - (year ? year.length + 1 : 0);
+  if (room >= 8) {
+    const words = what.replace(YEAR, "").replace(/\s+/g, " ").trim();
+    return join(withYear(cutWords(words, room)));
+  }
+  return cutWords(name, max);
 }
 
 const listFormatter = new Intl.ListFormat("en-GB", { type: "conjunction" });
@@ -68,6 +115,10 @@ export function setDescription(input: {
   occasion?: string | null;
   place?: string | null;
   performedOn?: string | null;
+  /** A few named tracks ("Artist – Title"): what people search for together with the set. */
+  topTracks?: readonly string[];
+  /** Genre names. */
+  genres?: readonly string[];
 }): string {
   const parts: string[] = [];
   const name = baseTitle(input.displayTitle);
@@ -78,6 +129,17 @@ export function setDescription(input: {
     );
   } else {
     parts.push(`${name} DJ set.`);
+  }
+  // Up to three track names, as many as fit.
+  for (let n = Math.min(3, input.topTracks?.length ?? 0); n > 0; n -= 1) {
+    const sentence = `With ${listFormatter.format(input.topTracks!.slice(0, n))}.`;
+    if (`${parts.join(" ")} ${sentence}`.length <= MAX_DESCRIPTION - 30) {
+      parts.push(sentence);
+      break;
+    }
+  }
+  if (input.genres && input.genres.length > 0) {
+    parts.push(`${listFormatter.format(input.genres.slice(0, 2))}.`);
   }
   const played = setOccasionSentence({ ...input, displayTitle: name });
   if (played) parts.push(played);
@@ -261,8 +323,10 @@ export type SetJsonLdInput = {
   performers: readonly string[];
   publishedAt: Date | null;
   image: string | null;
-  /** Only tracks confirmed by an editor (identified or officially confirmed). */
-  confirmedTracks: readonly { artist: string | null; title: string }[];
+  /** Named tracks of the tracklist (not IDs), with their track page when it is public. */
+  tracks: readonly { artist: string | null; title: string; url?: string | null }[];
+  /** Genre names. */
+  genres?: readonly string[];
   /** Where and when it was played, from the set record (left out when unknown). */
   performance?: {
     name: string | null;
@@ -310,12 +374,14 @@ export function buildSetJsonLd(input: SetJsonLdInput): Record<string, unknown>[]
     };
   }
   if (isAllowedThumbnail(input.image)) playlist.image = input.image;
-  if (input.confirmedTracks.length > 0) {
-    playlist.numTracks = input.confirmedTracks.length;
-    playlist.track = input.confirmedTracks.map((track) => ({
+  if (input.genres && input.genres.length > 0) playlist.genre = [...input.genres];
+  if (input.tracks.length > 0) {
+    playlist.numTracks = input.tracks.length;
+    playlist.track = input.tracks.map((track) => ({
       "@type": "MusicRecording",
       name: track.title,
       ...(track.artist ? { byArtist: { "@type": "MusicGroup", name: track.artist } } : {}),
+      ...(track.url ? { url: track.url } : {}),
     }));
   }
 

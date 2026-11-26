@@ -20,6 +20,7 @@ import {
 import { CommunitySection } from "@/features/community/components/community-section";
 import { IdPanel } from "@/features/community/components/id-panel";
 import { GenreChips } from "@/features/genres/components/genre-chips";
+import { genreName } from "@/features/genres/genres";
 import { setGenresOf } from "@/server/genres/genres";
 import {
   crowdForSet,
@@ -91,6 +92,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Set not found", robots: { index: false, follow: false } };
   const { set } = result;
   const image = firstThumbnail(set);
+  const genres = isDatabaseConfigured() ? await setGenresOf(getDb(), set.id).catch(() => []) : [];
+  const topTracks = set.entries
+    .filter((e) => e.identification !== "unidentified" && e.artist && e.title)
+    .slice(0, 3)
+    .map((e) => `${e.artist} – ${e.title}`);
   return buildMetadata({
     title: setSeoTitle(set.displayTitle),
     description: setDescription({
@@ -101,6 +107,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       occasion: occasionName(set),
       place: placeName(set),
       performedOn: set.performedOn,
+      topTracks,
+      genres: genres.map(genreName),
     }),
     path: `/sets/${set.slug}`,
     noIndex: !isIndexable(set),
@@ -176,7 +184,7 @@ export default async function SetPage({ params, searchParams }: Props) {
       ? { label: set.event.name, path: set.event.path }
       : null;
 
-  // Structured data only for published (listed) pages, and only with confirmed facts.
+  // Structured data only for published (listed) pages.
   const jsonLd =
     set.visibility === "published"
       ? buildSetJsonLd({
@@ -186,9 +194,14 @@ export default async function SetPage({ params, searchParams }: Props) {
           performers: set.performers.map((p) => p.name),
           publishedAt: set.publishedAt,
           image: firstThumbnail(set),
-          confirmedTracks: set.entries
-            .filter((e) => (e.identification === "identified" || e.officiallyConfirmed) && e.title)
-            .map((e) => ({ artist: e.artist, title: e.title as string })),
+          tracks: set.entries
+            .filter((e) => e.identification !== "unidentified" && e.title)
+            .map((e) => ({
+              artist: e.artist,
+              title: e.title as string,
+              url: e.trackSlug ? `${siteConfig.url}/tracks/${e.trackSlug}` : null,
+            })),
+          genres: genres.map(genreName),
           performance: {
             name: occasionName(set),
             startDate: set.performedOn,
