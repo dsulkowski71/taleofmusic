@@ -21,7 +21,8 @@ type Props = {
 };
 
 const load = cache(async (genre: GenreSlug, page: number) => {
-  if (!isDatabaseConfigured()) return { sets: [], hasMore: false, total: 0, artists: [], tracks: [] };
+  if (!isDatabaseConfigured())
+    return { sets: [], hasMore: false, total: 0, artists: [], tracks: [] };
   const db = getDb();
   const [sets, total, artists, tracks] = await Promise.all([
     listPublishedSets(db, PUBLIC_PAGE_SIZE + 1, (page - 1) * PUBLIC_PAGE_SIZE, { genre }),

@@ -78,6 +78,13 @@
       "when": 1795648889590,
       "tag": "0010_fantastic_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795676976611,
+      "tag": "0011_mute_veda",
+      "breakpoints": true
     }
   ]
 }

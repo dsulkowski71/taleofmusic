@@ -74,7 +74,13 @@ export async function topArtistsInGenre(
   return rows;
 }
 
-export type GenreTrack = { slug: string; title: string; version: string | null; artist: string; sets: number };
+export type GenreTrack = {
+  slug: string;
+  title: string;
+  version: string | null;
+  artist: string;
+  sets: number;
+};
 
 /** Tracks played in the most published sets of a genre. */
 export async function topTracksInGenre(
