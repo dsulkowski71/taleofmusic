@@ -3,7 +3,6 @@ import Link from "next/link";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { siteConfig } from "@/config/site";
 import type { DjSetSummary } from "@/features/dj-sets/types";
-import { SpinBadge } from "@/features/home/components/spin-badge";
 import { Omnibox } from "@/features/search/components/omnibox";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { SetTile, Shelf } from "@/features/home/components/set-tile";
@@ -94,17 +93,8 @@ export default async function HomePage() {
               <span className="text-signal">ID?</span>
             </span>
           </h1>
-          <p className="mt-6 max-w-[56ch] text-lg">
-            Tracklists, IDs, remixes and mashups from DJ sets. Search the catalogue or paste a set
-            link — the festival, date and tracks are filled in for you.
-          </p>
-          <Omnibox size="large" className="mt-5 max-w-3xl" />
+          <Omnibox size="large" className="mt-8 max-w-3xl" />
         </div>
-        <SpinBadge
-          href="/sets/new"
-          text="Paste a link · we fill in the rest · Paste a link · we fill in the rest · "
-          center="Add a set"
-        />
       </section>
 
       <div className="grid grid-cols-1 items-start gap-10 pb-20 lg:grid-cols-[minmax(0,1fr)_22rem]">

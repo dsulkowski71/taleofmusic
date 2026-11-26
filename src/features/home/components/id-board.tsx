@@ -115,12 +115,12 @@ export function IdBoard({ cards, total }: { cards: IdCard[]; total: number }) {
                       aria-label={`Play ${card.setTitle} from ${time}`}
                       className="inline-flex h-10 items-center gap-2 rounded-full bg-black px-4 text-sm font-bold text-white hover:bg-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                     >
-                      <Play aria-hidden="true" className="size-4 fill-current" /> Listen
+                      <Play aria-hidden="true" className="size-4 fill-current" /> Play
                     </Link>
                   ) : null}
                   <Link
                     href={`/sets/${card.setSlug}?suggest=${card.position}#suggest` as Route}
-                    aria-label={`Name track ${card.position} of ${card.setTitle}`}
+                    aria-label={`Name it: track ${card.position} of ${card.setTitle}`}
                     className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-black px-4 text-sm font-bold hover:bg-black hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
                     <MessageSquarePlus aria-hidden="true" className="size-4" /> Name it

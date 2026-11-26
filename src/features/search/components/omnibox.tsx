@@ -1,7 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link2, LoaderCircle, Search } from "lucide-react";
+import {
+  CalendarDays,
+  Disc3,
+  Link2,
+  LoaderCircle,
+  MapPin,
+  Music,
+  Search,
+  Tent,
+  UserRound,
+} from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -18,6 +28,16 @@ import {
 import { kindLabels } from "@/features/search/query";
 import { useSuggestions, type Suggestion } from "@/features/search/components/use-suggestions";
 import { cn } from "@/lib/utils";
+
+/** An icon per kind of result, so a mixed list scans at a glance. */
+const kindIcons = {
+  set: Disc3,
+  artist: UserRound,
+  track: Music,
+  festival: Tent,
+  event: CalendarDays,
+  venue: MapPin,
+} as const;
 
 type OmniboxProps = {
   /** Accessible name of the input. */
@@ -127,7 +147,7 @@ export function Omnibox({
           "flex flex-col gap-3 sm:flex-row",
           // Home page: one dark capsule with the button inside, like a player's search deck.
           large &&
-            "flex-row items-center gap-2 rounded-full bg-black p-2 pl-1 shadow-[0_24px_60px_-24px_rgb(91_61_245/0.75)] ring-1 ring-white/10 focus-within:ring-2 focus-within:ring-primary",
+            "flex-row items-center gap-2 rounded-full bg-white p-1.5 pl-1 shadow-[0_18px_50px_-22px_rgb(17_17_17/0.35)] ring-1 ring-black/10 transition-shadow focus-within:ring-2 focus-within:ring-primary",
         )}
       >
         <div className="relative min-w-0 flex-1">
@@ -135,7 +155,7 @@ export function Omnibox({
             <Link2
               className={cn(
                 "pointer-events-none absolute top-1/2 left-4 -translate-y-1/2",
-                large ? "text-lilac" : "text-primary",
+                "text-primary",
                 large ? "size-6" : "size-5",
               )}
               aria-hidden="true"
@@ -144,7 +164,7 @@ export function Omnibox({
             <Search
               className={cn(
                 "pointer-events-none absolute top-1/2 left-4 -translate-y-1/2",
-                large ? "text-white/60" : "text-muted-foreground",
+                "text-muted-foreground",
                 large ? "size-6" : "size-5",
               )}
               aria-hidden="true"
@@ -170,7 +190,7 @@ export function Omnibox({
             className={cn(
               "pl-12",
               large
-                ? "h-14 rounded-full border-0 bg-transparent text-lg text-white placeholder:text-white/55 focus-visible:ring-0 focus-visible:ring-offset-0 md:text-lg"
+                ? "h-14 rounded-full border-0 bg-transparent text-lg placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 md:text-lg"
                 : "h-12 border-2 focus-visible:border-primary",
             )}
             {...form.register("q", {
@@ -187,7 +207,7 @@ export function Omnibox({
           {suggest ? (
             <div
               className={cn(
-                "absolute top-full right-0 left-0 z-30 mt-2 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg",
+                "absolute top-full right-0 left-0 z-30 mt-3 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl",
                 !showList && "hidden",
               )}
             >
@@ -231,7 +251,7 @@ export function Omnibox({
                                 role="option"
                                 aria-selected={index === active}
                                 className={cn(
-                                  "cursor-pointer px-4 py-2",
+                                  "flex cursor-pointer items-center gap-3 px-4 py-2",
                                   index === active ? "bg-accent" : "hover:bg-accent",
                                 )}
                                 onMouseDown={(event) => {
@@ -240,12 +260,15 @@ export function Omnibox({
                                   go(hit.href);
                                 }}
                               >
-                                <span className="block truncate font-medium">{hit.title}</span>
-                                {hit.subtitle ? (
-                                  <span className="block truncate text-xs text-muted-foreground">
-                                    {hit.subtitle}
-                                  </span>
-                                ) : null}
+                                <KindIcon kind={group.kind} />
+                                <span className="min-w-0">
+                                  <span className="block truncate font-medium">{hit.title}</span>
+                                  {hit.subtitle ? (
+                                    <span className="block truncate text-xs text-muted-foreground">
+                                      {hit.subtitle}
+                                    </span>
+                                  ) : null}
+                                </span>
                               </li>
                             );
                           })}
@@ -262,7 +285,9 @@ export function Omnibox({
           size="lg"
           aria-busy={navigating || undefined}
           className={cn(
-            large ? "h-12 shrink-0 rounded-full px-5 text-base sm:h-14 sm:px-8 sm:text-lg" : "h-12",
+            large
+              ? "h-12 shrink-0 rounded-full bg-black px-5 text-base text-white hover:bg-primary sm:h-[52px] sm:px-8"
+              : "h-12",
             navigating && "opacity-70",
           )}
         >
@@ -270,7 +295,7 @@ export function Omnibox({
           {isLink ? "Add this set" : "Search"}
         </Button>
       </div>
-      <div className="mt-3 min-h-5">
+      <div className={cn("mt-3 min-h-5", large && "pl-6")}>
         {error ? (
           <FormMessage id={messageId} tone="error">
             {error}
@@ -282,5 +307,17 @@ export function Omnibox({
         )}
       </div>
     </form>
+  );
+}
+
+function KindIcon({ kind }: { kind: keyof typeof kindIcons }) {
+  const Icon = kindIcons[kind];
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground"
+    >
+      <Icon className="size-4" />
+    </span>
   );
 }
