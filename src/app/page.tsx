@@ -100,7 +100,6 @@ export default async function HomePage() {
       </section>
 
       <div className="space-y-12 pb-20">
-
         {mostPlayed.length > 0 ? (
           <Shelf id="played-heading" title="Most played sets" href={"/charts" as Route}>
             {mostPlayed.slice(0, 6).map((item) => (
