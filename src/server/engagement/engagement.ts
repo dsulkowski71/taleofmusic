@@ -211,7 +211,9 @@ export async function recordIdRequest(
   const day = utcDay(input.now);
   const salt = await saltOf(db, day);
   const hash = createHash("sha256")
-    .update(`${salt}|ask|${input.setId}|${input.position}|${input.address}|${input.userAgent ?? ""}`)
+    .update(
+      `${salt}|ask|${input.setId}|${input.position}|${input.address}|${input.userAgent ?? ""}`,
+    )
     .digest("hex");
   const fresh = await db
     .insert(viewSeen)
