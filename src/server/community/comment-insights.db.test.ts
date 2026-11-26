@@ -19,7 +19,8 @@ afterAll(() => pool.end());
 const run = `${process.pid}-${Date.now()}`;
 const videoId = `vid${Date.now().toString(36)}`.slice(0, 11).padEnd(11, "x");
 
-const comments = (texts: string[]): Transport =>
+const comments =
+  (texts: string[]): Transport =>
   async () => ({
     status: 200,
     headers: {},
@@ -49,9 +50,33 @@ describe("comments under a set", () => {
         performers: `Comment DJ ${run}`,
         performedOn: "",
         entries: [
-          { timestamp: "0:00", artist: "Alpha", title: "One", version: "", isId: false, verified: false, raw: "" },
-          { timestamp: "21:30", artist: "", title: "", version: "", isId: true, verified: false, raw: "" },
-          { timestamp: "40:00", artist: "Beta", title: "Two", version: "", isId: false, verified: false, raw: "" },
+          {
+            timestamp: "0:00",
+            artist: "Alpha",
+            title: "One",
+            version: "",
+            isId: false,
+            verified: false,
+            raw: "",
+          },
+          {
+            timestamp: "21:30",
+            artist: "",
+            title: "",
+            version: "",
+            isId: true,
+            verified: false,
+            raw: "",
+          },
+          {
+            timestamp: "40:00",
+            artist: "Beta",
+            title: "Two",
+            version: "",
+            isId: false,
+            verified: false,
+            raw: "",
+          },
         ],
       },
     });

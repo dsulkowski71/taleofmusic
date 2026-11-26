@@ -49,7 +49,10 @@ export function analyzeComments(
         if (!rest.includes("?")) {
           const named = rest
             .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
-            .replace(/^(?:[-–—:=]\s*)?(?:(?:it|that|this)(?:'s| is)|is|track is|song is|that's)\s+/i, "")
+            .replace(
+              /^(?:[-–—:=]\s*)?(?:(?:it|that|this)(?:'s| is)|is|track is|song is|that's)\s+/i,
+              "",
+            )
             .trim();
           const [row] = parseTracklistFromText(`${match[1]} ${named}`, { origin: "description" });
           if (row?.artist && row.title && row.identification !== "unidentified") {

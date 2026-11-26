@@ -18,7 +18,10 @@ export const FROM_COMMENTS = "Suggested in the YouTube comments";
 export async function refreshCommentInsights(
   db: DbExecutor,
   setId: string,
-  deps: { youtubeApiKey?: string; transport?: Parameters<typeof youtubeAdapter.fetchMetadata>[1]["fetchOptions"]["transport"] },
+  deps: {
+    youtubeApiKey?: string;
+    transport?: Parameters<typeof youtubeAdapter.fetchMetadata>[1]["fetchOptions"]["transport"];
+  },
 ): Promise<{ moments: number; suggestions: number } | null> {
   if (!deps.youtubeApiKey) return null;
   const [set] = await db
