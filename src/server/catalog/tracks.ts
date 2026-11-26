@@ -381,7 +381,8 @@ export async function rebuildTrackFamilies(
   }
   // 3. Rules for which pages are public and indexed changed over time: recheck them all.
   const allTracks = await db.select({ id: tracks.id }).from(tracks);
-  for (const track of allTracks) await refreshTrackPublication(db, track.id, { withOriginal: false });
+  for (const track of allTracks)
+    await refreshTrackPublication(db, track.id, { withOriginal: false });
   const allArtists = await db.select({ id: artists.id }).from(artists);
   for (const artist of allArtists) await refreshArtistPublication(db, artist.id);
 

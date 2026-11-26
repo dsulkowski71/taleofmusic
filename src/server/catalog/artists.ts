@@ -1,4 +1,16 @@
-import { and, asc, count, countDistinct, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { evaluateArtistPage } from "@/features/artists/seo";
 import { AppError } from "@/lib/errors";
 import { normalizeName } from "@/lib/text/normalize";

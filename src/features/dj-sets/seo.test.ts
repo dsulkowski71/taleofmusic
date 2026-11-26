@@ -66,7 +66,9 @@ describe("setDescription", () => {
       topTracks: ["Adriatique – Disappear", "Kevin de Vries – Dance With Me"],
       genres: ["Melodic House & Techno"],
     });
-    expect(description).toContain("With Adriatique – Disappear and Kevin de Vries – Dance With Me.");
+    expect(description).toContain(
+      "With Adriatique – Disappear and Kevin de Vries – Dance With Me.",
+    );
     expect(description).toContain("Melodic House & Techno.");
     expect(description.length).toBeLessThanOrEqual(160);
   });
