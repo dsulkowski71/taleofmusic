@@ -1,12 +1,10 @@
 import type { Route } from "next";
-import { Play } from "lucide-react";
 import Link from "next/link";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { siteConfig } from "@/config/site";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { SpinBadge } from "@/features/home/components/spin-badge";
 import { Omnibox } from "@/features/search/components/omnibox";
-import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { SetTile, Shelf } from "@/features/home/components/set-tile";
 import {
@@ -15,7 +13,8 @@ import {
   type ChartFamily,
   type Charts,
 } from "@/server/charts/charts";
-import { listOpenIds } from "@/server/community/submissions";
+import { idBoard } from "@/server/community/id-board";
+import { IdBoard } from "@/features/home/components/id-board";
 import { getDb } from "@/server/db/client";
 import { genreCounts, type GenreCount } from "@/server/genres/genres";
 import { listPublishedSets } from "@/server/sets/public-sets";
@@ -39,7 +38,7 @@ const cueLines = [
 async function loadHome() {
   const none = {
     sets: [] as DjSetSummary[],
-    ids: [] as Awaited<ReturnType<typeof listOpenIds>>,
+    ids: { cards: [], total: 0 } as Awaited<ReturnType<typeof idBoard>>,
     charts: null as Charts | null,
     genres: [] as GenreCount[],
     families: [] as ChartFamily[],
@@ -49,7 +48,7 @@ async function loadHome() {
     const db = getDb();
     const [sets, ids, charts, genres, families] = await Promise.all([
       listPublishedSets(db, 12),
-      listOpenIds(db, 6),
+      idBoard(db, 9),
       loadCharts(db, 8),
       genreCounts(db),
       mostVersionedTracks(db, 6),
@@ -109,64 +108,10 @@ export default async function HomePage() {
       </section>
 
       <div className="grid grid-cols-1 items-start gap-10 pb-20 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        {/* Right column on wide screens; first on phones, because IDs are what we're about. */}
         <aside
           aria-label="Community"
           className="min-w-0 space-y-8 lg:sticky lg:top-6 lg:order-last"
         >
-          <section aria-labelledby="ids-heading" className="rounded-2xl bg-lilac p-5 text-black">
-            <h2 id="ids-heading" className="font-cue text-5xl leading-[0.85]">
-              Know this ID?
-            </h2>
-            <p className="mt-2 text-sm">
-              Press play to hear the moment, then tell us what plays — no account needed, a
-              moderator checks it.
-            </p>
-            {ids.length > 0 ? (
-              <ul className="mt-4 divide-y divide-black/15 border-y border-black/15">
-                {ids.map((id) => (
-                  <li
-                    key={`${id.setSlug}-${id.position}`}
-                    className="flex items-center gap-3 py-2.5"
-                  >
-                    {id.startSeconds !== null ? (
-                      <Link
-                        href={`/sets/${id.setSlug}?play=1&t=${id.startSeconds}` as Route}
-                        aria-label={`Play ${id.setTitle} from ${formatTimestamp(id.startSeconds)}`}
-                        title="Listen from this moment"
-                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-white hover:bg-primary focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:outline-none"
-                      >
-                        <Play aria-hidden="true" className="ml-0.5 size-4 fill-current" />
-                      </Link>
-                    ) : (
-                      <span aria-hidden="true" className="size-9 shrink-0" />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <Link
-                        href={`/sets/${id.setSlug}?suggest=${id.position}#suggest` as Route}
-                        className="block truncate text-sm font-semibold hover:underline"
-                      >
-                        {id.setTitle}
-                      </Link>
-                      <span className="tabular text-xs">
-                        {id.startSeconds !== null ? formatTimestamp(id.startSeconds) : "–"}, track{" "}
-                        {id.position}
-                      </span>
-                    </span>
-                    <span className="rounded-full bg-signal px-2 py-0.5 text-xs font-bold">ID</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-4 text-sm font-semibold">Every track is named right now.</p>
-            )}
-            <Link
-              href="/id-hunter"
-              className="mt-4 inline-flex h-11 items-center rounded-full bg-black px-5 text-sm font-bold text-white hover:bg-primary"
-            >
-              Open ID Hunter
-            </Link>
-          </section>
 
           {charts && charts.recentlyIdentified.length > 0 ? (
             <section aria-labelledby="solved-heading">
@@ -238,6 +183,8 @@ export default async function HomePage() {
               ))}
             </Shelf>
           ) : null}
+
+          <IdBoard cards={ids.cards} total={ids.total} />
 
           {families.length > 0 || (charts?.mashupTracks.length ?? 0) > 0 ? (
             <div className="grid gap-8 md:grid-cols-2">
