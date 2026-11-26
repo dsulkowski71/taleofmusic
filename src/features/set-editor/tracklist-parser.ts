@@ -90,18 +90,20 @@ export function splitVersion(raw: string): { title: string; version: string | nu
 
 /** Removes links (keeping a markdown link's text, e.g. its timestamp) and decoration. */
 function prepareLine(line: string): string {
-  return line
-    .replace(MARKDOWN_LINK, "$1")
-    // Emoji and symbols before the line ("🎵 00:00 …", "► Artist - Title").
-    .replace(/^[^\p{L}\p{N}[(#=~+\-–—•*·>]+/u, "")
-    // "12.30 Artist - Title" / "1.02.03 …": times written with dots.
-    .replace(/^(\d{1,2})\.(\d{2})(?:\.(\d{2}))?(?=\s)/, (_m, a: string, b: string, c?: string) =>
-      c ? `${a}:${b}:${c}` : `${a}:${b}`,
-    )
-    .replace(BARE_URL, " ")
-    .replace(/\*\*|__|`/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    line
+      .replace(MARKDOWN_LINK, "$1")
+      // Emoji and symbols before the line ("🎵 00:00 …", "► Artist - Title").
+      .replace(/^[^\p{L}\p{N}[(#=~+\-–—•*·>]+/u, "")
+      // "12.30 Artist - Title" / "1.02.03 …": times written with dots.
+      .replace(/^(\d{1,2})\.(\d{2})(?:\.(\d{2}))?(?=\s)/, (_m, a: string, b: string, c?: string) =>
+        c ? `${a}:${b}:${c}` : `${a}:${b}`,
+      )
+      .replace(BARE_URL, " ")
+      .replace(/\*\*|__|`/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 function parseLine(line: string, options: Required<ParseOptions>): TrackProposal | null {
@@ -224,7 +226,8 @@ function plainTracklistLines(lines: string[], options: Required<ParseOptions>): 
     while (end < lines.length && lines[end]!.trim()) end += 1;
     const block = lines.slice(start, end);
     const previous = lines.slice(Math.max(0, start - 2), start).join(" ");
-    const headed = TRACKLIST_HEADING.test(previous.trim()) || TRACKLIST_HEADING.test(block[0]?.trim() ?? "");
+    const headed =
+      TRACKLIST_HEADING.test(previous.trim()) || TRACKLIST_HEADING.test(block[0]?.trim() ?? "");
     const tracky = block.map(looksLikeTrack);
     const count = tracky.filter(Boolean).length;
     if ((headed && count >= 3) || (count >= 5 && count >= block.length * 0.7)) {

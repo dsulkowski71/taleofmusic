@@ -214,7 +214,9 @@ describe("parseTracklistFromText — tracklists as people write them on YouTube"
   it("reads a long plain list without a heading, but not prose with a dash", () => {
     const list = Array.from({ length: 6 }, (_, i) => `Artist ${i} - Title ${i}`).join("\n");
     expect(parseTracklistFromText(list)).toHaveLength(6);
-    expect(parseTracklistFromText("Live from Ibiza - what a night\nBig thanks - to all")).toEqual([]);
+    expect(parseTracklistFromText("Live from Ibiza - what a night\nBig thanks - to all")).toEqual(
+      [],
+    );
   });
 
   it("understands emoji bullets and times written with dots", () => {
