@@ -98,86 +98,93 @@ export default async function HomePage() {
       </section>
 
       <div className="space-y-12 pb-20">
-          {sets.length > 0 ? (
-            <Shelf id="fresh-heading" title="Fresh tracklists" href={"/sets" as Route}>
-              {sets.map((set) => (
-                <SetTile key={set.slug} set={set} />
-              ))}
-            </Shelf>
-          ) : (
-            <p className="rounded-2xl bg-card p-6 text-muted-foreground">
-              No published sets yet. Paste a link above to add the first one.
-            </p>
-          )}
+        {sets.length > 0 ? (
+          <Shelf id="fresh-heading" title="Fresh tracklists" href={"/sets" as Route}>
+            {sets.map((set) => (
+              <SetTile key={set.slug} set={set} />
+            ))}
+          </Shelf>
+        ) : (
+          <p className="rounded-2xl bg-card p-6 text-muted-foreground">
+            No published sets yet. Paste a link above to add the first one.
+          </p>
+        )}
 
-          {mostPlayed.length > 0 ? (
-            <Shelf id="played-heading" title="Most played sets" href={"/charts" as Route}>
-              {mostPlayed.slice(0, 6).map((item) => (
-                <SetTile key={item.slug} set={item.summary!} note={`${item.count} plays`} />
-              ))}
-            </Shelf>
+        {mostPlayed.length > 0 ? (
+          <Shelf id="played-heading" title="Most played sets" href={"/charts" as Route}>
+            {mostPlayed.slice(0, 6).map((item) => (
+              <SetTile key={item.slug} set={item.summary!} note={`${item.count} plays`} />
+            ))}
+          </Shelf>
+        ) : null}
+
+        <IdBoard cards={ids.cards} />
+
+        <div className="columns-1 gap-6 md:columns-2 xl:columns-3">
+          {families.length > 0 ? (
+            <section
+              aria-labelledby="remixed-heading"
+              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+            >
+              <h2 id="remixed-heading" className="text-xl font-bold sm:text-2xl">
+                Most remixed
+              </h2>
+              <p className="text-sm text-muted-foreground">Tracks played in the most versions.</p>
+              <ol className="mt-3 divide-y divide-border px-0">
+                {families.map((track, index) => (
+                  <li key={track.slug} className="flex items-center gap-3 py-3">
+                    <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <Link href={`/tracks/${track.slug}` as Route} className={listLink}>
+                        {track.title}
+                      </Link>
+                      <span className="block truncate text-sm text-muted-foreground">
+                        {track.artist}
+                      </span>
+                    </span>
+                    <span className="tabular shrink-0 rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-black">
+                      {track.versions} versions
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
           ) : null}
-
-          <IdBoard cards={ids.cards} />
-
-          <div className="columns-1 gap-6 md:columns-2 xl:columns-3">
-              {families.length > 0 ? (
-                <section aria-labelledby="remixed-heading" className="mb-6 break-inside-avoid rounded-2xl bg-card p-5">
-                  <h2 id="remixed-heading" className="text-xl font-bold sm:text-2xl">
-                    Most remixed
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    Tracks played in the most versions.
-                  </p>
-                  <ol className="mt-3 divide-y divide-border px-0">
-                    {families.map((track, index) => (
-                      <li key={track.slug} className="flex items-center gap-3 py-3">
-                        <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
-                        <span className="min-w-0 flex-1">
-                          <Link href={`/tracks/${track.slug}` as Route} className={listLink}>
-                            {track.title}
-                          </Link>
-                          <span className="block truncate text-sm text-muted-foreground">
-                            {track.artist}
-                          </span>
-                        </span>
-                        <span className="tabular shrink-0 rounded-full bg-lilac px-2.5 py-0.5 text-xs font-bold text-black">
-                          {track.versions} versions
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              ) : null}
-              {charts && charts.mashupTracks.length > 0 ? (
-                <section aria-labelledby="mashups-heading" className="mb-6 break-inside-avoid rounded-2xl bg-card p-5">
-                  <h2 id="mashups-heading" className="text-xl font-bold sm:text-2xl">
-                    Mashup favourites
-                  </h2>
-                  <p className="text-sm text-muted-foreground">Tracks DJs mash up most.</p>
-                  <ol className="mt-3 divide-y divide-border px-0">
-                    {charts.mashupTracks.slice(0, 6).map((track, index) => (
-                      <li key={track.slug} className="flex items-center gap-3 py-3">
-                        <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
-                        <span className="min-w-0 flex-1">
-                          <Link href={`/tracks/${track.slug}` as Route} className={listLink}>
-                            {track.title}
-                            {track.version ? ` (${track.version})` : ""}
-                          </Link>
-                          <span className="block truncate text-sm text-muted-foreground">
-                            {track.artists}
-                          </span>
-                        </span>
-                        <span className="tabular shrink-0 text-sm text-muted-foreground">
-                          {track.sets} sets
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              ) : null}
+          {charts && charts.mashupTracks.length > 0 ? (
+            <section
+              aria-labelledby="mashups-heading"
+              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+            >
+              <h2 id="mashups-heading" className="text-xl font-bold sm:text-2xl">
+                Mashup favourites
+              </h2>
+              <p className="text-sm text-muted-foreground">Tracks DJs mash up most.</p>
+              <ol className="mt-3 divide-y divide-border px-0">
+                {charts.mashupTracks.slice(0, 6).map((track, index) => (
+                  <li key={track.slug} className="flex items-center gap-3 py-3">
+                    <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <Link href={`/tracks/${track.slug}` as Route} className={listLink}>
+                        {track.title}
+                        {track.version ? ` (${track.version})` : ""}
+                      </Link>
+                      <span className="block truncate text-sm text-muted-foreground">
+                        {track.artists}
+                      </span>
+                    </span>
+                    <span className="tabular shrink-0 text-sm text-muted-foreground">
+                      {track.sets} sets
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
           {charts && charts.recentlyIdentified.length > 0 ? (
-            <section aria-labelledby="solved-heading" className="mb-6 break-inside-avoid rounded-2xl bg-card p-5">
+            <section
+              aria-labelledby="solved-heading"
+              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+            >
               <h2 id="solved-heading" className="text-lg font-bold">
                 Just identified
               </h2>
@@ -200,7 +207,10 @@ export default async function HomePage() {
             </section>
           ) : null}
           {charts && charts.topTracks.length > 0 ? (
-            <section aria-labelledby="top-heading" className="mb-6 break-inside-avoid rounded-2xl bg-card p-5">
+            <section
+              aria-labelledby="top-heading"
+              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+            >
               <div className="flex items-baseline justify-between gap-4">
                 <h2 id="top-heading" className="text-xl font-bold sm:text-2xl">
                   Top tracks in sets
@@ -213,7 +223,7 @@ export default async function HomePage() {
                 {charts.topTracks.slice(0, 8).map((track, index) => (
                   <li
                     key={track.slug}
-                    className="flex items-center gap-3 border-b border-border py-3 last:border-0 "
+                    className="flex items-center gap-3 border-b border-border py-3 last:border-0"
                   >
                     <span className="tabular font-cue w-6 text-2xl">{index + 1}</span>
                     <span className="min-w-0 flex-1">
@@ -234,7 +244,10 @@ export default async function HomePage() {
             </section>
           ) : null}
           {charts && charts.contributors.length > 0 ? (
-            <section aria-labelledby="hunters-heading" className="mb-6 break-inside-avoid rounded-2xl bg-card p-5">
+            <section
+              aria-labelledby="hunters-heading"
+              className="mb-6 break-inside-avoid rounded-2xl bg-card p-5"
+            >
               <h2 id="hunters-heading" className="text-lg font-bold">
                 Top ID hunters
               </h2>
@@ -257,46 +270,46 @@ export default async function HomePage() {
               </ol>
             </section>
           ) : null}
-          </div>
+        </div>
 
-          <section aria-labelledby="genres-heading">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 id="genres-heading" className="text-xl font-bold sm:text-2xl">
-                Browse by genre
-              </h2>
-              <Link href="/genres" className="text-sm font-semibold text-primary hover:underline">
-                All genres
+        <section aria-labelledby="genres-heading">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="genres-heading" className="text-xl font-bold sm:text-2xl">
+              Browse by genre
+            </h2>
+            <Link href="/genres" className="text-sm font-semibold text-primary hover:underline">
+              All genres
+            </Link>
+          </div>
+          {genres.length > 0 ? (
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {genres.slice(0, 8).map((genre, index) => (
+                <li key={genre.slug}>
+                  <Link
+                    href={`/genres/${genre.slug}` as Route}
+                    className="flex aspect-[16/9] flex-col justify-between rounded-xl p-4 text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                    style={{
+                      backgroundColor: ["#5b3df5", "#111111", "#c0261c", "#1f7a5c"][index % 4],
+                    }}
+                  >
+                    <span className="text-lg leading-tight font-bold">{genre.name}</span>
+                    <span className="tabular text-sm text-white/80">
+                      {genre.sets} {genre.sets === 1 ? "set" : "sets"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-muted-foreground">
+              Genres appear as soon as editors tag sets.{" "}
+              <Link href="/genres" className="underline">
+                See the list
               </Link>
-            </div>
-            {genres.length > 0 ? (
-              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-                {genres.slice(0, 8).map((genre, index) => (
-                  <li key={genre.slug}>
-                    <Link
-                      href={`/genres/${genre.slug}` as Route}
-                      className="flex aspect-[16/9] flex-col justify-between rounded-xl p-4 text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                      style={{
-                        backgroundColor: ["#5b3df5", "#111111", "#c0261c", "#1f7a5c"][index % 4],
-                      }}
-                    >
-                      <span className="text-lg leading-tight font-bold">{genre.name}</span>
-                      <span className="tabular text-sm text-white/80">
-                        {genre.sets} {genre.sets === 1 ? "set" : "sets"}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-muted-foreground">
-                Genres appear as soon as editors tag sets.{" "}
-                <Link href="/genres" className="underline">
-                  See the list
-                </Link>
-                .
-              </p>
-            )}
-          </section>
+              .
+            </p>
+          )}
+        </section>
       </div>
     </div>
   );
