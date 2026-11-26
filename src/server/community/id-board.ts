@@ -31,6 +31,20 @@ export async function idBoard(
   db: DbExecutor,
   limit = 9,
 ): Promise<{ cards: IdCard[]; total: number }> {
+  try {
+    return await loadIdBoard(db, limit, true);
+  } catch (error) {
+    // Without the comment counts (e.g. before their table's migration) the board still shows.
+    console.error("[id-board] falling back without comment counts", error);
+    return loadIdBoard(db, limit, false);
+  }
+}
+
+async function loadIdBoard(
+  db: DbExecutor,
+  limit: number,
+  withComments: boolean,
+): Promise<{ cards: IdCard[]; total: number }> {
   const [{ rows }, { rows: totalRows }] = await Promise.all([
     db.execute<{
       setId: string;
@@ -61,11 +75,11 @@ export async function idBoard(
           WHERE sub.dj_set_id = s.id AND sub.target_position = e.position
             AND sub.kind = 'identification'
             AND sub.status IN ('submitted', 'under_review', 'needs_evidence')) AS suggestions,
-        COALESCE((SELECT SUM(m.asked)::int FROM set_moments m
+        ${withComments ? sql`COALESCE((SELECT SUM(m.asked)::int FROM set_moments m
           WHERE m.dj_set_id = s.id AND e.start_seconds IS NOT NULL
             AND m.seconds >= e.start_seconds
             AND m.seconds < COALESCE((SELECT MIN(n.start_seconds) FROM tracklist_entries n
-              WHERE n.dj_set_id = s.id AND n.start_seconds > e.start_seconds), 2147483647)), 0) AS asking
+              WHERE n.dj_set_id = s.id AND n.start_seconds > e.start_seconds), 2147483647)), 0)` : sql`0`} AS asking
       FROM tracklist_entries e
       JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
       WHERE e.identification = 'unidentified'

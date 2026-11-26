@@ -91,15 +91,22 @@ export async function crowdForSet(
   setId: string,
   entries: readonly { position: number; startSeconds: number | null }[],
 ): Promise<{ rows: Record<number, { asked: number; loved: number }>; fetchedAt: Date | null }> {
-  const moments = await db
-    .select({
-      seconds: setMoments.seconds,
-      asked: setMoments.asked,
-      loved: setMoments.loved,
-      fetchedAt: setMoments.fetchedAt,
-    })
-    .from(setMoments)
-    .where(eq(setMoments.djSetId, setId));
+  let moments: { seconds: number; asked: number; loved: number; fetchedAt: Date }[];
+  try {
+    moments = await db
+      .select({
+        seconds: setMoments.seconds,
+        asked: setMoments.asked,
+        loved: setMoments.loved,
+        fetchedAt: setMoments.fetchedAt,
+      })
+      .from(setMoments)
+      .where(eq(setMoments.djSetId, setId));
+  } catch (error) {
+    // The page never fails over comment counts (e.g. before the table's migration).
+    console.error("[comments] could not load moments", error);
+    return { rows: {}, fetchedAt: new Date() };
+  }
   const fetchedAt = moments.reduce<Date | null>(
     (latest, m) => (!latest || m.fetchedAt > latest ? m.fetchedAt : latest),
     null,
