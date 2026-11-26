@@ -58,7 +58,7 @@ export function SetTile({ set, note }: { set: DjSetSummary; note?: string }) {
       <h3 className="mt-2 line-clamp-2 text-sm leading-snug font-semibold">
         <Link
           href={`/sets/${set.slug}` as Route}
-          className="after:absolute after:inset-0 group-hover:text-primary"
+          className="group-hover:text-primary after:absolute after:inset-0"
         >
           {set.displayTitle}
         </Link>

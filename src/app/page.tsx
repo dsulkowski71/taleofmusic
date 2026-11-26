@@ -73,28 +73,28 @@ export default async function HomePage() {
     <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
       <section className="flex flex-col gap-8 pt-10 pb-10 sm:pt-14 lg:flex-row lg:items-end lg:justify-between">
         <div>
-            <h1 className="font-cue text-[clamp(1.75rem,7.5vw,4.75rem)] leading-[0.9]">
-              {cueLines.map((line) => (
-                <span key={line.time} className="flex items-baseline gap-3 sm:gap-6">
-                  <span
-                    aria-hidden="true"
-                    className="tabular w-12 shrink-0 font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:w-16 sm:text-sm"
-                  >
-                    {line.time}
-                  </span>
-                  <span>
-                    {line.word}
-                    <span className="sr-only"> </span>
-                  </span>
+          <h1 className="font-cue text-[clamp(1.75rem,7.5vw,4.75rem)] leading-[0.9]">
+            {cueLines.map((line) => (
+              <span key={line.time} className="flex items-baseline gap-3 sm:gap-6">
+                <span
+                  aria-hidden="true"
+                  className="tabular w-12 shrink-0 font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:w-16 sm:text-sm"
+                >
+                  {line.time}
                 </span>
-              ))}
-              <span aria-hidden="true" className="flex items-baseline gap-3 sm:gap-6">
-                <span className="tabular w-12 shrink-0 font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:w-16 sm:text-sm">
-                  ??:??
+                <span>
+                  {line.word}
+                  <span className="sr-only"> </span>
                 </span>
-                <span className="text-signal">ID?</span>
               </span>
-            </h1>
+            ))}
+            <span aria-hidden="true" className="flex items-baseline gap-3 sm:gap-6">
+              <span className="tabular w-12 shrink-0 font-sans text-xs font-semibold tracking-normal text-muted-foreground normal-case [font-stretch:100%] sm:w-16 sm:text-sm">
+                ??:??
+              </span>
+              <span className="text-signal">ID?</span>
+            </span>
+          </h1>
           <p className="mt-6 max-w-[56ch] text-lg">
             Tracklists, IDs, remixes and mashups from DJ sets. Search the catalogue or paste a set
             link — the festival, date and tracks are filled in for you.
@@ -111,10 +111,7 @@ export default async function HomePage() {
       <div className="grid items-start gap-10 pb-20 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Right column on wide screens; first on phones, because IDs are what we're about. */}
         <aside aria-label="Community" className="space-y-8 lg:sticky lg:top-6 lg:order-last">
-          <section
-            aria-labelledby="ids-heading"
-            className="rounded-2xl bg-lilac p-5 text-black"
-          >
+          <section aria-labelledby="ids-heading" className="rounded-2xl bg-lilac p-5 text-black">
             <h2 id="ids-heading" className="font-cue text-5xl leading-[0.85]">
               Know this ID?
             </h2>
@@ -125,7 +122,10 @@ export default async function HomePage() {
             {ids.length > 0 ? (
               <ul className="mt-4 divide-y divide-black/15 border-y border-black/15">
                 {ids.map((id) => (
-                  <li key={`${id.setSlug}-${id.position}`} className="flex items-center gap-3 py-2.5">
+                  <li
+                    key={`${id.setSlug}-${id.position}`}
+                    className="flex items-center gap-3 py-2.5"
+                  >
                     {id.startSeconds !== null ? (
                       <Link
                         href={`/sets/${id.setSlug}?play=1&t=${id.startSeconds}` as Route}
@@ -347,7 +347,9 @@ export default async function HomePage() {
                     <Link
                       href={`/genres/${genre.slug}` as Route}
                       className="flex aspect-[16/9] flex-col justify-between rounded-xl p-4 text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                      style={{ backgroundColor: ["#5b3df5", "#111111", "#c0261c", "#1f7a5c"][index % 4] }}
+                      style={{
+                        backgroundColor: ["#5b3df5", "#111111", "#c0261c", "#1f7a5c"][index % 4],
+                      }}
                     >
                       <span className="text-lg leading-tight font-bold">{genre.name}</span>
                       <span className="tabular text-sm text-white/80">
