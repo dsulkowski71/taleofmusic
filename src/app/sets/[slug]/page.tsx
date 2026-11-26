@@ -294,10 +294,19 @@ export default async function SetPage({ params, searchParams }: Props) {
           ) : null}
           {set.performedOn ? (
             <div>
-              <dt className="text-muted-foreground">Date</dt>
+              <dt className="text-muted-foreground">Played</dt>
               <dd className="font-semibold">
                 <time dateTime={set.performedOn}>
                   {dateFormatter.format(new Date(`${set.performedOn}T00:00:00Z`))}
+                </time>
+              </dd>
+            </div>
+          ) : set.uploadedOn ? (
+            <div>
+              <dt className="text-muted-foreground">Uploaded</dt>
+              <dd className="font-semibold">
+                <time dateTime={set.uploadedOn}>
+                  {dateFormatter.format(new Date(`${set.uploadedOn}T00:00:00Z`))}
                 </time>
               </dd>
             </div>

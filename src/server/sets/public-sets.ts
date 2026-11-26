@@ -34,6 +34,8 @@ export type PublicSet = {
   visibility: "published" | "unlisted";
   indexable: boolean;
   performedOn: string | null;
+  /** When the recording went online (earliest source), "YYYY-MM-DD". */
+  uploadedOn: string | null;
   publishedAt: Date | null;
   updatedAt: Date;
   performers: { name: string; slug: string; isPublic: boolean }[];
@@ -148,6 +150,7 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
       externalId: setSources.externalId,
       thumbnailUrl: setSources.thumbnailUrl,
       durationSeconds: setSources.durationSeconds,
+      uploadedAt: setSources.uploadedAt,
     })
     .from(setSources)
     .where(eq(setSources.djSetId, setId))
@@ -178,6 +181,13 @@ async function loadSet(db: DbExecutor, setId: string): Promise<PublicSet | null>
     visibility: set.visibility,
     indexable: set.indexable,
     performedOn: set.performedOn,
+    uploadedOn:
+      sources
+        .map((source) => source.uploadedAt)
+        .filter((date): date is Date => date !== null)
+        .sort((a, b) => a.getTime() - b.getTime())[0]
+        ?.toISOString()
+        .slice(0, 10) ?? null,
     publishedAt: set.publishedAt,
     updatedAt: set.updatedAt,
     performers: performerRows.map((p) => ({

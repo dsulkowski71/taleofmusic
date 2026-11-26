@@ -17,6 +17,7 @@ export function AddToPlaylistButton({
   label,
   trackSlug,
   className,
+  tone = "light",
 }: {
   set: PlayableSet;
   seconds: number;
@@ -25,6 +26,8 @@ export function AddToPlaylistButton({
   label: string;
   trackSlug: string | null;
   className?: string;
+  /** "dark" on black panels. */
+  tone?: "light" | "dark";
 }) {
   const playlist = usePlaylist();
   const id = playlistId(set.slug, seconds);
@@ -65,7 +68,9 @@ export function AddToPlaylistButton({
           "inline-flex h-8 items-center gap-1.5 rounded-l-full border py-0 pr-2 pl-3 text-xs font-bold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           added
             ? "border-primary bg-primary text-primary-foreground"
-            : "border-foreground bg-background text-foreground hover:bg-foreground hover:text-background",
+            : tone === "dark"
+              ? "border-white bg-transparent text-white hover:bg-white hover:text-black"
+              : "border-foreground bg-background text-foreground hover:bg-foreground hover:text-background",
         )}
       >
         {added ? (
@@ -85,7 +90,9 @@ export function AddToPlaylistButton({
           "inline-flex h-8 w-7 items-center justify-center rounded-r-full border border-l-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           added
             ? "border-primary bg-primary text-primary-foreground"
-            : "border-foreground bg-background hover:bg-foreground hover:text-background",
+            : tone === "dark"
+              ? "border-white bg-transparent text-white hover:bg-white hover:text-black"
+              : "border-foreground bg-background hover:bg-foreground hover:text-background",
         )}
       >
         <ChevronDown aria-hidden="true" className="size-3.5" />

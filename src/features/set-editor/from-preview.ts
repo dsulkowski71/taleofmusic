@@ -30,7 +30,12 @@ export function previewToEditor(preview: AutofilledPreview): {
   source: EditorSource;
   form: SetFormValues;
 } {
-  const { platformTracklist: _tracklist, uploaderId: _uploaderId, ...source } = preview.source;
+  const {
+    platformTracklist: _tracklist,
+    uploaderId: _uploaderId,
+    recordedOn: _recordedOn,
+    ...source
+  } = preview.source;
   const { detected } = preview;
   const [uploaderSlug, uploadSlug] = linkParts(source.canonicalUrl);
   const displayTitle =

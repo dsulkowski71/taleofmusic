@@ -20,6 +20,8 @@ export type SourceMetadata = {
   durationSeconds: number | null;
   /** ISO 8601. */
   uploadedAt: string | null;
+  /** Day it was played, when the platform knows it (YouTube livestream start, recording date). */
+  recordedOn?: string | null;
   thumbnailUrl: string | null;
   /** Tracklist published by the platform itself, if any (e.g. Mixcloud sections). */
   platformTracklist: TrackProposal[];

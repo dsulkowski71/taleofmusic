@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { countPlay } from "@/features/player/count-play";
 import { usePlayer } from "@/features/player/player";
 import type { PlayableSet, PlayableSource } from "@/features/player/types";
 
@@ -44,6 +45,8 @@ type PlaylistApi = {
   createList: (name: string) => string;
   renameList: (listId: string, name: string) => void;
   deleteList: (listId: string) => void;
+  /** Puts these tracks into the playlist with this name (made if needed) and plays the first. */
+  playList: (name: string, items: Omit<PlaylistItem, "id">[]) => void;
   has: (id: string, listId?: string) => boolean;
   add: (item: Omit<PlaylistItem, "id">, listId?: string) => void;
   remove: (id: string, listId?: string) => void;
@@ -200,6 +203,8 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
   const { stop: stopPage } = player;
   const playAt = useCallback(
     (index: number) => {
+      const item = store.get().lists.find((l) => l.id === store.get().active)?.items[index];
+      if (item) countPlay(item.setSlug, item.seconds);
       stopPage();
       setPlaying(index);
       setN((x) => x + 1);
@@ -257,6 +262,25 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
           if (lists.length === 0) return fresh();
           return { lists, active: lists.some((l) => l.id === s.active) ? s.active : lists[0]!.id };
         });
+      },
+      playList: (name, list) => {
+        const clean = cleanName(name) || DEFAULT_NAME;
+        const items = list
+          .map((item) => ({ ...item, id: playlistId(item.setSlug, item.seconds) }))
+          .slice(0, MAX_ITEMS);
+        store.set((s) => {
+          const existing = s.lists.find((l) => l.name === clean);
+          if (existing) {
+            return {
+              lists: s.lists.map((l) => (l.id === existing.id ? { ...l, items } : l)),
+              active: existing.id,
+            };
+          }
+          const id = newId();
+          return { lists: [...s.lists, { id, name: clean, items }].slice(-MAX_LISTS), active: id };
+        });
+        playAt(0);
+        setOpen(true);
       },
       has: (id, listId) => listOf(listId).items.some((i) => i.id === id),
       add: (item, listId) => {

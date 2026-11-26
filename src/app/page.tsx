@@ -6,6 +6,8 @@ import type { DjSetSummary } from "@/features/dj-sets/types";
 import { Omnibox } from "@/features/search/components/omnibox";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { FreshTracklists } from "@/features/home/components/fresh-tracklists";
+import { PopularPlaylist } from "@/features/home/components/popular-playlist";
+import { popularThisWeek } from "@/server/charts/popular";
 import { SetTile, Shelf } from "@/features/home/components/set-tile";
 import {
   loadCharts,
@@ -40,17 +42,23 @@ async function loadHome() {
     ids: { cards: [], total: 0 } as Awaited<ReturnType<typeof idBoard>>,
     charts: null as Charts | null,
     families: [] as ChartFamily[],
+    popular: { tracks: [], byListens: false } as Awaited<ReturnType<typeof popularThisWeek>>,
   };
   if (!isDatabaseConfigured()) return none;
   try {
     const db = getDb();
-    const [sets, ids, charts, families] = await Promise.all([
+    const [sets, ids, charts, families, popular] = await Promise.all([
       listPublishedSets(db, 12),
       idBoard(db, 6),
       loadCharts(db, 8),
       mostVersionedTracks(db, 6),
+      popularThisWeek(db, 12).catch((error: unknown) => {
+        // Before the listens table exists (migration) the home page still shows.
+        console.error("[home] popular", error);
+        return { tracks: [], byListens: false };
+      }),
     ]);
-    return { sets, ids, charts, families };
+    return { sets, ids, charts, families, popular };
   } catch (error) {
     // The home page must render even when the database is unavailable.
     console.error("[home] could not load lists", error);
@@ -62,7 +70,7 @@ const listLink =
   "font-semibold hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 export default async function HomePage() {
-  const { sets, ids, charts, families } = await loadHome();
+  const { sets, ids, charts, families, popular } = await loadHome();
   const mostPlayed = (charts?.viewedSets ?? []).flatMap((s) => (s.summary ? [s] : []));
 
   return (
@@ -106,6 +114,8 @@ export default async function HomePage() {
         ) : null}
 
         <IdBoard cards={ids.cards} />
+
+        <PopularPlaylist tracks={popular.tracks} byListens={popular.byListens} />
 
         {/* Four equal panels in one row on wide screens, two on tablets. */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">

@@ -227,6 +227,8 @@ export type DetectInput = {
   description?: string | null;
   /** Festival names already in the catalogue (preferred over the built-in list). */
   knownFestivals?: readonly string[];
+  /** Day the platform says it was played (e.g. a livestream's start), "YYYY-MM-DD". */
+  recordedOn?: string | null;
 };
 
 export function detectSetDetails(input: DetectInput): DetectedDetails {
@@ -266,10 +268,14 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
   }
 
   const restText = rest.join(" | ");
-  const date = findDate(title) ?? findDate(description);
+  const textDate = findDate(title) ?? findDate(description);
+  const recorded = /^\d{4}-\d{2}-\d{2}$/.test(input.recordedOn ?? "") ? input.recordedOn! : null;
+  const date = textDate ?? recorded;
   if (date) {
     result.performedOn = date;
-    result.found.push(`date ${date} (${findDate(title) ? "title" : "description"})`);
+    result.found.push(
+      `date ${date} (${textDate ? (findDate(title) ? "title" : "description") : "livestream"})`,
+    );
   }
   const year = restText.match(YEAR)?.[1] ?? (date ? date.slice(0, 4) : "");
 

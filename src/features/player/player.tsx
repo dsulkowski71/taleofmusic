@@ -1,5 +1,6 @@
 "use client";
 
+import { countPlay } from "@/features/player/count-play";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { PlayableSet } from "@/features/player/types";
 
@@ -49,6 +50,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const playFrom = useCallback((set: PlayableSet, seconds: number) => {
+    countPlay(set.slug, seconds);
     setState((s) => {
       const n = (s?.seek?.n ?? 0) + 1;
       if (s && s.queue[s.index]?.slug === set.slug) return { ...s, seek: { seconds, n } };

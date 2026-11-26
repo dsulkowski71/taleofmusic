@@ -102,3 +102,20 @@ export const idRequests = pgTable(
   },
   (t) => [primaryKey({ name: "id_requests_pk", columns: [t.djSetId, t.position] })],
 );
+
+/**
+ * Listens to a track inside a set (Play at its time, or from a playlist), per day: counted once
+ * per visitor per moment per day, cookie-free like views. Feeds "Popular this week".
+ */
+export const momentPlays = pgTable(
+  "moment_plays",
+  {
+    djSetId: uuid("dj_set_id")
+      .notNull()
+      .references(() => djSets.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    day: date("day").notNull(),
+    plays: integer("plays").notNull().default(0),
+  },
+  (t) => [primaryKey({ name: "moment_plays_pk", columns: [t.djSetId, t.position, t.day] })],
+);

@@ -24,6 +24,13 @@ export function parseIsoDuration(value: string): number | null {
   return total > 0 ? total : null;
 }
 
+/** "2026-03-28T22:00:00Z" → "2026-03-28". */
+function dayOf(value: string | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+}
+
 const httpsUrl = z.url({ protocol: /^https$/ });
 
 const oembedSchema = z.object({
@@ -50,6 +57,14 @@ const apiSchema = z.object({
             .optional(),
         }),
         contentDetails: z.object({ duration: z.string() }).partial().optional(),
+        liveStreamingDetails: z
+          .object({ actualStartTime: z.string().optional() })
+          .optional()
+          .catch(undefined),
+        recordingDetails: z
+          .object({ recordingDate: z.string().optional() })
+          .optional()
+          .catch(undefined),
       }),
     )
     .max(1),
@@ -93,7 +108,10 @@ export const youtubeAdapter: SourceAdapter = {
 
     if (context.youtubeApiKey) {
       const endpoint = new URL("https://www.googleapis.com/youtube/v3/videos");
-      endpoint.searchParams.set("part", "snippet,contentDetails");
+      endpoint.searchParams.set(
+        "part",
+        "snippet,contentDetails,liveStreamingDetails,recordingDetails",
+      );
       endpoint.searchParams.set("id", id);
       endpoint.searchParams.set("key", context.youtubeApiKey);
       const { status, json } = await safeFetchJson(endpoint.toString(), fetchOptions);
@@ -117,6 +135,9 @@ export const youtubeAdapter: SourceAdapter = {
           ? parseIsoDuration(item.contentDetails.duration)
           : null,
         uploadedAt: item.snippet.publishedAt ?? null,
+        recordedOn: dayOf(
+          item.liveStreamingDetails?.actualStartTime ?? item.recordingDetails?.recordingDate,
+        ),
         thumbnailUrl: thumbs?.maxres?.url ?? thumbs?.high?.url ?? thumbs?.medium?.url ?? null,
         platformTracklist: [],
       };

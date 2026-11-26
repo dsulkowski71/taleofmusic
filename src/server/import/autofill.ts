@@ -67,6 +67,7 @@ export async function autofillPreview(
     title: pastedTitle ?? preview.source.title,
     description: [pastedText, preview.source.description].filter(Boolean).join("\n"),
     knownFestivals: db ? await catalogueFestivals(db) : [],
+    recordedOn: preview.source.recordedOn ?? null,
   });
   return { ...result, detected };
 }

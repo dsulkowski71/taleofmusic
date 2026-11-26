@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   djSets,
   idRequests,
+  momentPlays,
   setDailyViews,
   setLikes,
   trackLikes,
@@ -236,4 +237,49 @@ export async function recordIdRequest(
     })
     .returning({ asks: idRequests.asks });
   return { status: "counted", asks: row?.asks ?? 1 };
+}
+
+/**
+ * One listen to a track inside a published set (by set address and the track's start time),
+ * counted once per visitor per moment per day without storing the address.
+ */
+export async function recordMomentPlay(
+  db: DbExecutor,
+  input: { slug: string; seconds: number; address: string; userAgent: string | null; now?: Date },
+): Promise<"counted" | "seen" | "ignored"> {
+  if (
+    !/^[a-z0-9-]{1,200}$/.test(input.slug) ||
+    !Number.isInteger(input.seconds) ||
+    input.seconds < 0 ||
+    input.seconds > 48 * 3600 ||
+    isLikelyBot(input.userAgent)
+  ) {
+    return "ignored";
+  }
+  const { rows } = await db.execute<{ set_id: string; position: number }>(sql`
+    SELECT s.id AS set_id, e.position FROM dj_sets s
+    JOIN tracklist_entries e ON e.dj_set_id = s.id AND e.start_seconds = ${input.seconds}
+    WHERE s.slug = ${input.slug} AND s.visibility = 'published'
+    ORDER BY e.position LIMIT 1`);
+  const moment = rows[0];
+  if (!moment) return "ignored";
+  const day = utcDay(input.now);
+  const salt = await saltOf(db, day);
+  const hash = createHash("sha256")
+    .update(`${salt}|play|${moment.set_id}|${moment.position}|${input.address}|${input.userAgent ?? ""}`)
+    .digest("hex");
+  const fresh = await db
+    .insert(viewSeen)
+    .values({ hash, day })
+    .onConflictDoNothing()
+    .returning({ hash: viewSeen.hash });
+  if (fresh.length === 0) return "seen";
+  await db
+    .insert(momentPlays)
+    .values({ djSetId: moment.set_id, position: moment.position, day, plays: 1 })
+    .onConflictDoUpdate({
+      target: [momentPlays.djSetId, momentPlays.position, momentPlays.day],
+      set: { plays: sql`${momentPlays.plays} + 1` },
+    });
+  return "counted";
 }
