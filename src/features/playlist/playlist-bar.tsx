@@ -15,6 +15,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { seekEmbed, youtubeFrom } from "@/features/player/seek";
+import { useEmbedVolume, VolumeControl } from "@/features/player/volume";
 import { usePlaylist, type PlaylistItem } from "@/features/playlist/playlist";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ function PlaylistFrame({ item, n }: { item: PlaylistItem; n: number }) {
     });
   }, [platform, item.seconds, n]);
   const src = platform === "youtube" ? youtubeFrom(source.embedUrl, item.seconds) : source.embedUrl;
+  useEmbedVolume(frameRef, platform, `${item.id}-${n}`);
   return (
     <iframe
       ref={frameRef}
@@ -117,6 +119,7 @@ export function PlaylistBar() {
         {current ? (
           <div className="border-b border-border bg-black p-3">
             <PlaylistFrame item={current} n={n} />
+            <VolumeControl tone="dark" className="mt-2 text-white" />
           </div>
         ) : null}
         <ol className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
@@ -257,6 +260,7 @@ export function PlaylistBar() {
           >
             <SkipForward aria-hidden="true" className="size-4 fill-current" />
           </button>
+          <VolumeControl tone="dark" className="hidden w-36 md:flex" />
         </div>
       </div>
     </>

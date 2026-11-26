@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePlayer } from "@/features/player/player";
 import { seekEmbed, youtubeFrom } from "@/features/player/seek";
+import { useEmbedVolume, VolumeControl } from "@/features/player/volume";
 import type { PlayableSet } from "@/features/player/types";
 import { cn } from "@/lib/utils";
 
@@ -31,10 +32,17 @@ export function EmbedFrame({ set, className }: { set: PlayableSet; className?: s
     });
   }, [seek, platform, source?.embedUrl]);
 
+  const video = platform === "youtube";
+  const src = !source
+    ? ""
+    : video && seek
+      ? youtubeFrom(source.embedUrl, seek.seconds)
+      : source.embedUrl;
+  useEmbedVolume(frameRef, platform, src);
+
   if (!source) return null;
-  const video = source.platform === "youtube";
-  const src = video && seek ? youtubeFrom(source.embedUrl, seek.seconds) : source.embedUrl;
   return (
+    <>
     <iframe
       ref={frameRef}
       key={video ? src : source.embedUrl}
@@ -45,5 +53,7 @@ export function EmbedFrame({ set, className }: { set: PlayableSet; className?: s
       referrerPolicy="strict-origin-when-cross-origin"
       sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
     />
+    <VolumeControl className="mt-2 max-w-56" />
+    </>
   );
 }

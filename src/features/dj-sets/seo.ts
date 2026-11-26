@@ -244,7 +244,7 @@ export function embedUrlFor(
     case "youtube": {
       const id = url.searchParams.get("v") ?? externalId;
       if (!YOUTUBE_ID.test(id)) return null;
-      return `https://www.youtube-nocookie.com/embed/${id}${play ? "?autoplay=1&playsinline=1" : ""}`;
+      return `https://www.youtube-nocookie.com/embed/${id}${play ? "?autoplay=1&playsinline=1&enablejsapi=1" : ""}`;
     }
     case "soundcloud": {
       if (url.hostname !== "soundcloud.com" && url.hostname !== "on.soundcloud.com") return null;

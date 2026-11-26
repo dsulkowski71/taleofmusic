@@ -9,11 +9,13 @@ type MixcloudWidget = {
   ready: Promise<void>;
   play: () => Promise<void>;
   seek: (seconds: number) => Promise<boolean>;
+  setVolume: (volume: number) => Promise<void>;
 };
 type SoundCloudWidget = {
   bind: (event: string, listener: () => void) => void;
   seekTo: (milliseconds: number) => void;
   play: () => void;
+  setVolume: (volume: number) => void;
 };
 declare global {
   interface Window {
@@ -26,7 +28,7 @@ declare global {
 
 const scripts = new Map<string, Promise<void>>();
 
-function loadScript(src: string): Promise<void> {
+export function loadScript(src: string): Promise<void> {
   let loading = scripts.get(src);
   if (!loading) {
     loading = new Promise<void>((resolve, reject) => {
@@ -50,6 +52,8 @@ export function youtubeFrom(embedUrl: string, seconds: number): string {
   const url = new URL(embedUrl);
   url.searchParams.set("start", String(Math.max(0, Math.floor(seconds))));
   url.searchParams.set("autoplay", "1");
+  // Lets the site's volume slider talk to the player.
+  url.searchParams.set("enablejsapi", "1");
   return url.toString();
 }
 
