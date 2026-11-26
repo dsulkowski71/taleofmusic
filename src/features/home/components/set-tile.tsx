@@ -24,7 +24,7 @@ export function SetTile({ set, note }: { set: DjSetSummary; note?: string }) {
   const colour = fallbackColour(set.slug);
   const genre = set.genres?.[0];
   return (
-    <article className="group relative w-40 shrink-0 snap-start sm:w-48">
+    <article className="group relative min-w-0">
       <div className="relative aspect-square overflow-hidden rounded-xl bg-muted shadow-sm ring-1 ring-black/5">
         {cover ? (
           <Image
@@ -32,7 +32,7 @@ export function SetTile({ set, note }: { set: DjSetSummary; note?: string }) {
             alt=""
             fill
             unoptimized
-            sizes="192px"
+            sizes="(min-width: 1024px) 220px, 50vw"
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
@@ -70,7 +70,7 @@ export function SetTile({ set, note }: { set: DjSetSummary; note?: string }) {
   );
 }
 
-/** A titled, sideways-scrolling row of cards ("shelf"). */
+/** A titled grid of cover cards ("shelf"), full rows of 2 / 3 / 4 / 6 by screen width. */
 export function Shelf({
   id,
   title,
@@ -94,7 +94,7 @@ export function Shelf({
           </Link>
         ) : null}
       </div>
-      <div className="-mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {children}
       </div>
     </section>
