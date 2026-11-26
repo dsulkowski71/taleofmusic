@@ -5,6 +5,7 @@ import { siteConfig } from "@/config/site";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { Omnibox } from "@/features/search/components/omnibox";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { FreshTracklists } from "@/features/home/components/fresh-tracklists";
 import { SetTile, Shelf } from "@/features/home/components/set-tile";
 import {
   loadCharts,
@@ -99,17 +100,6 @@ export default async function HomePage() {
       </section>
 
       <div className="space-y-12 pb-20">
-        {sets.length > 0 ? (
-          <Shelf id="fresh-heading" title="Fresh tracklists" href={"/sets" as Route}>
-            {sets.map((set) => (
-              <SetTile key={set.slug} set={set} />
-            ))}
-          </Shelf>
-        ) : (
-          <p className="rounded-2xl bg-card p-6 text-muted-foreground">
-            No published sets yet. Paste a link above to add the first one.
-          </p>
-        )}
 
         {mostPlayed.length > 0 ? (
           <Shelf id="played-heading" title="Most played sets" href={"/charts" as Route}>
@@ -120,6 +110,8 @@ export default async function HomePage() {
         ) : null}
 
         <IdBoard cards={ids.cards} />
+
+        <FreshTracklists initial={sets} />
 
         <div className="columns-1 gap-6 md:columns-2 xl:columns-3">
           {families.length > 0 ? (
