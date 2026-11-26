@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SetPlatformId } from "@/features/dj-sets/platforms";
 import type { PlayStyle } from "@/features/dj-sets/play-styles";
 import { evaluateSetIndexability, playableSet } from "@/features/dj-sets/seo";

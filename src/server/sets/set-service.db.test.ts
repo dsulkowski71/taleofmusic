@@ -87,8 +87,9 @@ describe("genres", () => {
     const after = (await genreCounts(db)).find((g) => g.slug === "uplifting-trance")?.sets ?? 0;
     expect(after).toBe(before + 1);
     const inGenre = await listPublishedSets(db, 500, 0, { genre: "uplifting-trance" });
-    expect(inGenre.map((s) => s.id)).toContain(created.setId);
-    expect(inGenre.find((s) => s.id === created.setId)?.genres).toEqual(
+    const [saved] = await db.select().from(djSets).where(eq(djSets.id, created.setId));
+    expect(inGenre.map((s) => s.slug)).toContain(saved!.slug);
+    expect(inGenre.find((s) => s.slug === saved!.slug)?.genres).toEqual(
       expect.arrayContaining(["trance", "uplifting-trance"]),
     );
     const [artist] = await db.select().from(artists).where(eq(artists.name, performer));
