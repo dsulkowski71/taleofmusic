@@ -74,6 +74,9 @@ export async function refreshCommentInsights(
         artist: answer.artist,
         title: answer.title,
         version: answer.version ?? "",
+        timestamp: "",
+        evidenceUrl: "",
+        website: "",
         details: `${FROM_COMMENTS} (${answer.mentions} ${answer.mentions === 1 ? "comment" : "comments"}).`,
       });
       if (result.ok) suggestions += 1;
