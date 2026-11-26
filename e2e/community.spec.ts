@@ -62,6 +62,7 @@ test("beside the tracklist: listen to an ID from its moment, then name it", asyn
     .getByRole("listitem")
     .filter({ hasText: setTitle })
     .getByRole("link", { name: "I know this track" })
+    .first()
     .click();
   await expect(page).toHaveURL(/suggest=2/);
   // A time in the tracklist plays the set here, from that moment.
@@ -104,7 +105,7 @@ test("Know this ID? on the home page plays an ID from its moment and links to it
 test("a visitor signs up from ID Hunter and suggests the ID", async ({ page }) => {
   await page.goto("/id-hunter");
   const item = page.getByRole("listitem").filter({ hasText: setTitle });
-  await item.getByRole("link", { name: "I know this track" }).click();
+  await item.getByRole("link", { name: "I know this track" }).first().click();
   await expect(page).toHaveURL(/suggest=2/);
   await page.locator("#suggest").getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Create an account" }).click();

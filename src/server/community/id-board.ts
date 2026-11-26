@@ -30,21 +30,45 @@ export type IdCard = {
 export async function idBoard(
   db: DbExecutor,
   limit = 9,
+  options: { genre?: string } = {},
 ): Promise<{ cards: IdCard[]; total: number }> {
   try {
-    return await loadIdBoard(db, limit, true);
+    return await loadIdBoard(db, limit, true, options.genre);
   } catch (error) {
     // Without the comment counts (e.g. before their table's migration) the board still shows.
     console.error("[id-board] falling back without comment counts", error);
-    return loadIdBoard(db, limit, false);
+    return loadIdBoard(db, limit, false, options.genre);
   }
+}
+
+/** ID Hunter's numbers: open IDs, IDs named in the last 7 days, guesses waiting. */
+export async function hunterStats(
+  db: DbExecutor,
+): Promise<{ open: number; namedThisWeek: number; waiting: number }> {
+  const { rows } = await db.execute<{ open: number; named: number; waiting: number }>(sql`
+    SELECT
+      (SELECT COUNT(*)::int FROM tracklist_entries e
+        JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
+        WHERE e.identification = 'unidentified') AS open,
+      (SELECT COUNT(*)::int FROM submissions sub
+        WHERE sub.kind = 'identification' AND sub.status = 'accepted'
+          AND sub.updated_at > now() - interval '7 days') AS named,
+      (SELECT COUNT(*)::int FROM submissions sub
+        WHERE sub.kind = 'identification'
+          AND sub.status IN ('submitted', 'under_review', 'needs_evidence')) AS waiting`);
+  const row = rows[0];
+  return { open: row?.open ?? 0, namedThisWeek: row?.named ?? 0, waiting: row?.waiting ?? 0 };
 }
 
 async function loadIdBoard(
   db: DbExecutor,
   limit: number,
   withComments: boolean,
+  genre?: string,
 ): Promise<{ cards: IdCard[]; total: number }> {
+  const inGenre = genre
+    ? sql`AND EXISTS (SELECT 1 FROM set_genres g WHERE g.dj_set_id = s.id AND g.genre = ${genre})`
+    : sql``;
   const [{ rows }, { rows: totalRows }] = await Promise.all([
     db.execute<{
       setId: string;
@@ -86,14 +110,14 @@ async function loadIdBoard(
         } AS asking
       FROM tracklist_entries e
       JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
-      WHERE e.identification = 'unidentified'
+      WHERE e.identification = 'unidentified' ${inGenre}
       -- Most wanted first: the IDs people ask about in the comments.
       ORDER BY asking DESC, s.published_at DESC NULLS LAST, e.position
       LIMIT ${limit}`),
     db.execute<{ n: number }>(sql`
       SELECT COUNT(*)::int AS n FROM tracklist_entries e
       JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
-      WHERE e.identification = 'unidentified'`),
+      WHERE e.identification = 'unidentified' ${inGenre}`),
   ]);
   const summaries = await summarizeSets(db, [...new Set(rows.map((row) => row.setId))]);
   const playable = new Map(summaries.map((set) => [set.slug, set.playable ?? null]));

@@ -2,14 +2,15 @@ import { ScanSearch } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { isDatabaseConfigured } from "@/config/env.server";
-import { youtubeTimeLink } from "@/features/dj-sets/seo";
-import { formatTimestamp } from "@/features/set-editor/timestamps";
+import { IdHunterList } from "@/features/community/components/id-hunter-list";
+import { genreName, isGenreSlug } from "@/features/genres/genres";
 import { buildMetadata } from "@/lib/seo/metadata";
-import { listOpenIds } from "@/server/community/submissions";
+import { loadCharts, type Charts } from "@/server/charts/charts";
+import { hunterStats, idBoard, type IdCard } from "@/server/community/id-board";
 import { getDb } from "@/server/db/client";
+import { genreCounts, type GenreCount } from "@/server/genres/genres";
 
 export const dynamic = "force-dynamic";
 
@@ -23,18 +24,97 @@ export const metadata: Metadata = buildMetadata({
   noIndex: true,
 });
 
-export default async function IdHunterPage() {
-  const ids = isDatabaseConfigured() ? await listOpenIds(getDb()) : [];
+type Props = { searchParams: Promise<{ genre?: string | string[] }> };
+
+async function load(genre: string | undefined) {
+  const empty = {
+    cards: [] as IdCard[],
+    stats: { open: 0, namedThisWeek: 0, waiting: 0 },
+    genres: [] as GenreCount[],
+    charts: null as Charts | null,
+  };
+  if (!isDatabaseConfigured()) return empty;
+  const db = getDb();
+  const [board, stats, genres, charts] = await Promise.all([
+    idBoard(db, 150, { genre }),
+    hunterStats(db),
+    genreCounts(db),
+    loadCharts(db, 8),
+  ]);
+  return { cards: board.cards, stats, genres, charts };
+}
+
+const chip =
+  "inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none";
+
+export default async function IdHunterPage({ searchParams }: Props) {
+  const raw = (await searchParams).genre;
+  const genre = typeof raw === "string" && isGenreSlug(raw) ? raw : undefined;
+  const { cards, stats, genres, charts } = await load(genre);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <PageHeader title="ID Hunter" description={DESCRIPTION} />
-      {ids.length === 0 ? (
+    <div className="mx-auto max-w-[1400px] space-y-8 px-4 pt-8 pb-16 sm:px-6 sm:pt-10">
+      <section
+        aria-labelledby="hunter-heading"
+        className="grid gap-6 rounded-3xl bg-lilac p-6 text-black sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
+      >
+        <div>
+          <h1 id="hunter-heading" className="font-cue text-7xl leading-[0.85] sm:text-9xl">
+            ID Hunter
+          </h1>
+          <p className="mt-4 max-w-[52ch] text-lg">
+            {DESCRIPTION} Press play to hear the moment, look at what plays around it, then name
+            it — no account needed, a moderator checks every answer.
+          </p>
+        </div>
+        <dl className="grid grid-cols-3 gap-6 text-center lg:text-left">
+          <div>
+            <dt className="text-sm">Open IDs</dt>
+            <dd className="tabular font-cue text-5xl leading-none">{stats.open}</dd>
+          </div>
+          <div>
+            <dt className="text-sm">Named this week</dt>
+            <dd className="tabular font-cue text-5xl leading-none">{stats.namedThisWeek}</dd>
+          </div>
+          <div>
+            <dt className="text-sm">Guesses waiting</dt>
+            <dd className="tabular font-cue text-5xl leading-none">{stats.waiting}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {genres.length > 0 ? (
+        <nav aria-label="Filter by genre">
+          <ul className="flex flex-wrap gap-2">
+            <li>
+              <Link
+                href="/id-hunter"
+                aria-current={genre ? undefined : "page"}
+                className={`${chip} ${genre ? "border border-input hover:bg-muted" : "bg-black text-white"}`}
+              >
+                All genres
+              </Link>
+            </li>
+            {genres.map((g) => (
+              <li key={g.slug}>
+                <Link
+                  href={`/id-hunter?genre=${g.slug}` as Route}
+                  aria-current={genre === g.slug ? "page" : undefined}
+                  className={`${chip} ${genre === g.slug ? "bg-black text-white" : "border border-input hover:bg-muted"}`}
+                >
+                  {g.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+
+      {cards.length === 0 ? (
         <EmptyState
-          className="mt-10"
           icon={ScanSearch}
-          title="No open IDs yet"
-          description="When a published tracklist has an unidentified track, it's listed here so anyone who recognises it can submit the ID."
+          title={genre ? `No open ${genreName(genre)} IDs` : "No open IDs yet"}
+          description="When a published tracklist has an unidentified track, it's listed here so anyone who recognises it can name it."
           action={
             <Button asChild>
               <Link href="/sets/new">Add a DJ set</Link>
@@ -42,59 +122,63 @@ export default async function IdHunterPage() {
           }
         />
       ) : (
-        <ul
-          aria-label="Open IDs"
-          className="mt-8 max-w-4xl divide-y divide-border border-y border-border"
-        >
-          {ids.map((id) => {
-            const time = id.startSeconds === null ? null : formatTimestamp(id.startSeconds);
-            const listen =
-              id.youtubeUrl && id.startSeconds !== null
-                ? youtubeTimeLink(id.youtubeUrl, id.startSeconds)
-                : null;
-            return (
-              <li
-                key={`${id.setSlug}-${id.position}`}
-                className="flex flex-wrap items-center justify-between gap-3 py-4"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold">
-                    ID #{id.position}
-                    {time ? (
-                      <span className="tabular text-muted-foreground"> at {time}</span>
-                    ) : null}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    <Link
-                      href={`/sets/${id.setSlug}` as Route}
-                      className="hover:text-primary hover:underline"
-                    >
-                      {id.setTitle}
-                    </Link>
-                    {id.suggestions > 0
-                      ? ` · ${id.suggestions} ${id.suggestions === 1 ? "suggestion" : "suggestions"} waiting`
-                      : ""}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {listen ? (
-                    <Button asChild variant="ghost" size="sm">
-                      <a href={listen} rel="nofollow noopener noreferrer" target="_blank">
-                        Listen at {time}
-                      </a>
-                    </Button>
-                  ) : null}
-                  <Button asChild size="sm">
-                    <Link href={`/sets/${id.setSlug}?suggest=${id.position}#suggest` as Route}>
-                      I know this track
-                    </Link>
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <IdHunterList cards={cards} />
       )}
+
+      {charts && (charts.recentlyIdentified.length > 0 || charts.contributors.length > 0) ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          {charts.recentlyIdentified.length > 0 ? (
+            <section aria-labelledby="solved-heading" className="rounded-2xl bg-card p-5">
+              <h2 id="solved-heading" className="text-lg font-bold">
+                Just identified
+              </h2>
+              <ul className="mt-3 space-y-3">
+                {charts.recentlyIdentified.slice(0, 6).map((item) => (
+                  <li key={`${item.setSlug}-${item.position}-${item.title}`} className="text-sm">
+                    <span className="mr-1.5 rounded-full bg-black px-1.5 py-0.5 text-[11px] font-bold text-white line-through decoration-signal decoration-2">
+                      ID
+                    </span>
+                    <b>{item.artist}</b> – {item.title}
+                    <Link
+                      href={`/sets/${item.setSlug}` as Route}
+                      className="block truncate text-muted-foreground hover:underline"
+                    >
+                      in {item.setTitle}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {charts.contributors.length > 0 ? (
+            <section aria-labelledby="hunters-heading" className="rounded-2xl bg-card p-5">
+              <h2 id="hunters-heading" className="text-lg font-bold">
+                Top ID hunters
+              </h2>
+              <ol className="mt-3 space-y-2 text-sm">
+                {charts.contributors.slice(0, 8).map((person, index) => (
+                  <li key={person.name} className="flex items-center gap-3">
+                    <span className="tabular w-5 font-bold">{index + 1}</span>
+                    <span className="flex-1 truncate">
+                      {person.profileSlug ? (
+                        <Link
+                          href={`/members/${person.profileSlug}` as Route}
+                          className="font-semibold hover:text-primary hover:underline"
+                        >
+                          {person.name}
+                        </Link>
+                      ) : (
+                        person.name
+                      )}
+                    </span>
+                    <span className="tabular text-muted-foreground">{person.accepted} IDs</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
