@@ -281,11 +281,11 @@ export default async function HomePage() {
                     href={`/genres/${genre.slug}` as Route}
                     className="flex aspect-[16/9] flex-col justify-between rounded-xl p-4 text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                     style={{
-                      backgroundColor: ["#5b3df5", "#111111", "#c0261c", "#1f7a5c"][index % 4],
+                      backgroundColor: ["#4b2fd6", "#111111", "#a51f17", "#17604a"][index % 4],
                     }}
                   >
                     <span className="text-lg leading-tight font-bold">{genre.name}</span>
-                    <span className="tabular text-sm text-white/80">
+                    <span className="tabular text-sm text-white">
                       {genre.sets} {genre.sets === 1 ? "set" : "sets"}
                     </span>
                   </Link>

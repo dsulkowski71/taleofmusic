@@ -56,6 +56,27 @@ test("the editor publishes a set with an unidentified track", async ({ browser }
   await page.context().close();
 });
 
+test("add tracks to my playlist and keep listening on other pages", async ({ page }) => {
+  await page.goto("/id-hunter");
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: setTitle })
+    .getByRole("link", { name: "I know this track" })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Add Closer – Last Tune to my playlist" }).click();
+  await page.getByRole("button", { name: "Add Opener – First Tune to my playlist" }).click();
+  await page.getByRole("button", { name: "Play the playlist" }).click();
+  const panel = page.getByRole("region", { name: "My playlist" });
+  await page.getByRole("button", { name: /My playlist/ }).click();
+  await expect(panel.locator("iframe")).toHaveAttribute("src", /mixcloud\.com\/widget/);
+  await panel.getByRole("button", { name: "Move Opener – First Tune up" }).click();
+  await expect(panel.getByRole("listitem").first()).toContainText("Opener – First Tune");
+  // The playlist is kept in this browser.
+  await page.goto("/sets");
+  await expect(page.getByRole("button", { name: "Play the playlist" })).toBeVisible();
+});
+
 test("beside the tracklist: listen to an ID from its moment, then name it", async ({ page }) => {
   await page.goto("/id-hunter");
   await page

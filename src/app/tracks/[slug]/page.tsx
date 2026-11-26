@@ -29,6 +29,7 @@ import { RelatedTracks } from "@/features/tracks/components/related-tracks";
 import { summarizeSets } from "@/server/sets/public-sets";
 import { NowPlayingPanel } from "@/features/player/now-playing-panel";
 import { PlayMomentButton } from "@/features/player/play-moment-button";
+import { AddToPlaylistButton } from "@/features/playlist/add-to-playlist-button";
 
 export const dynamic = "force-dynamic";
 
@@ -299,6 +300,14 @@ export default async function TrackPage({ params }: Props) {
                       ) : (
                         <span className="tabular text-sm text-muted-foreground">at {time}</span>
                       )
+                    ) : null}
+                    {appearance.startSeconds !== null && playables.get(appearance.setId) ? (
+                      <AddToPlaylistButton
+                        set={playables.get(appearance.setId)!}
+                        seconds={appearance.startSeconds}
+                        label={`${main.map((c) => c.name).join(" & ")}${main.length > 0 ? " – " : ""}${title}`}
+                        trackSlug={track.slug}
+                      />
                     ) : null}
                     {appearance.startSeconds !== null ? (
                       <PlayMomentButton

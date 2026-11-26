@@ -4,6 +4,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { siteConfig } from "@/config/site";
 import { PlayerProvider } from "@/features/player/player";
+import { PlaylistBar } from "@/features/playlist/playlist-bar";
+import { PlaylistProvider } from "@/features/playlist/playlist";
 import "./globals.css";
 
 // One family, three widths: normal for reading, wide (125%) for headlines, narrow (62%) for
@@ -44,11 +46,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <PlayerProvider>
+          <PlaylistProvider>
           <SiteHeader />
           <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
             {children}
           </main>
           <SiteFooter />
+          <PlaylistBar />
+          </PlaylistProvider>
         </PlayerProvider>
       </body>
     </html>

@@ -7,6 +7,7 @@ import { youtubeTimeLink } from "@/features/dj-sets/seo";
 import { mediaPlatformNames, searchLinks } from "@/features/tracks/media-links";
 import type { AcceptedMediaLink } from "@/server/community/media-links";
 import { TimeButton } from "@/features/player/time-button";
+import { AddToPlaylistButton } from "@/features/playlist/add-to-playlist-button";
 import type { PlayableSet } from "@/features/player/types";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import type { PublicSet } from "@/server/sets/public-sets";
@@ -207,7 +208,19 @@ export function Tracklist({
                   </span>
                 ) : null}
               </span>
-              <span className="self-start">
+              <span className="flex items-start gap-2 self-start">
+                {playable && entry.startSeconds !== null ? (
+                  <AddToPlaylistButton
+                    set={playable}
+                    seconds={entry.startSeconds}
+                    label={
+                      isId && !entry.title
+                        ? "ID"
+                        : `${[entry.artist, entry.title].filter(Boolean).join(" – ")}${entry.version ? ` (${entry.version})` : ""}`
+                    }
+                    trackSlug={entry.trackSlug}
+                  />
+                ) : null}
                 {actions && suggestPath ? (
                   <TrackActions
                     setId={actions.setId}
