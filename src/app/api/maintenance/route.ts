@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
         fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED,
         youtubeApiKey: serverEnv.YOUTUBE_API_KEY,
       },
-      { sources: 15, uploads: 30 },
+      { sources: 15, uploads: 30, seconds: 35 },
     );
   } catch (error) {
     console.error("[maintenance] discovery", error);

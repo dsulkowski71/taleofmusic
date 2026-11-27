@@ -153,8 +153,10 @@ async function createSet(
 export async function runDiscovery(
   db: Database,
   deps: DiscoveryDeps,
-  limits: { sources?: number; uploads?: number; sourceId?: string } = {},
+  limits: { sources?: number; uploads?: number; sourceId?: string; seconds?: number } = {},
 ): Promise<DiscoveryReport> {
+  // Stops starting new work after this long, so the request finishes before the host cuts it.
+  const deadline = Date.now() + (limits.seconds ?? 40) * 1000;
   const report: DiscoveryReport = {
     sourcesChecked: 0,
     found: 0,
@@ -187,6 +189,7 @@ export async function runDiscovery(
     .limit(limits.sources ?? 25);
 
   for (const source of sources) {
+    if (Date.now() > deadline) break;
     report.sourcesChecked += 1;
     let uploads: Upload[] = [];
     let error: string | null = null;
@@ -265,6 +268,7 @@ export async function runDiscovery(
     .limit(limits.uploads ?? 20);
 
   for (const row of due) {
+    if (Date.now() > deadline) break;
     try {
       await processUpload(db, { ...row, autoPublish: row.autoPublish ?? false }, deps, report);
     } catch (e) {
