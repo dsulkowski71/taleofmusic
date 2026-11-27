@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { desc, inArray } from "drizzle-orm";
+import { desc, inArray, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
@@ -75,5 +75,11 @@ export async function GET(request: NextRequest) {
     .where(inArray(foundSets.status, ["waiting", "skipped", "new"]))
     .orderBy(desc(foundSets.checkedAt))
     .limit(200);
-  return NextResponse.json({ found });
+  const { rows: counts } = await getDb().execute<{ status: string; n: number }>(
+    sql`SELECT status, COUNT(*)::int AS n FROM found_sets GROUP BY status ORDER BY status`,
+  );
+  const { rows: sources } = await getDb().execute<{ checked: number; total: number }>(
+    sql`SELECT COUNT(last_checked_at)::int AS checked, COUNT(*)::int AS total FROM watch_sources`,
+  );
+  return NextResponse.json({ counts, sources: sources[0], found });
 }

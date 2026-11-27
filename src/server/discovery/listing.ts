@@ -96,10 +96,34 @@ async function youtubeUploads(channelId: string, deps: ListingDeps, limit: numbe
   if (status !== 200) throw new ListingError(`YouTube answered ${status}.`);
   const parsed = playlistSchema.safeParse(json);
   if (!parsed.success) throw new ListingError("YouTube returned unexpected data.");
+  // Lengths of all of them in one more call, so clips are skipped without reading each one.
+  const ids = parsed.data.items.map((item) => item.snippet.resourceId.videoId);
+  const lengths = new Map<string, number>();
+  if (ids.length > 0) {
+    const videos = new URL("https://www.googleapis.com/youtube/v3/videos");
+    videos.searchParams.set("part", "contentDetails");
+    videos.searchParams.set("id", ids.join(","));
+    videos.searchParams.set("key", deps.youtubeApiKey);
+    const answer = await safeFetchJson(videos.toString(), {
+      allowedHosts: YT_HOSTS,
+      transport: deps.transport,
+    }).catch(() => null);
+    const list = z
+      .object({
+        items: z
+          .array(z.object({ id: z.string(), contentDetails: z.object({ duration: z.string() }).partial() }))
+          .default([]),
+      })
+      .safeParse(answer?.json);
+    for (const video of list.success ? list.data.items : []) {
+      const seconds = isoDuration(video.contentDetails.duration);
+      if (seconds !== null) lengths.set(video.id, seconds);
+    }
+  }
   return parsed.data.items.map((item) => ({
     url: `https://www.youtube.com/watch?v=${item.snippet.resourceId.videoId}`,
     title: item.snippet.title,
-    durationSeconds: null,
+    durationSeconds: lengths.get(item.snippet.resourceId.videoId) ?? null,
     publishedAt: dateOf(item.snippet.publishedAt),
   }));
 }
@@ -135,6 +159,13 @@ async function mixcloudUploads(username: string, deps: ListingDeps, limit: numbe
       durationSeconds: c.audio_length ?? null,
       publishedAt: dateOf(c.created_time),
     }));
+}
+
+/** "PT1H2M3S" → 3723. */
+function isoDuration(value: string | undefined): number | null {
+  const m = value ? /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value) : null;
+  if (!m) return null;
+  return Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
 }
 
 function dateOf(value: string | undefined): Date | null {
