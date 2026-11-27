@@ -1,6 +1,6 @@
 [
- {"url": "https://www.youtube.com/@hardwell", "kind": "dj", "label": "Hardwell"},
- {"url": "https://www.youtube.com/@SolomunOfficial", "kind": "dj", "label": "Solomun"},
- {"url": "https://www.youtube.com/@AceVenturaMusic", "kind": "dj", "label": "Ace Ventura"},
- {"url": "https://www.youtube.com/@andycofficial", "kind": "dj", "label": "Andy C"}
+  { "url": "https://www.youtube.com/@hardwell", "kind": "dj", "label": "Hardwell" },
+  { "url": "https://www.youtube.com/@SolomunOfficial", "kind": "dj", "label": "Solomun" },
+  { "url": "https://www.youtube.com/@AceVenturaMusic", "kind": "dj", "label": "Ace Ventura" },
+  { "url": "https://www.youtube.com/@andycofficial", "kind": "dj", "label": "Andy C" }
 ]
