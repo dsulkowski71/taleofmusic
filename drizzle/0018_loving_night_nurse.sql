@@ -1,0 +1,1 @@
+ALTER TABLE "dj_sets" ADD COLUMN "index_released_at" timestamp with time zone;
