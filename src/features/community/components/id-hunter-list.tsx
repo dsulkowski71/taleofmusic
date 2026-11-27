@@ -5,6 +5,7 @@ import { Disc3 } from "lucide-react";
 import { EmbedNotice } from "@/features/player/embed-notice";
 import type { Route } from "next";
 import Image from "next/image";
+import { sizedThumbnail } from "@/features/dj-sets/thumbnails";
 import Link from "next/link";
 import { useState } from "react";
 import { genreName } from "@/features/genres/genres";
@@ -39,7 +40,7 @@ export function IdHunterList({ cards }: { cards: IdCard[] }) {
             <div className="flex items-center gap-4 border-b border-border p-4">
               {set.thumbnailUrl ? (
                 <Image
-                  src={set.thumbnailUrl}
+                  src={sizedThumbnail(set.thumbnailUrl, "small")}
                   alt=""
                   width={64}
                   height={64}

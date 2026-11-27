@@ -110,8 +110,13 @@ export default async function HomePage() {
       <div className="space-y-12 pb-20">
         {mostPlayed.length > 0 ? (
           <Shelf id="played-heading" title="Most played sets" href={"/charts" as Route}>
-            {mostPlayed.slice(0, 6).map((item) => (
-              <SetTile key={item.slug} set={item.summary!} note={`${item.count} plays`} />
+            {mostPlayed.slice(0, 6).map((item, index) => (
+              <SetTile
+                key={item.slug}
+                set={item.summary!}
+                note={`${item.count} plays`}
+                priority={index < 2}
+              />
             ))}
           </Shelf>
         ) : null}

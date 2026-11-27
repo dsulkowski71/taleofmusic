@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: true,
+  experimental: {
+    // The stylesheet goes into the HTML instead of a separate, render-blocking request.
+    inlineCss: true,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     // Remote image hosts (artist photos, event posters) will be whitelisted here when needed.

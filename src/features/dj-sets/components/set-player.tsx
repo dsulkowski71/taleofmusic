@@ -2,6 +2,7 @@
 
 import { Play } from "lucide-react";
 import Image from "next/image";
+import { sizedThumbnail } from "@/features/dj-sets/thumbnails";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { usePlayer } from "@/features/player/player";
@@ -115,10 +116,11 @@ export function SetPlayer({
     >
       {set.thumbnailUrl ? (
         <Image
-          src={set.thumbnailUrl}
+          src={sizedThumbnail(set.thumbnailUrl, "medium")}
           alt=""
           fill
           unoptimized
+          priority
           sizes="(min-width: 1024px) 896px, 100vw"
           className="object-cover opacity-35"
         />

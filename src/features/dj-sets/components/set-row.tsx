@@ -1,6 +1,7 @@
 import { Disc3 } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
+import { sizedThumbnail } from "@/features/dj-sets/thumbnails";
 import Link from "next/link";
 import { setPlatforms } from "@/features/dj-sets/platforms";
 import type { DjSetSummary } from "@/features/dj-sets/types";
@@ -68,7 +69,7 @@ export function SetRow({
       ) : null}
       {cover ? (
         <Image
-          src={cover}
+          src={sizedThumbnail(cover, "small")}
           alt=""
           width={88}
           height={88}

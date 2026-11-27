@@ -1,6 +1,8 @@
 import { Disc3 } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
+import { isLetterboxed, sizedThumbnail } from "@/features/dj-sets/thumbnails";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { genreName } from "@/features/genres/genres";
@@ -20,8 +22,18 @@ function fallbackColour(slug: string): string {
  * A set as a square cover card, like the shelves on music sites: cover with a Play button,
  * name and performers underneath. The whole card opens the set.
  */
-export function SetTile({ set, note }: { set: DjSetSummary; note?: string }) {
-  const cover = set.playable?.thumbnailUrl ?? null;
+export function SetTile({
+  set,
+  note,
+  priority = false,
+}: {
+  set: DjSetSummary;
+  note?: string;
+  /** The first covers on the page: loaded right away (they are the largest thing on screen). */
+  priority?: boolean;
+}) {
+  const original = set.playable?.thumbnailUrl ?? null;
+  const cover = original ? sizedThumbnail(original, "medium") : null;
   const colour = fallbackColour(set.slug);
   const genre = set.genres?.[0];
   return (
@@ -33,8 +45,14 @@ export function SetTile({ set, note }: { set: DjSetSummary; note?: string }) {
             alt=""
             fill
             unoptimized
+            priority={priority}
             sizes="(min-width: 1024px) 220px, 50vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className={cn(
+              "object-cover transition-transform duration-300",
+              isLetterboxed(cover)
+                ? "scale-[1.34] group-hover:scale-[1.4]"
+                : "group-hover:scale-105",
+            )}
           />
         ) : (
           <span
