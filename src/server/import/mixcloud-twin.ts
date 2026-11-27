@@ -117,9 +117,11 @@ export async function mixcloudTwinTracklist(
       // Its tracklist: Mixcloud's own, or one in its description or comments.
       let proposals = twin.platformTracklist;
       if (proposals.length < 5) {
-        const comments = await mixcloudAdapter
-          .fetchComments!(new URL(candidate.url), { fetchOptions: { transport: deps.transport } }, twin)
-          .catch(() => []);
+        const comments = await mixcloudAdapter.fetchComments!(
+          new URL(candidate.url),
+          { fetchOptions: { transport: deps.transport } },
+          twin,
+        ).catch(() => []);
         proposals = pickTracklist(twin, comments).proposals;
       }
       debug?.push(`${twin.canonicalUrl}: ${proposals.length} tracks`);
