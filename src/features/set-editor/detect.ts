@@ -1,5 +1,6 @@
 import { detectGenres, genreName, type GenreSlug } from "@/features/genres/genres";
 import { normalizeName } from "../../lib/text/normalize";
+import { KNOWN_ARTISTS } from "./known-artists";
 import { RADIO_SHOWS } from "./radio-shows";
 
 /**
@@ -237,6 +238,18 @@ function splitTitle(title: string): { performer: string; rest: string[] } {
   };
 }
 
+const ARTIST_SPELLING = new Map(KNOWN_ARTISTS.map((name) => [normalizeName(name), name]));
+
+/** "DJ ISAAC b2b tiesto" → "DJ Isaac b2b Tiësto": known names take their own spelling. */
+export function spellArtists(performers: string): string {
+  const whole = ARTIST_SPELLING.get(normalizeName(performers));
+  if (whole) return whole;
+  return performers
+    .split(/(\s+(?:b2b|&|x|vs\.?|and|f2f)\s+|,\s*)/i)
+    .map((part) => ARTIST_SPELLING.get(normalizeName(part)) ?? part)
+    .join("");
+}
+
 const GUEST_WORDS =
   /\b(?:guest\s*mix(?:\s+by)?|guest\s+by|guest|residency\s+mix|podcast|presents|with|by)\b/i;
 
@@ -284,7 +297,7 @@ export function detectRadioEpisode(
     return {
       show: show.name,
       episode,
-      performers: guest || show.host,
+      performers: spellArtists(guest || show.host),
       host: show.host,
     };
   }
@@ -371,6 +384,8 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     }
     result.found.push(`performers “${channelArtist}” (channel)`);
   }
+
+  if (result.performers) result.performers = spellArtists(result.performers);
 
   const restText = rest.join(" | ");
   const textDate = findDate(title) ?? findDate(description);

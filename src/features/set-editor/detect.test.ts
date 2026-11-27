@@ -158,3 +158,14 @@ describe("detectSetDetails — radio shows and DJ channels", () => {
     expect(d.performers).toBe("Eli Brown");
   });
 });
+
+describe("spellArtists", () => {
+  it("gives known DJs their own spelling", () => {
+    expect(
+      detectSetDetails({ title: "DJ ISAAC - HARDSTYLE SESSIONS #207 | NOVEMBER 2026" }).performers,
+    ).toBe("DJ Isaac");
+    expect(detectSetDetails({ title: "artbat b2b tiesto - Live at Tomorrowland 2026" }).performers).toBe(
+      "ARTBAT b2b Tiësto",
+    );
+  });
+});
