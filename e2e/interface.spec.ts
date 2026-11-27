@@ -106,7 +106,7 @@ test.describe("search and add a set", () => {
     await page.goto("/");
     const input = page.getByRole("combobox", { name: "Search or paste a link" });
     await input.fill("https://soundcloud.com/some-dj/some-set");
-    await expect(page.getByRole("button", { name: "Add this set" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add this set" }).first()).toBeVisible();
     await expect(page.getByText(/SoundCloud link — press Enter/)).toBeVisible();
     await input.press("Enter");
     await expect(page).toHaveURL(/\/sets\/new\?url=/);
