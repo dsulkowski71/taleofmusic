@@ -116,6 +116,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     follow: true,
     image: image ? { url: image, alt: setPageHeading(set.displayTitle) } : null,
     ogType: "music.playlist",
+    shareKicker: "DJ set tracklist",
   });
 }
 

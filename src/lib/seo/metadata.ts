@@ -14,7 +14,18 @@ type BuildMetadataInput = {
   /** Absolute https image (only allowed thumbnails). */
   image?: { url: string; alt: string } | null;
   ogType?: "website" | "music.playlist" | "music.song" | "profile";
+  /** Small line above the title on the share picture ("DJ set", "Track"…). */
+  shareKicker?: string;
 };
+
+/** Share picture for Facebook & co.: always 1200×630, with the video frame when there is one. */
+export function shareImageUrl(title: string, kicker?: string, image?: string | null): string {
+  const params = new URLSearchParams({ t: title });
+  if (kicker) params.set("k", kicker);
+  const video = image ? /i\.ytimg\.com\/vi(?:_webp)?\/([\w-]{11})\//.exec(image)?.[1] : undefined;
+  if (video) params.set("v", video);
+  return absoluteUrl(`/og?${params.toString()}`);
+}
 
 type OpenGraphBase = {
   url: string;
@@ -22,7 +33,7 @@ type OpenGraphBase = {
   description: string;
   siteName: string;
   locale: string;
-  images?: { url: string; alt: string }[];
+  images?: { url: string; alt: string; width: number; height: number }[];
 };
 
 /** Open Graph object for one page type (the union needs a literal `type` per branch). */
@@ -65,9 +76,17 @@ export function buildMetadata({
   follow,
   image,
   ogType = "website",
+  shareKicker,
 }: BuildMetadataInput): Metadata {
   const url = absoluteUrl(path);
-  const images = image ? [{ url: image.url, alt: image.alt }] : undefined;
+  const images = [
+    {
+      url: shareImageUrl(title, shareKicker, image?.url),
+      alt: image?.alt ?? title,
+      width: 1200,
+      height: 630,
+    },
+  ];
 
   const openGraphBase: OpenGraphBase = {
     url,
@@ -75,7 +94,7 @@ export function buildMetadata({
     description,
     siteName: siteConfig.name,
     locale: siteConfig.locale,
-    ...(images ? { images } : {}),
+    images,
   };
 
   return {
@@ -84,10 +103,10 @@ export function buildMetadata({
     alternates: { canonical: url },
     openGraph: openGraphFor(ogType, openGraphBase),
     twitter: {
-      card: images ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      ...(images ? { images: images.map((i) => i.url) } : {}),
+      images: images.map((i) => i.url),
     },
     robots:
       noIndex || !siteIndexable()

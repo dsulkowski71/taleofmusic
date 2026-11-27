@@ -55,6 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     noIndex: !artist.indexable,
     follow: true,
     ogType: "profile",
+    shareKicker: "DJ sets and tracklists",
   });
 }
 

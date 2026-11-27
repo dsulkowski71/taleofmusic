@@ -1,3 +1,4 @@
+import { gradualIndexing, releaseColumnReady } from "@/server/seo/index-release";
 import {
   and,
   asc,
@@ -6,6 +7,7 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
   isNull,
   ne,
   or,
@@ -217,7 +219,11 @@ export async function refreshArtistPublication(db: DbExecutor, artistId: string)
         eq(trackArtists.artistId, artistId),
         ne(tracklistEntries.identification, "unidentified"),
         PUBLISHED,
-        eq(djSets.indexable, true),
+        gradualIndexing()
+          ? (await releaseColumnReady(db))
+            ? isNotNull(djSets.indexReleasedAt)
+            : sql`false`
+          : undefined,
       ),
     );
 

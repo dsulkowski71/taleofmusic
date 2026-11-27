@@ -78,6 +78,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     noIndex: !track.indexable,
     follow: true,
     ogType: "music.song",
+    shareKicker: "Track: every DJ set it was played in",
   });
 }
 

@@ -1,3 +1,4 @@
+import { gradualIndexing, releaseColumnReady } from "@/server/seo/index-release";
 import {
   and,
   asc,
@@ -226,8 +227,15 @@ export async function trackFamily(
 async function publishedSetCount(
   db: DbExecutor,
   trackIds: string[],
-  onlyIndexable = false,
+  onlyReleased = false,
 ): Promise<number> {
+  // Gradual opening: only sets already let into search engines count for indexing.
+  const released =
+    onlyReleased && gradualIndexing()
+      ? (await releaseColumnReady(db))
+        ? isNotNull(djSets.indexReleasedAt)
+        : sql`false`
+      : undefined;
   if (trackIds.length === 0) return 0;
   const [row] = await db
     .select({ sets: countDistinct(djSets.id) })
@@ -238,7 +246,7 @@ async function publishedSetCount(
         inArray(tracklistEntries.trackId, trackIds),
         ne(tracklistEntries.identification, "unidentified"),
         eq(djSets.visibility, "published"),
-        onlyIndexable ? eq(djSets.indexable, true) : undefined,
+        released,
       ),
     );
   return row?.sets ?? 0;
@@ -646,4 +654,66 @@ export async function listIndexableTracks(
     .from(tracks)
     .where(and(eq(tracks.visibility, "published"), eq(tracks.indexable, true)))
     .limit(500_000);
+}
+
+const NUMBERED_ARTIST = /^(?:#?\d{1,3}[.)]?\s+)?[[(]?(\d{1,2}(?::\d{2}){1,2})[\])]?\s*[-–—|.]?\s*/;
+
+/**
+ * Rows read before "01 00:01 Artist - Title" was understood: the number and time ended up in the
+ * artist ("01 00:01 Sone."). Moves the time where it belongs, links the row to the right track,
+ * and refreshes the wrong track and artist pages (they then have no plays and hide).
+ */
+export async function fixNumberedArtistRows(db: DbExecutor, limit = 300): Promise<number> {
+  const rows = await db
+    .select({
+      id: tracklistEntries.id,
+      trackId: tracklistEntries.trackId,
+      artist: tracklistEntries.rawArtist,
+      title: tracklistEntries.rawTitle,
+      version: tracklistEntries.rawVersion,
+      startSeconds: tracklistEntries.startSeconds,
+    })
+    .from(tracklistEntries)
+    .where(sql`${tracklistEntries.rawArtist} ~ '^(#?[0-9]{1,3}[.)]?\\s+)?[\\[(]?[0-9]{1,2}(:[0-9]{2}){1,2}[\\])]?\\s'`)
+    .limit(limit);
+  const oldTracks = new Set<string>();
+  const newTracks = new Set<string>();
+  for (const row of rows) {
+    if (!row.artist) continue;
+    const match = NUMBERED_ARTIST.exec(row.artist);
+    if (!match) continue;
+    const artist = row.artist.slice(match[0].length).trim();
+    const seconds = match[1]!.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+    if (row.trackId) oldTracks.add(row.trackId);
+    const isId = !artist || /^id$/i.test(artist) || !row.title || /^id$/i.test(row.title);
+    let trackId: string | null = null;
+    if (!isId) {
+      const track = await resolveTrack(db, {
+        artist,
+        title: stripLabel(row.title!),
+        version: row.version ? stripLabel(row.version) : null,
+      });
+      trackId = track.trackId;
+      newTracks.add(trackId);
+    }
+    await db
+      .update(tracklistEntries)
+      .set({
+        rawArtist: artist || null,
+        trackId,
+        startSeconds: row.startSeconds ?? seconds,
+        ...(isId ? { identification: "unidentified" as const } : {}),
+      })
+      .where(eq(tracklistEntries.id, row.id));
+  }
+  for (const id of new Set([...oldTracks, ...newTracks])) await refreshTrackPublication(db, id);
+  if (oldTracks.size > 0) {
+    const credited = await db
+      .selectDistinct({ id: trackArtists.artistId })
+      .from(trackArtists)
+      .where(inArray(trackArtists.trackId, [...oldTracks]));
+    const { refreshArtistPublication } = await import("@/server/catalog/artists");
+    for (const { id } of credited) await refreshArtistPublication(db, id);
+  }
+  return rows.length;
 }

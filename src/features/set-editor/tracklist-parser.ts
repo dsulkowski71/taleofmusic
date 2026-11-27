@@ -95,7 +95,9 @@ function prepareLine(line: string): string {
       .replace(MARKDOWN_LINK, "$1")
       // Emoji and symbols before the line ("🎵 00:00 …", "► Artist - Title").
       .replace(/^[^\p{L}\p{N}[(#=~+\-–—•*·>]+/u, "")
-      // "12.30 Artist - Title" / "1.02.03 …": times written with dots.
+      // "01 00:01 Artist - Title": a track number before the time.
+    .replace(/^#?\d{1,3}[.)]?\s+(?=[[(]?\d{1,2}:\d{2})/, "")
+    // "12.30 Artist - Title" / "1.02.03 …": times written with dots.
       .replace(/^(\d{1,2})\.(\d{2})(?:\.(\d{2}))?(?=\s)/, (_m, a: string, b: string, c?: string) =>
         c ? `${a}:${b}:${c}` : `${a}:${b}`,
       )

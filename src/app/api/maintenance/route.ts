@@ -4,6 +4,7 @@ import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
 import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
 import { pickSetsToRelease } from "@/server/seo/index-release";
+import { fixNumberedArtistRows } from "@/server/catalog/tracks";
 import { refreshSetPages } from "@/server/sets/set-service";
 import { purgeViewTraces } from "@/server/engagement/engagement";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
@@ -63,6 +64,14 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[maintenance] discovery", error);
   }
+  // Rows whose artist still holds a track number and time ("01 00:01 Artist").
+  let fixedRows = 0;
+  try {
+    fixedRows = await fixNumberedArtistRows(db);
+  } catch (error) {
+    console.error("[maintenance] numbered artists", error);
+  }
+
   // Gradual opening to search engines: today's best sets, and the pages that follow from them.
   let released = 0;
   try {
@@ -76,6 +85,7 @@ export async function POST(request: NextRequest) {
     {
       ok: true,
       released,
+      fixedRows,
       discovery,
       purgedYoutubeSources: purged,
       purgedViewTraces: viewTraces,
