@@ -11,7 +11,7 @@ permissions:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - name: Send the channels
@@ -23,19 +23,32 @@ jobs:
           channels = json.load(open("data/channels.json"))
           summary = {}
           problems = []
-          for i in range(0, len(channels), 20):
-              body = json.dumps({"autoPublish": True, "sources": channels[i:i+20]}).encode()
-              req = urllib.request.Request(
-                  "https://taleofmusic.com/api/maintenance/sources",
-                  data=body,
-                  headers={"Authorization": "Bearer " + os.environ["TOKEN"], "Content-Type": "application/json"},
-                  method="POST",
-              )
-              with urllib.request.urlopen(req, timeout=180) as res:
-                  for r in json.load(res)["results"]:
-                      summary[r["result"]] = summary.get(r["result"], 0) + 1
-                      if r["result"] not in ("added", "already watched"):
-                          problems.append(f'{r["url"]}: {r["result"]}')
+          import time, urllib.error
+          for i in range(0, len(channels), 10):
+              body = json.dumps({"autoPublish": True, "sources": channels[i:i+10]}).encode()
+              for attempt in range(6):
+                  req = urllib.request.Request(
+                      "https://taleofmusic.com/api/maintenance/sources",
+                      data=body,
+                      headers={"Authorization": "Bearer " + os.environ["TOKEN"], "Content-Type": "application/json"},
+                      method="POST",
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=180) as res:
+                          results = json.load(res)["results"]
+                      break
+                  except urllib.error.HTTPError as e:
+                      print(f"batch {i}: HTTP {e.code}, waiting")
+                      time.sleep(60 * (attempt + 1))
+              else:
+                  problems.append(f"batch {i}: gave up")
+                  continue
+              for r in results:
+                  summary[r["result"]] = summary.get(r["result"], 0) + 1
+                  if r["result"] not in ("added", "already watched"):
+                      problems.append(f'{r["url"]}: {r["result"]}')
+              print(f"batch {i}: done", flush=True)
+              time.sleep(8)
           out = "\n".join([f"{k}: {v}" for k, v in summary.items()] + ["", "Problems:"] + problems)
           print(out)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
