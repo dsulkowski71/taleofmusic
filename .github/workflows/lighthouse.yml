@@ -1,0 +1,61 @@
+name: Lighthouse
+
+# Measures a live page like PageSpeed Insights (mobile), several runs, and prints the scores,
+# metrics and the biggest opportunities into the job summary.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Page to measure
+        default: https://taleofmusic.com/
+      runs:
+        description: Number of runs
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Lighthouse
+        env:
+          URL: ${{ inputs.url }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          npm i -g lighthouse@12 >/dev/null 2>&1
+          for i in $(seq 1 "$RUNS"); do
+            lighthouse "$URL" --quiet --only-categories=performance --form-factor=mobile \
+              --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="run-$i.json" || true
+          done
+          node -e '
+            const fs=require("fs");
+            const files=fs.readdirSync(".").filter(f=>/^run-\d+\.json$/.test(f));
+            let out="";
+            for (const f of files) {
+              const r=JSON.parse(fs.readFileSync(f));
+              const a=r.audits, m=k=>a[k]?.displayValue??"-";
+              out+=`${f}: score ${Math.round(r.categories.performance.score*100)} | FCP ${m("first-contentful-paint")} | LCP ${m("largest-contentful-paint")} | TBT ${m("total-blocking-time")} | CLS ${m("cumulative-layout-shift")} | SI ${m("speed-index")}\n`;
+              const lcp=a["largest-contentful-paint-element"]?.details?.items?.[0]?.items?.[0]?.node?.snippet;
+              if (lcp) out+=`  LCP element: ${lcp.slice(0,200)}\n`;
+              const phases=a["largest-contentful-paint-element"]?.details?.items?.[1]?.items;
+              if (phases) out+="  LCP phases: "+phases.map(p=>`${p.phase} ${Math.round(p.timing)}ms`).join(", ")+"\n";
+              out+=`  bytes: ${Math.round((a["total-byte-weight"]?.numericValue??0)/1024)} KiB\n`;
+            }
+            const r=JSON.parse(fs.readFileSync(files[0]));
+            const opp=Object.values(r.audits).filter(x=>x.score!==null&&x.score<0.9&&x.details&&(x.details.type==="opportunity"||x.details.overallSavingsMs)).map(x=>`- ${x.title}: ${x.displayValue??""}`);
+            out+="\nOpportunities (run 1):\n"+opp.join("\n")+"\n";
+            const diag=["mainthread-work-breakdown","bootup-time","long-tasks","render-blocking-insight","render-blocking-resources","network-dependency-tree-insight"].filter(k=>r.audits[k]).map(k=>`- ${r.audits[k].title}: ${r.audits[k].displayValue??""}`);
+            out+="\nDiagnostics:\n"+diag.join("\n")+"\n";
+            const tasks=r.audits["long-tasks"]?.details?.items?.slice(0,5).map(t=>`  ${t.url} ${Math.round(t.duration)}ms`)??[];
+            out+="Long tasks:\n"+tasks.join("\n")+"\n";
+            const boot=r.audits["bootup-time"]?.details?.items?.slice(0,6).map(t=>`  ${t.url} total ${Math.round(t.total)}ms script ${Math.round(t.scripting)}ms`)??[];
+            out+="Script time:\n"+boot.join("\n")+"\n";
+            console.log(out);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,"```\n"+out+"```\n");
+          '
