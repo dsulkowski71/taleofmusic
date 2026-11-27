@@ -87,6 +87,7 @@ export type ImportTrace = {
   longComments?: string[];
   /** The Mixcloud upload whose tracklist was used, if any. */
   mixcloudTwin?: string;
+  mixcloudSearch?: string[];
 };
 
 export async function importFromUrl(
@@ -174,7 +175,9 @@ export async function importFromUrl(
     (parsed.platform !== "youtube" || deps.youtubeApiKey)
   ) {
     try {
-      const twin = await mixcloudTwinTracklist(source, { transport: deps.transport });
+      const debug: string[] = [];
+      const twin = await mixcloudTwinTracklist(source, { transport: deps.transport }, debug);
+      if (trace) trace.mixcloudSearch = debug;
       if (twin && twin.proposals.length > best.proposals.length) {
         best = { origin: "platform_tracklist", author: null, proposals: twin.proposals, score: 0 };
         notes.push(`The tracklist was taken from the same set on Mixcloud: ${twin.url}`);

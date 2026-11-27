@@ -76,6 +76,8 @@ export function isSameRecording(
 export async function mixcloudTwinTracklist(
   source: SourceMetadata,
   deps: { transport?: Transport },
+  /** Filled with what was searched and found, for diagnostics. */
+  debug?: string[],
 ): Promise<{ url: string; proposals: TrackProposal[] } | null> {
   if (!source.title) return null;
   const query = [...words(source.title)].slice(0, 8).join(" ");
@@ -88,10 +90,17 @@ export async function mixcloudTwinTracklist(
     allowedHosts: mixcloudAdapter.allowedHosts,
     transport: deps.transport,
   });
+  debug?.push(`search "${query}" → ${status}`);
   if (status !== 200) return null;
   const parsed = searchSchema.safeParse(json);
-  if (!parsed.success) return null;
+  if (!parsed.success) {
+    debug?.push("unexpected search answer");
+    return null;
+  }
   for (const candidate of parsed.data.data) {
+    debug?.push(
+      `${candidate.name} (${candidate.audio_length ?? "?"}s) → ${isSameRecording({ title: source.title, durationSeconds: source.durationSeconds }, candidate) ? "match" : "no"}`,
+    );
     if (
       !isSameRecording({ title: source.title, durationSeconds: source.durationSeconds }, candidate)
     )
@@ -100,6 +109,7 @@ export async function mixcloudTwinTracklist(
       const twin = await mixcloudAdapter.fetchMetadata(new URL(candidate.url), {
         fetchOptions: { transport: deps.transport },
       });
+      debug?.push(`${twin.canonicalUrl}: ${twin.platformTracklist.length} tracks`);
       if (twin.platformTracklist.length >= 5) {
         return { url: twin.canonicalUrl, proposals: twin.platformTracklist };
       }
