@@ -177,7 +177,8 @@ export async function importFromUrl(
         if (trace) trace.mixcloudTwin = twin.url;
       }
     } catch (error) {
-      if (trace) trace.mixcloudTwin = `error: ${error instanceof Error ? error.message : String(error)}`;
+      if (trace)
+        trace.mixcloudTwin = `error: ${error instanceof Error ? error.message : String(error)}`;
     }
   }
   if (trace) {

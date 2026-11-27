@@ -5,7 +5,10 @@ describe("isSameRecording", () => {
   it("matches the same episode on Mixcloud", () => {
     expect(
       isSameRecording(
-        { title: "A State of Trance Episode 1304 - Armin van Buuren f2f Giuseppe Ottaviani", durationSeconds: 7200 },
+        {
+          title: "A State of Trance Episode 1304 - Armin van Buuren f2f Giuseppe Ottaviani",
+          durationSeconds: 7200,
+        },
         { name: "A State Of Trance 1304 (with Giuseppe Ottaviani)", audio_length: 7180 },
       ),
     ).toBe(true);

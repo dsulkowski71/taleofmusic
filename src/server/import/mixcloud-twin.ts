@@ -92,7 +92,9 @@ export async function mixcloudTwinTracklist(
   const parsed = searchSchema.safeParse(json);
   if (!parsed.success) return null;
   for (const candidate of parsed.data.data) {
-    if (!isSameRecording({ title: source.title, durationSeconds: source.durationSeconds }, candidate))
+    if (
+      !isSameRecording({ title: source.title, durationSeconds: source.durationSeconds }, candidate)
+    )
       continue;
     try {
       const twin = await mixcloudAdapter.fetchMetadata(new URL(candidate.url), {
