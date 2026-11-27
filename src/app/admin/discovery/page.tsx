@@ -8,6 +8,7 @@ import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { requireAdmin } from "@/server/admin/require-admin";
 import { getDb } from "@/server/db/client";
 import { djSets, foundSets, watchSources } from "@/server/db/schema";
+import { SOURCE_KINDS } from "@/server/discovery/rules";
 import {
   addAnywayAction,
   addSourceAction,
@@ -208,10 +209,25 @@ export default async function DiscoveryPage({
             required
             placeholder="https://www.youtube.com/@cercle · mixcloud.com/… · soundcloud.com/…"
           />
+          <label className="text-sm font-semibold" htmlFor="kind">
+            Type
+          </label>
+          <select
+            id="kind"
+            name="kind"
+            defaultValue="other"
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+          >
+            {SOURCE_KINDS.map((k) => (
+              <option key={k.value} value={k.value}>
+                {k.label}
+              </option>
+            ))}
+          </select>
           <label className="text-sm font-semibold" htmlFor="label">
             Name on the list
           </label>
-          <Input id="label" name="label" placeholder="Cercle" />
+          <Input id="label" name="label" placeholder="Cercle · for a DJ's channel: the DJ's name" />
           <span />
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="autoPublish" defaultChecked className="size-4" />
@@ -244,7 +260,9 @@ export default async function DiscoveryPage({
                 <span className="min-w-0 flex-1">
                   <span className="font-semibold">{source.label}</span>{" "}
                   <span className="text-muted-foreground">
-                    {PLATFORM[source.platform]} · {source.handle}
+                    {PLATFORM[source.platform]} · {source.handle} ·{" "}
+                    {SOURCE_KINDS.find((k) => k.value === source.kind)?.label.split(" (")[0] ??
+                      "Other"}
                   </span>
                   <span className="block text-xs text-muted-foreground">
                     Checked {when(source.lastCheckedAt)}
@@ -258,6 +276,28 @@ export default async function DiscoveryPage({
                     <input type="hidden" name="id" value={source.id} />
                     <Button type="submit" size="sm" variant="ghost">
                       Check
+                    </Button>
+                  </form>
+                  <form action={toggleSourceAction} className="flex items-center gap-1">
+                    <input type="hidden" name="id" value={source.id} />
+                    <input type="hidden" name="field" value="kind" />
+                    <label className="sr-only" htmlFor={`kind-${source.id}`}>
+                      Type of {source.label}
+                    </label>
+                    <select
+                      id={`kind-${source.id}`}
+                      name="value"
+                      defaultValue={source.kind}
+                      className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                    >
+                      {SOURCE_KINDS.map((k) => (
+                        <option key={k.value} value={k.value}>
+                          {k.label.split(" (")[0]}
+                        </option>
+                      ))}
+                    </select>
+                    <Button type="submit" size="sm" variant="ghost">
+                      Save type
                     </Button>
                   </form>
                   <form action={toggleSourceAction}>

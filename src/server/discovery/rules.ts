@@ -27,3 +27,15 @@ export function notASetReason(upload: { title: string; durationSeconds: number |
   }
   return null;
 }
+
+/** What a watched channel is: decides how its titles are read. */
+export const SOURCE_KINDS = [
+  { value: "dj", label: "DJ's own channel (the DJ plays every set)" },
+  { value: "festival", label: "Festival" },
+  { value: "series", label: "Event series or club night (Boiler Room, Cercle…)" },
+  { value: "club", label: "Club" },
+  { value: "radio_show", label: "Radio show or podcast" },
+  { value: "radio_station", label: "Radio station (SLAM!, BBC Radio 1…)" },
+  { value: "label", label: "Record label" },
+  { value: "other", label: "Other" },
+] as const;

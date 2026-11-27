@@ -25,6 +25,8 @@ export const watchSources = pgTable(
     /** YouTube channel id (UC…), SoundCloud or Mixcloud username. */
     handle: varchar("handle", { length: 200 }).notNull(),
     label: varchar("label", { length: 200 }).notNull(),
+    /** festival · club · series (event series) · radio_show · radio_station · label · dj · other */
+    kind: varchar("kind", { length: 20 }).notNull().default("other"),
     /** Sets with a good tracklist from this source are published without a review. */
     autoPublish: boolean("auto_publish").notNull().default(false),
     active: boolean("active").notNull().default(true),

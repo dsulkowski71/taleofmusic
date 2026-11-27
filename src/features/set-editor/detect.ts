@@ -1,5 +1,6 @@
 import { detectGenres, genreName, type GenreSlug } from "@/features/genres/genres";
 import { normalizeName } from "../../lib/text/normalize";
+import { RADIO_SHOWS } from "./radio-shows";
 
 /**
  * Reads set details from what the source says about itself — the upload title, the description
@@ -99,6 +100,21 @@ export const KNOWN_FESTIVALS = [
   "Open'er",
   "Sunrise Festival",
   "Mystic Festival",
+  "Tomorrowland Winter",
+  "Luminosity Beach Festival",
+  "Dreamstate",
+  "Rampage",
+  "Let It Roll",
+  "Sun and Bass",
+  "Outlook Festival",
+  "Sonus Festival",
+  "Monegros Desert Festival",
+  "Defected Croatia",
+  "Cercle Festival",
+  "Amsterdam Music Festival",
+  "Creamfields South",
+  "Ultra Europe",
+  "Untold Dubai",
 ];
 
 const MONTHS = [
@@ -221,6 +237,60 @@ function splitTitle(title: string): { performer: string; rest: string[] } {
   };
 }
 
+const GUEST_WORDS =
+  /\b(?:guest\s*mix(?:\s+by)?|guest\s+by|guest|residency\s+mix|podcast|presents|with|by)\b/i;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * "A State of Trance Episode 1303 - Guest by Portex", "Portrex - ASOT 1303 Guest Mix",
+ * "PRISMATIC by Tiësto 044": an episode of a radio show. Returns the show, the episode and who
+ * plays (the guest named in the title, else the host). A show name without an episode number
+ * (e.g. the A State of Trance festival) is not an episode.
+ */
+export function detectRadioEpisode(
+  title: string,
+): { show: string; episode: string; performers: string; host: string } | null {
+  for (const show of RADIO_SHOWS) {
+    const names = [show.name, show.short].filter((n) => n.length >= 3).map(escapeRegExp);
+    const pattern = new RegExp(
+      String.raw`(?:^|[\s|–—\-:(])(?:${names.join("|")})(?:\s+(?:radio|podcast|show))?(?:\s+by\s+${escapeRegExp(show.host)})?\s*(?:episode|ep\.?|#|no\.?|vol\.?)?\s*(\d{1,4})\b`,
+      "i",
+    );
+    const match = pattern.exec(title);
+    if (!match?.[1]) continue;
+    const episode = match[1];
+    if (/^(19|20)\d\d$/.test(episode)) continue; // a year, not an episode
+    // Everything except the show part: who plays.
+    const others = title
+      .replace(match[0], " | ")
+      .replace(/@\S+/g, " ")
+      .split(/\s*[|–—]\s*|\s+-\s+/)
+      .map((part) =>
+        tidy(
+          stripSetWords(part)
+            .replace(GUEST_WORDS, " ")
+            .replace(YEAR, " ")
+            .replace(/\bf2f\b/gi, " b2b "),
+        ),
+      )
+      .filter((part) => part && !/^(?:live|mix|set|episode|ep)$/i.test(part));
+    const guest = (others[0] ?? "")
+      .replace(/\s+(?:london|amsterdam|utrecht|rotterdam|miami|ibiza|new york|los angeles)$/i, "")
+      .replace(/\s+b2b\s+/gi, " b2b ")
+      .trim();
+    return {
+      show: show.name,
+      episode,
+      performers: guest || show.host,
+      host: show.host,
+    };
+  }
+  return null;
+}
+
 export type DetectInput = {
   /** Upload title or the first line of pasted text. */
   title: string | null;
@@ -229,6 +299,8 @@ export type DetectInput = {
   knownFestivals?: readonly string[];
   /** Day the platform says it was played (e.g. a livestream's start), "YYYY-MM-DD". */
   recordedOn?: string | null;
+  /** The DJ whose own channel this comes from: the performer when the title names none. */
+  channelArtist?: string | null;
 };
 
 export function detectSetDetails(input: DetectInput): DetectedDetails {
@@ -250,10 +322,30 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     genres: [],
     found: [],
   };
-  const title = (input.title ?? "").replace(/#\S+/g, " ").replace(/\s+/g, " ").trim();
+  // Hashtags go, "#207" (an episode number) stays.
+  const title = (input.title ?? "").replace(/#(?!\d)\S+/g, " ").replace(/\s+/g, " ").trim();
   if (!title) return empty;
   const result = structuredClone(empty);
   const description = input.description ?? "";
+
+  // A radio show or podcast episode: the show is the event, the guest (or host) plays.
+  const episode = detectRadioEpisode(title);
+  if (episode) {
+    result.performers = episode.performers;
+    result.occasion.kind = "event";
+    result.occasion.event = `${episode.show} ${episode.episode}`;
+    result.displayTitle = `${episode.performers} - ${episode.show} ${episode.episode}`;
+    const textDate = findDate(title) ?? findDate(description);
+    const recorded = /^\d{4}-\d{2}-\d{2}$/.test(input.recordedOn ?? "") ? input.recordedOn! : null;
+    if (textDate ?? recorded) result.performedOn = (textDate ?? recorded)!;
+    result.found.push(
+      `radio show “${episode.show}”, episode ${episode.episode}`,
+      `performers “${episode.performers}” (${episode.performers === episode.host ? "host" : "title"})`,
+      `public name “${result.displayTitle}”`,
+    );
+    result.genres = detectGenres(`${title} ${description.split("\n").slice(0, 3).join(" ")}`);
+    return result;
+  }
 
   const { performer, rest } = splitTitle(title);
   // "Live from Medellín" / "Live at Awakenings" stays in the public name.
@@ -265,6 +357,16 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
   if (performers && rest.length > 0) {
     result.performers = performers;
     result.found.push(`performers “${performers}” (title)`);
+  }
+
+  // On a DJ's own channel, a title like "Live @ City Market, Los Angeles" names no performer.
+  const channelArtist = input.channelArtist?.trim();
+  if (channelArtist && (!result.performers || /^live\b/i.test(performer.trim()))) {
+    result.performers = channelArtist;
+    if (!rest.length || /^live\b/i.test(performer.trim())) {
+      rest.unshift(performer.replace(/^live\s*(?:@|at|from)?\s*/i, ""));
+    }
+    result.found.push(`performers “${channelArtist}” (channel)`);
   }
 
   const restText = rest.join(" | ");

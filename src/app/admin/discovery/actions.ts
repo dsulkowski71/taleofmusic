@@ -9,6 +9,7 @@ import { getDb } from "@/server/db/client";
 import { foundSets, watchSources } from "@/server/db/schema";
 import { addWithoutTracklist, recheckFound, runDiscovery } from "@/server/discovery/discovery";
 import { ListingError, resolveYoutubeChannel, usernameFrom } from "@/server/discovery/listing";
+import { SOURCE_KINDS } from "@/server/discovery/rules";
 
 const deps = () => ({
   fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED,
@@ -24,6 +25,8 @@ export async function addSourceAction(formData: FormData) {
   const platform = String(formData.get("platform"));
   const input = String(formData.get("handle") ?? "").slice(0, 300);
   const autoPublish = formData.get("autoPublish") === "on";
+  const kindInput = String(formData.get("kind") ?? "other");
+  const kind = SOURCE_KINDS.some((k) => k.value === kindInput) ? kindInput : "other";
   if (platform !== "youtube" && platform !== "soundcloud" && platform !== "mixcloud") {
     back("Choose YouTube, SoundCloud or Mixcloud.");
   }
@@ -48,6 +51,7 @@ export async function addSourceAction(formData: FormData) {
       platform: platform as "youtube" | "soundcloud" | "mixcloud",
       handle,
       label,
+      kind,
       autoPublish,
     })
     .onConflictDoNothing()
@@ -67,9 +71,15 @@ export async function toggleSourceAction(formData: FormData) {
   const id = String(formData.get("id"));
   const field = String(formData.get("field"));
   const value = formData.get("value") === "true";
+  // (kind uses the raw value below)
   const db = getDb();
   if (field === "active") {
     await db.update(watchSources).set({ active: value }).where(eq(watchSources.id, id));
+  } else if (field === "kind" && SOURCE_KINDS.some((k) => k.value === String(formData.get("value")))) {
+    await db
+      .update(watchSources)
+      .set({ kind: String(formData.get("value")) })
+      .where(eq(watchSources.id, id));
   } else if (field === "autoPublish") {
     await db.update(watchSources).set({ autoPublish: value }).where(eq(watchSources.id, id));
   }

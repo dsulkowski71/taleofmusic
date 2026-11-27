@@ -47,7 +47,7 @@ function externalIdOf(
  */
 async function processUpload(
   db: Database,
-  row: { id: string; url: string; checks: number; autoPublish: boolean },
+  row: { id: string; url: string; checks: number; autoPublish: boolean; channelArtist?: string | null },
   deps: DiscoveryDeps,
   report: DiscoveryReport,
 ) {
@@ -98,7 +98,7 @@ async function processUpload(
     return;
   }
 
-  const created = await createSet(db, outcome.preview, row.autoPublish);
+  const created = await createSet(db, outcome.preview, row.autoPublish, row.channelArtist);
   await db
     .update(foundSets)
     .set({
@@ -248,6 +248,8 @@ export async function runDiscovery(
       url: foundSets.url,
       checks: foundSets.checks,
       autoPublish: watchSources.autoPublish,
+      kind: watchSources.kind,
+      label: watchSources.label,
     })
     .from(foundSets)
     .leftJoin(watchSources, eq(watchSources.id, foundSets.sourceId))
@@ -270,7 +272,16 @@ export async function runDiscovery(
   for (const row of due) {
     if (Date.now() > deadline) break;
     try {
-      await processUpload(db, { ...row, autoPublish: row.autoPublish ?? false }, deps, report);
+      await processUpload(
+        db,
+        {
+          ...row,
+          autoPublish: row.autoPublish ?? false,
+          channelArtist: row.kind === "dj" ? row.label : null,
+        },
+        deps,
+        report,
+      );
     } catch (e) {
       console.error("[discovery] upload", e);
       report.errors.push(`${row.url}: couldn't be read`);

@@ -122,3 +122,39 @@ describe("findDate", () => {
     expect(findDate("20th July 2025")).toBe("2025-07-20");
   });
 });
+
+describe("detectSetDetails — radio shows and DJ channels", () => {
+  it("reads an episode: the guest plays, the show and episode are the event", () => {
+    const d = detectSetDetails({
+      title: "A State of Trance Episode 1303 - Guest by Portex @astateoftrance 2026",
+    });
+    expect(d.performers).toBe("Portex");
+    expect(d.occasion.event).toBe("A State of Trance 1303");
+    expect(d.displayTitle).toBe("Portex - A State of Trance 1303");
+  });
+
+  it("falls back to the host and keeps episode numbers written with #", () => {
+    expect(detectSetDetails({ title: "PRISMATIC by Tiësto 044" }).displayTitle).toBe(
+      "Tiësto - PRISMATIC 044",
+    );
+    expect(
+      detectSetDetails({ title: "DJ ISAAC - HARDSTYLE SESSIONS #207 | NOVEMBER 2026" }).occasion
+        .event,
+    ).toBe("Hardstyle Sessions 207");
+  });
+
+  it("doesn't take the A State of Trance festival for an episode", () => {
+    const d = detectSetDetails({
+      title: "Armin van Buuren live at A State of Trance 2026 (Rotterdam)",
+    });
+    expect(d.occasion.kind).toBe("festival");
+  });
+
+  it("uses the channel's DJ when the title names nobody", () => {
+    const d = detectSetDetails({
+      title: "Live @ City Market, Los Angeles | November 2026",
+      channelArtist: "Eli Brown",
+    });
+    expect(d.performers).toBe("Eli Brown");
+  });
+});
