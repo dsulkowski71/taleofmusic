@@ -161,7 +161,8 @@ export default async function DiscoveryPage({
   }
   const { sources, found } = data;
   const withTl = found.filter((f) => f.status === "published" || f.status === "draft");
-  const without = found.filter((f) => f.status === "waiting" || f.status === "new");
+  const without = found.filter((f) => f.status === "waiting");
+  const queued = found.filter((f) => f.status === "new");
 
   return (
     <>
@@ -293,6 +294,17 @@ export default async function DiscoveryPage({
           With tracklist ({withTl.length})
         </h2>
         <FoundList items={withTl} />
+      </section>
+
+      <section aria-labelledby="queue-heading" className="mt-10">
+        <h2 id="queue-heading" className="text-xl font-bold">
+          Not read yet ({queued.length})
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Found on the channels and waiting for their first read: a day after upload (time for a
+          tracklist in the comments), older uploads within the hour. “Check again” reads one now.
+        </p>
+        <FoundList items={queued} waiting />
       </section>
 
       <section aria-labelledby="without-heading" className="mt-10">

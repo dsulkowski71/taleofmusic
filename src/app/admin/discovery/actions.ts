@@ -54,7 +54,7 @@ export async function addSourceAction(formData: FormData) {
     .returning({ id: watchSources.id });
   if (!row) back("This channel is already on the list.");
   // Check it straight away so the first sets show up.
-  const report = await runDiscovery(db, deps(), { sourceId: row!.id, uploads: 8 });
+  const report = await runDiscovery(db, deps(), { sourceId: row!.id, uploads: 15 });
   revalidatePath("/admin/discovery");
   back(
     report.errors[0] ??
