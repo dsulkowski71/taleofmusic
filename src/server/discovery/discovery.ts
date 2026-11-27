@@ -7,9 +7,10 @@ import { autofillPreview } from "@/server/import/autofill";
 import { adapters, importFromUrl } from "@/server/import/import-service";
 import { parseSetUrl } from "@/features/dj-sets/platforms";
 import { publishSet, saveSet } from "@/server/sets/set-service";
-import { latestUploads, ListingError, type Upload } from "./listing";
+import { latestUploads, ListingError, youtubeLengths, type Upload } from "./listing";
 import {
   firstReadAt,
+  MIN_SET_SECONDS,
   MAX_CHECKS,
   MIN_NAMED,
   MIN_TRACKLIST,
@@ -160,7 +161,13 @@ async function createSet(
 export async function runDiscovery(
   db: Database,
   deps: DiscoveryDeps,
-  limits: { sources?: number; uploads?: number; sourceId?: string; seconds?: number } = {},
+  limits: {
+    sources?: number;
+    uploads?: number;
+    sourceId?: string;
+    seconds?: number;
+    parallel?: number;
+  } = {},
 ): Promise<DiscoveryReport> {
   // Stops starting new work after this long, so the request finishes before the host cuts it.
   const deadline = Date.now() + (limits.seconds ?? 40) * 1000;
@@ -253,6 +260,8 @@ export async function runDiscovery(
     }
   }
 
+  if (!limits.sourceId) await skipShortYoutube(db, deps);
+
   // Read uploads: new ones, then waiting ones due for another look.
   const due = await db
     .select({
@@ -281,28 +290,33 @@ export async function runDiscovery(
     .orderBy(asc(foundSets.checks), asc(foundSets.foundAt))
     .limit(limits.uploads ?? 20);
 
-  for (const row of due) {
-    if (Date.now() > deadline) break;
-    try {
-      await processUpload(
-        db,
-        {
-          ...row,
-          autoPublish: row.autoPublish ?? false,
-          channelArtist: row.kind === "dj" ? row.label : null,
-        },
-        deps,
-        report,
-      );
-    } catch (e) {
-      console.error("[discovery] upload", e);
-      report.errors.push(`${row.url}: couldn't be read`);
-      await db
-        .update(foundSets)
-        .set({ checkedAt: new Date(), checks: row.checks + 1, reason: "Couldn't be read" })
-        .where(eq(foundSets.id, row.id));
+  // A few at a time: most of the wait is the platforms answering.
+  let next = 0;
+  const worker = async () => {
+    while (next < due.length && Date.now() <= deadline) {
+      const row = due[next++]!;
+      try {
+        await processUpload(
+          db,
+          {
+            ...row,
+            autoPublish: row.autoPublish ?? false,
+            channelArtist: row.kind === "dj" ? row.label : null,
+          },
+          deps,
+          report,
+        );
+      } catch (e) {
+        console.error("[discovery] upload", e);
+        report.errors.push(`${row.url}: couldn't be read`);
+        await db
+          .update(foundSets)
+          .set({ checkedAt: new Date(), checks: row.checks + 1, reason: "Couldn't be read" })
+          .where(eq(foundSets.id, row.id));
+      }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: limits.parallel ?? 3 }, worker));
   return report;
 }
 
@@ -374,4 +388,51 @@ export async function recheckFound(
     report,
   );
   return report;
+}
+
+/**
+ * YouTube uploads found before their length was known: their lengths in batches of 50 (one quota
+ * unit each), and clips under 30 minutes skipped without reading them one by one.
+ */
+async function skipShortYoutube(db: Database, deps: DiscoveryDeps, limit = 500) {
+  if (!deps.youtubeApiKey) return;
+  const rows = await db
+    .select({ id: foundSets.id, externalId: foundSets.externalId })
+    .from(foundSets)
+    .where(
+      and(
+        eq(foundSets.status, "new"),
+        eq(foundSets.platform, "youtube"),
+        isNull(foundSets.reason),
+        eq(foundSets.checks, 0),
+      ),
+    )
+    .limit(limit);
+  for (let i = 0; i < rows.length; i += 50) {
+    const batch = rows.slice(i, i + 50);
+    let lengths: Map<string, number>;
+    try {
+      lengths = await youtubeLengths(
+        batch.map((r) => r.externalId),
+        deps.youtubeApiKey,
+      );
+    } catch {
+      return;
+    }
+    const short = batch.filter((r) => (lengths.get(r.externalId) ?? Infinity) < MIN_SET_SECONDS);
+    const known = batch.filter((r) => lengths.has(r.externalId) && !short.includes(r));
+    if (short.length > 0) {
+      await db
+        .update(foundSets)
+        .set({ status: "skipped", reason: "Shorter than 30 minutes", checkedAt: new Date() })
+        .where(inArray(foundSets.id, short.map((r) => r.id)));
+    }
+    if (known.length > 0) {
+      // Marked so the next run doesn't ask again.
+      await db
+        .update(foundSets)
+        .set({ reason: "Long enough to be a set" })
+        .where(inArray(foundSets.id, known.map((r) => r.id)));
+    }
+  }
 }

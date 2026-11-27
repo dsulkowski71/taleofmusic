@@ -151,7 +151,12 @@ export async function importFromUrl(
   }
 
   let comments: SourceComment[] = [];
-  if (adapter.fetchComments) {
+  // A full tracklist in the description or the platform's own: comments aren't needed (and on
+  // YouTube each read costs quota).
+  const enoughAlready =
+    source.platformTracklist.length >= 8 ||
+    parseTracklistFromText(source.description, { origin: "description" }).length >= 8;
+  if (adapter.fetchComments && !enoughAlready) {
     try {
       comments = await adapter.fetchComments(
         url,
