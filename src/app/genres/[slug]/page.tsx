@@ -83,7 +83,10 @@ export default async function GenrePage({ params, searchParams }: Props) {
         const children = GENRES.filter((g) => g.parent === slug);
         if (!parent && children.length === 0) return null;
         return (
-          <nav aria-label="Related styles" className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <nav
+            aria-label="Related styles"
+            className="mt-4 flex flex-wrap items-center gap-2 text-sm"
+          >
             {parent ? (
               <>
                 <span className="text-muted-foreground">Part of</span>
