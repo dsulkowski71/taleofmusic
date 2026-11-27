@@ -419,12 +419,16 @@ export async function resetCatalogueAction(
     const db = getDb();
     const result = await resetCatalogue(db);
     // Accounts are gone too: the entry keeps the name, not a link to a user.
-    await recordAudit(db, { ...actor, userId: null }, {
-      action: "system.reset_catalogue",
-      entityKind: "system",
-      entityId: null,
-      summary: `Cleared the database (${result.tables} tables); watched channels kept`,
-    });
+    await recordAudit(
+      db,
+      { ...actor, userId: null },
+      {
+        action: "system.reset_catalogue",
+        entityKind: "system",
+        entityId: null,
+        summary: `Cleared the database (${result.tables} tables); watched channels kept`,
+      },
+    );
     revalidatePath("/", "layout");
     return {
       ok: true,

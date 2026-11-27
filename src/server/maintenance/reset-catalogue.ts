@@ -21,7 +21,9 @@ export async function resetCatalogue(db: Database): Promise<{ tables: number }> 
     if (names.length > 0) {
       // No CASCADE: a table that still points at a kept one would stop here instead of silently
       // emptying something we meant to keep.
-      await tx.execute(sql.raw(`TRUNCATE TABLE ${names.map((n) => `"${n}"`).join(", ")} RESTART IDENTITY`));
+      await tx.execute(
+        sql.raw(`TRUNCATE TABLE ${names.map((n) => `"${n}"`).join(", ")} RESTART IDENTITY`),
+      );
     }
     await tx.execute(sql`UPDATE watch_sources SET last_checked_at = NULL, last_error = NULL`);
     return { tables: names.length };
