@@ -164,8 +164,8 @@ describe("spellArtists", () => {
     expect(
       detectSetDetails({ title: "DJ ISAAC - HARDSTYLE SESSIONS #207 | NOVEMBER 2026" }).performers,
     ).toBe("DJ Isaac");
-    expect(detectSetDetails({ title: "artbat b2b tiesto - Live at Tomorrowland 2026" }).performers).toBe(
-      "ARTBAT b2b Tiësto",
-    );
+    expect(
+      detectSetDetails({ title: "artbat b2b tiesto - Live at Tomorrowland 2026" }).performers,
+    ).toBe("ARTBAT b2b Tiësto");
   });
 });

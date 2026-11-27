@@ -225,5 +225,5 @@ export const KNOWN_ARTISTS: readonly string[] = [
   "Juliet Fox",
   "Amber Broos",
   "Toman",
-  "Davyboi"
+  "Davyboi",
 ];
