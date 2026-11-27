@@ -674,7 +674,9 @@ export async function fixNumberedArtistRows(db: DbExecutor, limit = 300): Promis
       startSeconds: tracklistEntries.startSeconds,
     })
     .from(tracklistEntries)
-    .where(sql`${tracklistEntries.rawArtist} ~ '^(#?[0-9]{1,3}[.)]?\\s+)?[\\[(]?[0-9]{1,2}(:[0-9]{2}){1,2}[\\])]?\\s'`)
+    .where(
+      sql`${tracklistEntries.rawArtist} ~ '^(#?[0-9]{1,3}[.)]?\\s+)?[\\[(]?[0-9]{1,2}(:[0-9]{2}){1,2}[\\])]?\\s'`,
+    )
     .limit(limit);
   const oldTracks = new Set<string>();
   const newTracks = new Set<string>();

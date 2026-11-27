@@ -18,63 +18,78 @@ export function GET(request: Request) {
   const title = clip(params.get("t") ?? "TALEOFMUSIC", 110);
   const kicker = clip(params.get("k") ?? "", 60);
   const video = params.get("v") ?? "";
-  const background = YOUTUBE_ID.test(video) ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg` : null;
+  const background = YOUTUBE_ID.test(video)
+    ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg`
+    : null;
   const size = title.length > 70 ? 54 : title.length > 40 ? 64 : 78;
 
   return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          position: "relative",
-          backgroundColor: "#16171c",
-          color: "#ffffff",
-        }}
-      >
-        {background ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={background}
-            alt=""
-            width={1200}
-            height={900}
-            style={{ position: "absolute", top: -135, left: 0, width: 1200, height: 900, objectFit: "cover" }}
-          />
-        ) : null}
-        <div
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        position: "relative",
+        backgroundColor: "#16171c",
+        color: "#ffffff",
+      }}
+    >
+      {background ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={background}
+          alt=""
+          width={1200}
+          height={900}
           style={{
             position: "absolute",
-            inset: 0,
-            display: "flex",
-            backgroundImage: background
-              ? "linear-gradient(180deg, rgba(10,11,15,0.25) 0%, rgba(10,11,15,0.92) 72%)"
-              : "linear-gradient(135deg, #20222b 0%, #0d0e12 100%)",
+            top: -135,
+            left: 0,
+            width: 1200,
+            height: 900,
+            objectFit: "cover",
           }}
         />
+      ) : null}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          display: "flex",
+          backgroundImage: background
+            ? "linear-gradient(180deg, rgba(10,11,15,0.25) 0%, rgba(10,11,15,0.92) 72%)"
+            : "linear-gradient(135deg, #20222b 0%, #0d0e12 100%)",
+        }}
+      />
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "flex-end",
+          width: "100%",
+          padding: "56px 64px",
+        }}
+      >
+        {kicker ? (
+          <div style={{ fontSize: 30, color: "#c9ccd6", marginBottom: 14 }}>{kicker}</div>
+        ) : null}
+        <div style={{ fontSize: size, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1 }}>
+          {title}
+        </div>
         <div
           style={{
-            position: "relative",
             display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-end",
-            width: "100%",
-            padding: "56px 64px",
+            marginTop: 34,
+            fontSize: 28,
+            fontWeight: 700,
+            letterSpacing: 2,
           }}
         >
-          {kicker ? (
-            <div style={{ fontSize: 30, color: "#c9ccd6", marginBottom: 14 }}>{kicker}</div>
-          ) : null}
-          <div style={{ fontSize: size, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1 }}>
-            {title}
-          </div>
-          <div style={{ display: "flex", marginTop: 34, fontSize: 28, fontWeight: 700, letterSpacing: 2 }}>
-            TALEOFMUSIC.COM
-          </div>
+          TALEOFMUSIC.COM
         </div>
       </div>
-    ),
+    </div>,
     {
       width: 1200,
       height: 630,
