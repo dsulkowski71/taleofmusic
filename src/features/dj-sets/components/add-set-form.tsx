@@ -8,8 +8,11 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { Textarea } from "@/components/ui/textarea";
 
-/** Members add a set from a recognised link; it is saved as a draft for an editor to check. */
-export function AddSetForm({ url }: { url: string }) {
+/**
+ * Anyone adds a set (an account is optional): from a recognised link, or with the link typed in
+ * the form itself (home page). Saved as a draft for an editor to check.
+ */
+export function AddSetForm({ url, compact = false }: { url?: string; compact?: boolean }) {
   const id = useId();
   const [state, action, pending] = useActionState<AddSetState, FormData>(addSetAction, null);
 
@@ -19,8 +22,8 @@ export function AddSetForm({ url }: { url: string }) {
       <div role="status" className="rounded-2xl border border-primary/40 bg-card p-6">
         <h2 className="text-lg font-bold">Thanks — the set is saved for an editor to check</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          An editor checks the name, performers and tracklist, then publishes it. You can follow it
-          in your account.
+          An editor checks the name, performers and tracklist, then publishes it
+          {state.signedIn ? ". You can follow it in your account." : " — usually within a day."}
         </p>
         <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Public name</dt>
@@ -48,10 +51,27 @@ export function AddSetForm({ url }: { url: string }) {
         const data = new FormData(event.currentTarget);
         startTransition(() => action(data));
       }}
-      className="space-y-4 rounded-2xl border border-border bg-card p-6"
+      className={compact ? "space-y-4" : "space-y-4 rounded-2xl border border-border bg-card p-6"}
       noValidate
     >
-      <input type="hidden" name="url" value={url} />
+      {url ? (
+        <input type="hidden" name="url" value={url} />
+      ) : (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${id}-url`} className="text-sm font-semibold">
+            Link to the set
+          </label>
+          <input
+            id={`${id}-url`}
+            name="url"
+            type="url"
+            required
+            inputMode="url"
+            placeholder="https://www.youtube.com/watch?v=… · soundcloud.com/… · mixcloud.com/…"
+            className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+          />
+        </div>
+      )}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor={`${id}-website`}>Leave this empty</label>
         <input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" />
@@ -63,7 +83,7 @@ export function AddSetForm({ url }: { url: string }) {
         <Textarea
           id={`${id}-details`}
           name="details"
-          rows={6}
+          rows={compact ? 5 : 6}
           maxLength={50_000}
           placeholder={
             "Paste the tracklist if the page doesn't have one, e.g.\n00:00 Artist – Title\n04:30 ID – ID"
@@ -83,9 +103,14 @@ export function AddSetForm({ url }: { url: string }) {
           ) : null}
         </FormMessage>
       ) : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? "Reading the set…" : "Add this set"}
-      </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Reading the set…" : "Add this set"}
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          No account needed. An editor checks every set before it goes live.
+        </span>
+      </div>
     </form>
   );
 }

@@ -267,7 +267,7 @@ test.describe("using the site", () => {
     await expect(page.locator("h1").first()).toBeVisible();
   });
 
-  test("a pasted Mixcloud link is recognised and visitors are asked to sign in", async ({
+  test("a pasted Mixcloud link is recognised and visitors can add it without an account", async ({
     page,
   }) => {
     await page.goto("/sets/new");
@@ -277,7 +277,7 @@ test.describe("using the site", () => {
     );
     await box.press("Enter");
     await expect(page.getByText(/Mixcloud/).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sign in to add this set" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add this set" })).toBeVisible();
   });
 
   test("the sign-in form refuses a wrong password with a clear message", async ({ page }) => {

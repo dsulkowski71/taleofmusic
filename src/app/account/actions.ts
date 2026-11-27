@@ -34,6 +34,7 @@ import {
   likeLimiter,
   signInLimiter,
   signUpLimiter,
+  guestSetLimiter,
   submitLimiter,
   voteLimiter,
 } from "@/server/community/rate-limits";
@@ -224,29 +225,35 @@ export type AddSetState =
   | {
       ok: true;
       summary: { title: string; performers: string; tracks: number; found: string[] };
+      signedIn?: boolean;
     };
 
-/** A member adds a set from a link; it is saved as a draft for an editor to check. */
+/**
+ * Anyone adds a set from a link (an account is optional); it is saved as a draft for an editor
+ * to check. Without an account it is limited per network.
+ */
 export async function addSetAction(_: AddSetState, form: FormData): Promise<AddSetState> {
   try {
     const user = await getCurrentUser();
-    if (!user) return { ok: false, message: "Sign in to add a set." };
-    const unverified = needsVerification(user);
-    if (unverified) return { ok: false, message: unverified.message };
+    if (user) {
+      const unverified = needsVerification(user);
+      if (unverified) return { ok: false, message: unverified.message };
+    }
     if (String(form.get("website") ?? "")) return { ok: false, message: "Check the form." };
-    if (!submitLimiter.take(clientKey(await headers())).ok) {
-      return { ok: false, message: "Too many changes from your network. Try again later." };
+    const network = clientKey(await headers());
+    if (!submitLimiter.take(network).ok || (!user && !guestSetLimiter.take(network).ok)) {
+      return { ok: false, message: "Too many sets from your network. Try again later." };
     }
     const pasted = [String(form.get("url") ?? ""), String(form.get("details") ?? "")]
       .join("\n")
       .slice(0, 50_000);
-    const result = await submitSetFromLink(getDb(), user, pasted, {
+    const result = await submitSetFromLink(getDb(), user ?? null, pasted, {
       fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED,
       youtubeApiKey: serverEnv.YOUTUBE_API_KEY,
     });
     if (!result.ok) return result;
     revalidatePath("/admin/sets");
-    return { ok: true, summary: result.summary };
+    return { ok: true, summary: result.summary, signedIn: Boolean(user) };
   } catch (error) {
     const failed = fail(error);
     return { ok: false, message: failed?.message ?? "Something went wrong." };

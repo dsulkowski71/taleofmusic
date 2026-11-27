@@ -18,13 +18,14 @@ export type SetSubmissionResult =
   | { ok: false; message: string; existingSlug?: string | null };
 
 /**
- * A member adds a set from a link (plus optional pasted text): the details are read and filled
+ * Anyone adds a set from a link (with or without an account) (plus optional pasted text): the details are read and filled
  * in exactly like in the editor, and the set is saved as a DRAFT for an editor to check and
  * publish. Nothing a member sends is published directly.
  */
 export async function submitSetFromLink(
   db: Database,
-  user: { id: string },
+  /** null: a visitor without an account (limited per network by the caller). */
+  user: { id: string } | null,
   pasted: string,
   deps: { fetchEnabled: boolean; youtubeApiKey?: string },
 ): Promise<SetSubmissionResult> {
@@ -32,15 +33,17 @@ export async function submitSetFromLink(
   if (!url)
     return { ok: false, message: "Paste the link to the set (YouTube, SoundCloud or Mixcloud)." };
 
-  const [recent] = await db
-    .select({ n: count() })
-    .from(setSubmissions)
-    .where(
-      and(
-        eq(setSubmissions.userId, user.id),
-        gt(setSubmissions.createdAt, sql`now() - interval '1 hour'`),
-      ),
-    );
+  const [recent] = user
+    ? await db
+        .select({ n: count() })
+        .from(setSubmissions)
+        .where(
+          and(
+            eq(setSubmissions.userId, user.id),
+            gt(setSubmissions.createdAt, sql`now() - interval '1 hour'`),
+          ),
+        )
+    : [{ n: 0 }];
   if ((recent?.n ?? 0) >= SETS_PER_HOUR) {
     return { ok: false, message: "You've added a lot of sets in the last hour. Try again later." };
   }
@@ -85,7 +88,7 @@ export async function submitSetFromLink(
   if (!saved.ok) return { ok: false, message: saved.message ?? "The set couldn't be saved." };
   await db
     .insert(setSubmissions)
-    .values({ djSetId: saved.setId, userId: user.id })
+    .values({ djSetId: saved.setId, userId: user?.id ?? null })
     .onConflictDoNothing();
   return {
     ok: true,

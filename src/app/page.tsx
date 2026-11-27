@@ -8,6 +8,7 @@ import { Omnibox } from "@/features/search/components/omnibox";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { FreshTracklists } from "@/features/home/components/fresh-tracklists";
 import { PopularPlaylist } from "@/features/home/components/popular-playlist";
+import { AddSetForm } from "@/features/dj-sets/components/add-set-form";
 import { popularThisWeek } from "@/server/charts/popular";
 import { genreCounts, type GenreCount } from "@/server/genres/genres";
 import { SetTile, Shelf } from "@/features/home/components/set-tile";
@@ -139,6 +140,23 @@ export default async function HomePage() {
         <IdBoard cards={ids.cards} />
 
         <PopularPlaylist tracks={popular.tracks} byListens={popular.byListens} />
+
+        <section
+          aria-labelledby="add-set-heading"
+          className="grid gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+        >
+          <div>
+            <h2 id="add-set-heading" className="text-2xl font-bold sm:text-3xl">
+              Add a set or a tracklist
+            </h2>
+            <p className="mt-2 max-w-[48ch] text-sm text-muted-foreground">
+              Paste the link to a DJ set on YouTube, SoundCloud or Mixcloud. We read its name,
+              performers and tracklist; paste the tracklist too if the page has none. No account
+              needed.
+            </p>
+          </div>
+          <AddSetForm compact />
+        </section>
 
         {/* Four equal panels in one row on wide screens, two on tablets. */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">

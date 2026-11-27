@@ -1,7 +1,6 @@
 import { CircleCheck } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { AddSetForm } from "@/features/dj-sets/components/add-set-form";
 import { getCurrentUser } from "@/server/auth/session";
 import { PageHeader } from "@/components/layout/page-header";
@@ -49,30 +48,20 @@ export default async function AddSetPage({ searchParams }: AddSetPageProps) {
             <p className="mt-3 text-sm break-all text-muted-foreground">{parsed.url}</p>
           </section>
 
-          {user ? (
-            <AddSetForm url={parsed.url} />
-          ) : (
-            <section
-              aria-labelledby="signin-heading"
-              className="rounded-2xl border border-border bg-card p-6"
-            >
-              <h2 id="signin-heading" className="text-lg font-bold">
-                Sign in to add this set
-              </h2>
-              <p className="mt-2 max-w-[60ch] text-sm text-muted-foreground">
-                Members add sets from a link; the details and tracklist are filled in for you and an
-                editor checks them before the set is published.
-              </p>
-              <Button asChild className="mt-4">
-                <Link
-                  href={
-                    `/sign-in?next=${encodeURIComponent(`/sets/new?url=${encodeURIComponent(parsed.url)}`)}` as Route
-                  }
-                >
-                  Sign in to add
-                </Link>
-              </Button>
-            </section>
+          <AddSetForm url={parsed.url} />
+          {user ? null : (
+            <p className="text-sm text-muted-foreground">
+              Want to follow your sets and get credit for them?{" "}
+              <Link
+                href={
+                  `/sign-in?next=${encodeURIComponent(`/sets/new?url=${encodeURIComponent(parsed.url)}`)}` as Route
+                }
+                className="font-semibold text-primary hover:underline"
+              >
+                Sign in
+              </Link>{" "}
+              first — it&apos;s optional.
+            </p>
           )}
 
           <div>

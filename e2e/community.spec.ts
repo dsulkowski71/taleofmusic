@@ -350,11 +350,24 @@ test("plays are counted once per visitor and members can save a set", async ({ b
   await page.context().close();
 });
 
+test("a visitor adds a set from the home page without an account", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByRole("region", { name: "Add a set or a tracklist" });
+  await box
+    .getByLabel("Link to the set")
+    .fill(`https://www.mixcloud.com/guest-dj/guest-night-${run}/`);
+  await box
+    .getByLabel("Tracklist or description (optional)")
+    .fill(["00:00 Gamma - First Guest Tune", "04:00 Delta - Second Guest Tune"].join("\n"));
+  await box.getByRole("button", { name: "Add this set" }).click();
+  await expect(box.getByRole("status")).toContainText("saved for an editor to check");
+});
+
 test("a member adds a set from a link; it waits as a draft for an editor", async ({ browser }) => {
   const link = `https://www.mixcloud.com/member-dj/member-night-${run}/`;
   const visitor = await browser.newPage();
   await visitor.goto(`/sets/new?url=${encodeURIComponent(link)}`);
-  await expect(visitor.getByRole("heading", { name: "Sign in to add this set" })).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "Add this set" })).toBeVisible();
   await visitor.close();
 
   const page = await memberPage(browser);
