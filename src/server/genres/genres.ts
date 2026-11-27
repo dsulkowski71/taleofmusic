@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { GENRES, isGenreSlug, type GenreSlug } from "@/features/genres/genres";
+import { GENRES, genreFamily, isGenreSlug, type GenreSlug } from "@/features/genres/genres";
+
+/** `g.genre IN (…)`: a main genre also takes its subgenres' sets. */
+export function genreIn(column: ReturnType<typeof sql>, slug: string) {
+  return sql`${column} IN (${sql.join(
+    genreFamily(slug).map((g) => sql`${g}`),
+    sql`, `,
+  )})`;
+}
 import type { DbExecutor } from "@/server/db/types";
 
 /**
@@ -26,7 +34,7 @@ export async function genreSetCount(db: DbExecutor, genre: GenreSlug): Promise<n
   const { rows } = await db.execute<{ n: number }>(sql`
     SELECT COUNT(DISTINCT s.id)::int AS n
     FROM set_genres g JOIN dj_sets s ON s.id = g.dj_set_id AND s.visibility = 'published'
-    WHERE g.genre = ${genre}`);
+    WHERE ${genreIn(sql`g.genre`, genre)}`);
   return rows[0]?.n ?? 0;
 }
 
@@ -68,7 +76,7 @@ export async function topArtistsInGenre(
     JOIN dj_set_artists a ON a.dj_set_id = s.id
     JOIN artists ar ON ar.id = a.artist_id
     JOIN entities en ON en.id = ar.id AND en.merged_into_id IS NULL
-    WHERE g.genre = ${genre}
+    WHERE ${genreIn(sql`g.genre`, genre)}
     GROUP BY ar.slug, ar.name
     ORDER BY sets DESC, ar.name LIMIT ${limit}`);
   return rows;
@@ -96,7 +104,7 @@ export async function topTracksInGenre(
     JOIN dj_sets s ON s.id = g.dj_set_id AND s.visibility = 'published'
     JOIN tracklist_entries e ON e.dj_set_id = s.id AND e.identification <> 'unidentified'
     JOIN tracks t ON t.id = e.track_id AND t.visibility = 'published'
-    WHERE g.genre = ${genre}
+    WHERE ${genreIn(sql`g.genre`, genre)}
     GROUP BY t.slug, t.title, t.version
     ORDER BY sets DESC, t.title LIMIT ${limit}`);
   return rows;

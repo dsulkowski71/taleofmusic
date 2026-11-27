@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { genreIn } from "@/server/genres/genres";
 import type { SetPlatformId } from "@/features/dj-sets/platforms";
 import type { PlayStyle } from "@/features/dj-sets/play-styles";
 import { evaluateSetIndexability, playableSet } from "@/features/dj-sets/seo";
@@ -375,7 +376,7 @@ export async function listPublishedSets(
         eq(djSets.visibility, "published"),
         isNull(entities.mergedIntoId),
         options.genre
-          ? sql`exists (select 1 from set_genres g where g.dj_set_id = ${djSets.id} and g.genre = ${options.genre})`
+          ? sql`exists (select 1 from set_genres g where g.dj_set_id = ${djSets.id} and ${genreIn(sql`g.genre`, options.genre)})`
           : undefined,
       ),
     )

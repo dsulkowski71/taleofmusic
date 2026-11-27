@@ -19,6 +19,7 @@ import {
 } from "@/features/dj-sets/seo";
 import { CommunitySection } from "@/features/community/components/community-section";
 import { IdPanel } from "@/features/community/components/id-panel";
+import { setFormat } from "@/features/dj-sets/set-format";
 import { GenreChips } from "@/features/genres/components/genre-chips";
 import { genreName } from "@/features/genres/genres";
 import { setGenresOf } from "@/server/genres/genres";
@@ -226,7 +227,22 @@ export default async function SetPage({ params, searchParams }: Props) {
           {/* The dash stays at the end of a line, never at the start of the next one. */}
           {heading.replace(/ ([-–—]) /g, "\u00a0$1 ")}
         </h1>
-        <GenreChips genres={genres} className="mt-4" />
+        {(() => {
+          const { format, b2b } = setFormat(set);
+          return (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-8 items-center rounded-full border-2 border-foreground px-3 text-sm font-bold">
+                {format}
+              </span>
+              {b2b ? (
+                <span className="inline-flex h-8 items-center rounded-full border-2 border-foreground px-3 text-sm font-bold">
+                  B2B
+                </span>
+              ) : null}
+              <GenreChips genres={genres} />
+            </div>
+          );
+        })()}
         <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           {set.performers.length > 0 ? (
             <div>

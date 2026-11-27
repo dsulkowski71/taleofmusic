@@ -1,3 +1,4 @@
+import { genreIn } from "@/server/genres/genres";
 import { sql } from "drizzle-orm";
 import { isAllowedThumbnail } from "@/features/dj-sets/seo";
 import type { PlayableSet } from "@/features/player/types";
@@ -67,7 +68,7 @@ async function loadIdBoard(
   genre?: string,
 ): Promise<{ cards: IdCard[]; total: number }> {
   const inGenre = genre
-    ? sql`AND EXISTS (SELECT 1 FROM set_genres g WHERE g.dj_set_id = s.id AND g.genre = ${genre})`
+    ? sql`AND EXISTS (SELECT 1 FROM set_genres g WHERE g.dj_set_id = s.id AND ${genreIn(sql`g.genre`, genre)})`
     : sql``;
   const [{ rows }, { rows: totalRows }] = await Promise.all([
     db.execute<{

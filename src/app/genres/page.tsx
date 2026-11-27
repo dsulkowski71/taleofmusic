@@ -33,19 +33,41 @@ export default async function GenresPage() {
       <PageHeader title="Genres" description={DESCRIPTION} />
       {counts.length > 0 ? (
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {counts.map((genre) => (
-            <li key={genre.slug}>
-              <Link
-                href={`/genres/${genre.slug}` as Route}
-                className="flex h-full items-end justify-between gap-4 rounded-2xl bg-black p-6 text-white hover:bg-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-              >
-                <span className="font-display text-2xl leading-tight">{genre.name}</span>
-                <span className="tabular shrink-0 text-sm text-white/75">
-                  {genre.sets} {genre.sets === 1 ? "set" : "sets"}
-                </span>
-              </Link>
-            </li>
-          ))}
+          {GENRES.filter((g) => g.parent === null).flatMap((main) => {
+            const subs = GENRES.filter((g) => g.parent === main.slug && withSets.has(g.slug));
+            const total =
+              (withSets.get(main.slug) ?? 0) +
+              subs.reduce((sum, g) => sum + (withSets.get(g.slug) ?? 0), 0);
+            if (total === 0) return [];
+            return [
+              <li key={main.slug} className="flex flex-col rounded-2xl bg-black p-6 text-white">
+                <Link
+                  href={`/genres/${main.slug}` as Route}
+                  className="flex items-end justify-between gap-4 hover:text-lilac focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                >
+                  <span className="font-display text-2xl leading-tight">{main.name}</span>
+                  <span className="tabular shrink-0 text-sm text-white/75">
+                    {total} {total === 1 ? "set" : "sets"}
+                  </span>
+                </Link>
+                {subs.length > 0 ? (
+                  <ul aria-label={`${main.name} styles`} className="mt-4 flex flex-wrap gap-2">
+                    {subs.map((sub) => (
+                      <li key={sub.slug}>
+                        <Link
+                          href={`/genres/${sub.slug}` as Route}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/30 px-3 text-sm hover:bg-white hover:text-black"
+                        >
+                          {sub.name}
+                          <span className="tabular opacity-70">{withSets.get(sub.slug)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>,
+            ];
+          })}
         </ul>
       ) : (
         <p className="mt-8 text-muted-foreground">

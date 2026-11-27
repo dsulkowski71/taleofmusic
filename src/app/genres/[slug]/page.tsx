@@ -7,7 +7,13 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { playQueue, setDetail, SetRow } from "@/features/dj-sets/components/set-row";
-import { genreName, isGenreSlug, type GenreSlug } from "@/features/genres/genres";
+import {
+  genreName,
+  genreParent,
+  GENRES,
+  isGenreSlug,
+  type GenreSlug,
+} from "@/features/genres/genres";
 import { PUBLIC_PAGE_SIZE, pagePath, parsePageParam } from "@/lib/paging/page-param";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getDb } from "@/server/db/client";
@@ -72,6 +78,39 @@ export default async function GenrePage({ params, searchParams }: Props) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16">
       <PageHeader title={`${name} DJ sets`} description={describe(name, total)} />
+      {(() => {
+        const parent = genreParent(slug);
+        const children = GENRES.filter((g) => g.parent === slug);
+        if (!parent && children.length === 0) return null;
+        return (
+          <nav aria-label="Related styles" className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            {parent ? (
+              <>
+                <span className="text-muted-foreground">Part of</span>
+                <Link
+                  href={`/genres/${parent}` as Route}
+                  className="inline-flex h-8 items-center rounded-full border border-input px-3 font-semibold hover:bg-muted"
+                >
+                  {genreName(parent)}
+                </Link>
+              </>
+            ) : (
+              <span className="text-muted-foreground">Styles</span>
+            )}
+            {(parent ? GENRES.filter((g) => g.parent === parent && g.slug !== slug) : children).map(
+              (g) => (
+                <Link
+                  key={g.slug}
+                  href={`/genres/${g.slug}` as Route}
+                  className="inline-flex h-8 items-center rounded-full border border-input px-3 hover:bg-muted"
+                >
+                  {g.name}
+                </Link>
+              ),
+            )}
+          </nav>
+        );
+      })()}
 
       {sets.length === 0 ? (
         <p className="mt-8 text-muted-foreground">
