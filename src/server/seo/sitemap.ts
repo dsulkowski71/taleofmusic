@@ -12,6 +12,7 @@ import {
 import { listIndexableTracks } from "@/server/catalog/tracks";
 import { getDb } from "@/server/db/client";
 import { genreCounts } from "@/server/genres/genres";
+import { listShows, MIN_EPISODES_FOR_SHOW } from "@/server/catalog/radio-shows";
 import { listIndexableSets } from "@/server/sets/public-sets";
 
 /** One sitemap file holds at most 50,000 addresses; we split well before that. */
@@ -68,6 +69,17 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
     }
   } catch (error) {
     console.error("[sitemap] could not load /genres", error);
+  }
+  try {
+    const shows = (await listShows(getDb())).filter((s) => s.episodes >= MIN_EPISODES_FOR_SHOW);
+    if (shows.length > 0) {
+      entries.push({ url: absoluteUrl("/shows"), changeFrequency: "daily", priority: 0.7 });
+      for (const show of shows) {
+        entries.push({ url: absoluteUrl(`/shows/${show.slug}`), priority: 0.6 });
+      }
+    }
+  } catch (error) {
+    console.error("[sitemap] could not load /shows", error);
   }
   return entries;
 }

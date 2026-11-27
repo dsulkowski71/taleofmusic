@@ -30,6 +30,11 @@ export const mainNav = [
     description: "Festivals and their yearly editions, stage by stage.",
   },
   {
+    title: "Radio Shows",
+    href: "/shows",
+    description: "Radio shows and podcasts, every episode with its tracklist.",
+  },
+  {
     title: "Tracks",
     href: "/tracks",
     description: "Tracks, versions and the sets they were played in.",
