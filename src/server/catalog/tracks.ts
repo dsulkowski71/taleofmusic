@@ -727,7 +727,11 @@ export async function fixNumberedArtistRows(db: DbExecutor, limit = 300): Promis
  */
 export async function fixIdTitledRows(db: DbExecutor, limit = 300): Promise<number> {
   const rows = await db
-    .select({ id: tracklistEntries.id, trackId: tracklistEntries.trackId, artist: tracklistEntries.rawArtist })
+    .select({
+      id: tracklistEntries.id,
+      trackId: tracklistEntries.trackId,
+      artist: tracklistEntries.rawArtist,
+    })
     .from(tracklistEntries)
     .where(
       and(

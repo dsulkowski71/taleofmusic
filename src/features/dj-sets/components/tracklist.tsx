@@ -124,7 +124,10 @@ export function Tracklist({
                   <span className="break-words">
                     <span className="font-semibold">{entry.artist}</span>
                     {" – "}
-                    <abbr title="Not released or not named yet" className="font-semibold no-underline">
+                    <abbr
+                      title="Not released or not named yet"
+                      className="font-semibold no-underline"
+                    >
                       ID
                     </abbr>
                     {entry.version ? (
