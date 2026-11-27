@@ -223,7 +223,11 @@ export async function trackFamily(
     );
 }
 
-async function publishedSetCount(db: DbExecutor, trackIds: string[]): Promise<number> {
+async function publishedSetCount(
+  db: DbExecutor,
+  trackIds: string[],
+  onlyIndexable = false,
+): Promise<number> {
   if (trackIds.length === 0) return 0;
   const [row] = await db
     .select({ sets: countDistinct(djSets.id) })
@@ -234,6 +238,7 @@ async function publishedSetCount(db: DbExecutor, trackIds: string[]): Promise<nu
         inArray(tracklistEntries.trackId, trackIds),
         ne(tracklistEntries.identification, "unidentified"),
         eq(djSets.visibility, "published"),
+        onlyIndexable ? eq(djSets.indexable, true) : undefined,
       ),
     );
   return row?.sets ?? 0;
@@ -261,6 +266,7 @@ export async function refreshTrackPublication(
   const result = evaluateTrackPage({
     isMerged: Boolean(entity.mergedIntoId),
     publishedSets: await publishedSetCount(db, counted),
+    indexableSets: await publishedSetCount(db, counted, true),
   });
   await db
     .update(tracks)

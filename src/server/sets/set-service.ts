@@ -94,6 +94,11 @@ async function refreshCatalog(
   );
 }
 
+/** Recomputes a set's page and every page that depends on it (artists, tracks, festivals…). */
+export async function refreshSetPages(db: DbExecutor, setId: string) {
+  await refreshCatalog(db, setId);
+}
+
 async function replacePerformersAndEntries(db: DbExecutor, setId: string, form: SetFormValues) {
   const stats = {
     createdArtists: 0,

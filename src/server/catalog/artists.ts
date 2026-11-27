@@ -207,11 +207,26 @@ export async function refreshArtistPublication(db: DbExecutor, artistId: string)
       ),
     );
 
+  const [indexedPlays] = await db
+    .select({ n: count() })
+    .from(trackArtists)
+    .innerJoin(tracklistEntries, eq(tracklistEntries.trackId, trackArtists.trackId))
+    .innerJoin(djSets, eq(djSets.id, tracklistEntries.djSetId))
+    .where(
+      and(
+        eq(trackArtists.artistId, artistId),
+        ne(tracklistEntries.identification, "unidentified"),
+        PUBLISHED,
+        eq(djSets.indexable, true),
+      ),
+    );
+
   const result = evaluateArtistPage({
     isMerged: Boolean(entity.mergedIntoId),
     publishedSets: sets?.published ?? 0,
     indexableSets: sets?.indexable ?? 0,
     trackAppearances: plays?.n ?? 0,
+    indexedTrackAppearances: indexedPlays?.n ?? 0,
   });
   await db
     .update(artists)

@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.db.test.ts"],
+    // Tests check indexing rules directly, without the gradual opening.
+    env: { INDEX_GRADUAL: "off" },
     globalSetup: ["./tests/db/global-setup.ts"],
     // Tests share one database: run files one after another.
     fileParallelism: false,

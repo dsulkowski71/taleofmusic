@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
 import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
+import { pickSetsToRelease } from "@/server/seo/index-release";
+import { refreshSetPages } from "@/server/sets/set-service";
 import { purgeViewTraces } from "@/server/engagement/engagement";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
 import {
@@ -61,9 +63,19 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[maintenance] discovery", error);
   }
+  // Gradual opening to search engines: today's best sets, and the pages that follow from them.
+  let released = 0;
+  try {
+    const ids = await pickSetsToRelease(db);
+    for (const id of ids) await refreshSetPages(db, id);
+    released = ids.length;
+  } catch (error) {
+    console.error("[maintenance] index release", error);
+  }
   return NextResponse.json(
     {
       ok: true,
+      released,
       discovery,
       purgedYoutubeSources: purged,
       purgedViewTraces: viewTraces,

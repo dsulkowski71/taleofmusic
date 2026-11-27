@@ -44,6 +44,8 @@ export const djSets = pgTable(
     /** Public name, e.g. "Artist – Event". Source titles are kept in set_sources.original_title. */
     displayTitle: varchar("display_title", { length: 300 }).notNull(),
     displayTitleNormalized: varchar("display_title_normalized", { length: 300 }).notNull(),
+    /** When the set was let into search engines (gradual opening: the best sets first). */
+    indexReleasedAt: timestamp("index_released_at", { withTimezone: true }),
     /** Confirmed performance date only. */
     performedOn: date("performed_on"),
     festivalEditionId: uuid("festival_edition_id").references(() => festivalEditions.id, {

@@ -41,6 +41,7 @@ export default defineConfig({
       SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED ?? "false",
       // Tests check the home page right after changing data.
       HOME_CACHE_SECONDS: "0",
+      INDEX_GRADUAL: "off",
       RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE ?? "50",
       // Emails are written as files the tests read (never sent).
       MAIL_TRANSPORT: "file",

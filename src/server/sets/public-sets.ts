@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { genreIn } from "@/server/genres/genres";
+import { isReleased } from "@/server/seo/index-release";
 import type { SetPlatformId } from "@/features/dj-sets/platforms";
 import type { PlayStyle } from "@/features/dj-sets/play-styles";
 import { evaluateSetIndexability, playableSet } from "@/features/dj-sets/seo";
@@ -306,8 +307,10 @@ export async function computeSetIndexability(db: DbExecutor, setId: string) {
 /** Recomputes and stores whether a set may be indexed. */
 export async function refreshSetIndexability(db: DbExecutor, setId: string) {
   const result = await computeSetIndexability(db, setId);
-  await db.update(djSets).set({ indexable: result.indexable }).where(eq(djSets.id, setId));
-  return result;
+  // Gradual opening: a good set waits for its turn to be released (see index-release).
+  const indexable = result.indexable && (await isReleased(db, setId));
+  await db.update(djSets).set({ indexable }).where(eq(djSets.id, setId));
+  return { ...result, indexable };
 }
 
 /**

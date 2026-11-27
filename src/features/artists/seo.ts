@@ -13,6 +13,8 @@ export type ArtistStats = {
   indexableSets: number;
   /** Appearances of the artist's verified tracks in published sets. */
   trackAppearances: number;
+  /** Of those, appearances in sets whose page is indexed (defaults to all of them). */
+  indexedTrackAppearances?: number;
 };
 
 export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 1;
@@ -29,7 +31,7 @@ export function evaluateArtistPage(stats: ArtistStats): {
   if (
     visible &&
     stats.indexableSets === 0 &&
-    stats.trackAppearances < MIN_TRACK_APPEARANCES_FOR_ARTIST
+    (stats.indexedTrackAppearances ?? stats.trackAppearances) < MIN_TRACK_APPEARANCES_FOR_ARTIST
   ) {
     reasons.push(
       `Thin page: needs an indexed set or at least ${MIN_TRACK_APPEARANCES_FOR_ARTIST} verified track plays.`,
@@ -64,6 +66,8 @@ export type TrackStats = {
   isMerged: boolean;
   /** Distinct published sets in which the track is a verified entry. */
   publishedSets: number;
+  /** Of those, sets whose page is indexed (defaults to all of them). */
+  indexableSets?: number;
 };
 
 export const MIN_SETS_FOR_TRACK = 1;
@@ -81,6 +85,8 @@ export function evaluateTrackPage(stats: TrackStats): {
     reasons.push(
       `Thin page: played in ${stats.publishedSets} of at least ${MIN_SETS_FOR_TRACK} published sets.`,
     );
+  } else if (visible && (stats.indexableSets ?? stats.publishedSets) < MIN_SETS_FOR_TRACK) {
+    reasons.push("Waiting: none of its sets is open to search engines yet.");
   }
   return {
     visibility: visible ? "published" : "draft",
