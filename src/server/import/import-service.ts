@@ -1,4 +1,5 @@
 import { parseSetUrl, setPlatforms, type SetPlatformId } from "../../features/dj-sets/platforms";
+import { mixcloudTwinTracklist } from "./mixcloud-twin";
 import { mixcloudAdapter } from "./adapters/mixcloud";
 import { soundcloudAdapter } from "./adapters/soundcloud";
 import { youtubeAdapter } from "./adapters/youtube";
@@ -84,6 +85,8 @@ export type ImportTrace = {
   metadataError: string | null;
   /** The longest comments (start of each), to see what a missed tracklist looks like. */
   longComments?: string[];
+  /** The Mixcloud upload whose tracklist was used, if any. */
+  mixcloudTwin?: string;
 };
 
 export async function importFromUrl(
@@ -163,7 +166,20 @@ export async function importFromUrl(
     }
   }
 
-  const best = pickBestTracklist(source, comments, trace);
+  let best = pickBestTracklist(source, comments, trace);
+  // No tracklist here: the same recording on Mixcloud often has one.
+  if (best.proposals.length < 8 && parsed.platform !== "mixcloud") {
+    try {
+      const twin = await mixcloudTwinTracklist(source, { transport: deps.transport });
+      if (twin && twin.proposals.length > best.proposals.length) {
+        best = { origin: "platform_tracklist", author: null, proposals: twin.proposals, score: 0 };
+        notes.push(`The tracklist was taken from the same set on Mixcloud: ${twin.url}`);
+        if (trace) trace.mixcloudTwin = twin.url;
+      }
+    } catch (error) {
+      if (trace) trace.mixcloudTwin = `error: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  }
   if (trace) {
     trace.commentCount = comments.length;
     trace.longComments = [...comments]
