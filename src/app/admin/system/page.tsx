@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { ApplyMigrations } from "@/features/catalog-admin/components/apply-migrations";
 import { RebuildTracks } from "@/features/catalog-admin/components/rebuild-tracks";
+import { ResetCatalogue } from "@/features/catalog-admin/components/reset-catalogue";
 import { getDb } from "@/server/db/client";
 import { migrationStatus, type MigrationStatus } from "@/server/maintenance/migrations";
 
@@ -80,6 +81,17 @@ export default async function SystemPage() {
           lists all its versions. Safe to run again.
         </p>
         {status ? <RebuildTracks /> : null}
+      </section>
+      <section aria-labelledby="reset-heading" className="mt-10 max-w-3xl">
+        <h2 id="reset-heading" className="text-xl font-bold">
+          Start from an empty database
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Deletes every set, tracklist, track, artist, festival, event, venue, suggestion, account,
+          statistic and the audit log. Only the watched channels in Find sets stay, and they are
+          checked again on the next run. This cannot be undone.
+        </p>
+        {status ? <ResetCatalogue /> : null}
       </section>
     </>
   );

@@ -10,6 +10,7 @@ import { isAppError, toAppError } from "@/lib/errors";
 import { ENTITY_KINDS, entityConfig, type EntityKind } from "@/features/admin/entity-config";
 import { recordAudit } from "@/server/admin/audit";
 import { addEntityAlias, removeEntityAlias, updateEntity } from "@/server/catalog/editing";
+import { resetCatalogue } from "@/server/maintenance/reset-catalogue";
 import { requireAdmin } from "@/server/admin/require-admin";
 import { addArtistAlias } from "@/server/catalog/artists";
 import { acceptReview, rejectReview } from "@/server/catalog/review";
@@ -400,6 +401,34 @@ export async function rebuildTrackFamiliesAction(): Promise<{ ok: boolean; messa
     return {
       ok: true,
       message: `Gave ${result.rowsLinked} tracklist row${result.rowsLinked === 1 ? "" : "s"} their track page, checked ${result.versions} versions, added ${result.originalsCreated} original${result.originalsCreated === 1 ? "" : "s"}.`,
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Empties the database for a fresh start (keeps the watched channels). Needs "DELETE" typed. */
+export async function resetCatalogueAction(
+  confirmation: string,
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const actor = await requireAdmin();
+    if (confirmation.trim() !== "DELETE") {
+      return { ok: false, message: "Type DELETE to confirm." };
+    }
+    const db = getDb();
+    const result = await resetCatalogue(db);
+    // Accounts are gone too: the entry keeps the name, not a link to a user.
+    await recordAudit(db, { ...actor, userId: null }, {
+      action: "system.reset_catalogue",
+      entityKind: "system",
+      entityId: null,
+      summary: `Cleared the database (${result.tables} tables); watched channels kept`,
+    });
+    revalidatePath("/", "layout");
+    return {
+      ok: true,
+      message: `Cleared ${result.tables} tables. The watched channels are kept and will be checked on the next run.`,
     };
   } catch (error) {
     return failure(error);
