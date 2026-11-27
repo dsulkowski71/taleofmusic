@@ -36,7 +36,13 @@ export async function POST(request: NextRequest) {
   for (const source of parsed.data.sources) {
     const host = new URL(source.url).hostname.replace(/^(www|m)\./, "");
     const platform =
-      host === "youtube.com" ? "youtube" : host === "mixcloud.com" ? "mixcloud" : host === "soundcloud.com" ? "soundcloud" : null;
+      host === "youtube.com"
+        ? "youtube"
+        : host === "mixcloud.com"
+          ? "mixcloud"
+          : host === "soundcloud.com"
+            ? "soundcloud"
+            : null;
     if (!platform) {
       results.push({ url: source.url, result: "not YouTube, Mixcloud or SoundCloud" });
       continue;
