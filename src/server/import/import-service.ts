@@ -70,7 +70,19 @@ function linkOnlySource(platform: SetPlatformId, url: URL): SourceMetadata | nul
  * URL → platform → allowed metadata → tracklist proposals.
  * Nothing is saved here; the editor shows the result for a person to correct.
  */
-export async function importFromUrl(input: string, deps: ImportDeps): Promise<ImportOutcome> {
+/** What the importer saw, for diagnosing missed tracklists (maintenance only). */
+export type ImportTrace = {
+  commentCount: number;
+  descriptionLength: number;
+  candidates: { origin: string; author: string | null; tracks: number; named: number; score: number }[];
+  metadataError: string | null;
+};
+
+export async function importFromUrl(
+  input: string,
+  deps: ImportDeps,
+  trace?: ImportTrace,
+): Promise<ImportOutcome> {
   const parsed = parseSetUrl(input);
   if (!parsed.ok) return { ok: false, message: LINK_ERRORS[parsed.reason] };
   const url = new URL(parsed.url);
@@ -92,6 +104,7 @@ export async function importFromUrl(input: string, deps: ImportDeps): Promise<Im
       ) {
         return { ok: false, message: error.message };
       }
+      if (trace) trace.metadataError = error instanceof Error ? error.message : String(error);
       if (error instanceof BlockedRequestError) {
         console.warn(`[import] blocked request for ${parsed.platform}: ${error.reason}`);
       } else if (!(error instanceof ImportError)) {
@@ -134,13 +147,18 @@ export async function importFromUrl(input: string, deps: ImportDeps): Promise<Im
         source,
       );
     } catch (error) {
+      if (trace) trace.metadataError = `comments: ${error instanceof Error ? error.message : String(error)}`;
       if (!(error instanceof BlockedRequestError || error instanceof ImportError)) {
         console.error("[import] comments fetch failed", error);
       }
     }
   }
 
-  const best = pickBestTracklist(source, comments);
+  const best = pickBestTracklist(source, comments, trace);
+  if (trace) {
+    trace.commentCount = comments.length;
+    trace.descriptionLength = source.description?.length ?? 0;
+  }
   if (best.origin === "comment") {
     notes.push(
       `The tracklist was taken from a comment${best.author ? ` by ${best.author}` : ""}. Comments can be wrong — check every track.`,
@@ -180,6 +198,7 @@ type Candidate = {
 export function pickBestTracklist(
   source: SourceMetadata,
   comments: readonly SourceComment[],
+  trace?: ImportTrace,
 ): Candidate {
   const candidates: Candidate[] = [];
   if (source.platformTracklist.length > 0) {
@@ -231,5 +250,14 @@ export function pickBestTracklist(
     });
   }
   const [best] = candidates.sort((a, b) => b.score - a.score);
+  if (trace) {
+    trace.candidates = candidates.slice(0, 12).map((c) => ({
+      origin: c.origin,
+      author: c.author,
+      tracks: c.proposals.length,
+      named: c.proposals.filter((p) => p.artist && p.title).length,
+      score: c.score,
+    }));
+  }
   return best ?? { origin: "none", author: null, proposals: [], score: 0 };
 }

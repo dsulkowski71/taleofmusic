@@ -1,0 +1,32 @@
+name: Inspect set import
+
+# Shows what the importer finds for one upload (url given) or lists the uploads that Find sets
+# skipped or left waiting, with their reasons. Output goes to the job log.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Upload link (empty = list skipped and waiting uploads)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the site
+        env:
+          TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
+          URL: ${{ inputs.url }}
+        run: |
+          if [ -n "$URL" ]; then
+            Q="?url=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["URL"],safe=""))')"
+          else
+            Q=""
+          fi
+          curl -fsS --max-time 120 -H "Authorization: Bearer $TOKEN" \
+            "https://taleofmusic.com/api/maintenance/inspect$Q" | python3 -m json.tool
