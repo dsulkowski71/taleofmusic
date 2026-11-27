@@ -75,7 +75,10 @@ export async function toggleSourceAction(formData: FormData) {
   const db = getDb();
   if (field === "active") {
     await db.update(watchSources).set({ active: value }).where(eq(watchSources.id, id));
-  } else if (field === "kind" && SOURCE_KINDS.some((k) => k.value === String(formData.get("value")))) {
+  } else if (
+    field === "kind" &&
+    SOURCE_KINDS.some((k) => k.value === String(formData.get("value")))
+  ) {
     await db
       .update(watchSources)
       .set({ kind: String(formData.get("value")) })

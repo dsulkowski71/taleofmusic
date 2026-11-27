@@ -1,0 +1,1 @@
+ALTER TABLE "watch_sources" ADD COLUMN "kind" varchar(20) DEFAULT 'other' NOT NULL;

@@ -47,7 +47,13 @@ function externalIdOf(
  */
 async function processUpload(
   db: Database,
-  row: { id: string; url: string; checks: number; autoPublish: boolean; channelArtist?: string | null },
+  row: {
+    id: string;
+    url: string;
+    checks: number;
+    autoPublish: boolean;
+    channelArtist?: string | null;
+  },
   deps: DiscoveryDeps,
   report: DiscoveryReport,
 ) {

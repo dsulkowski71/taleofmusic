@@ -323,7 +323,10 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     found: [],
   };
   // Hashtags go, "#207" (an episode number) stays.
-  const title = (input.title ?? "").replace(/#(?!\d)\S+/g, " ").replace(/\s+/g, " ").trim();
+  const title = (input.title ?? "")
+    .replace(/#(?!\d)\S+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!title) return empty;
   const result = structuredClone(empty);
   const description = input.description ?? "";
