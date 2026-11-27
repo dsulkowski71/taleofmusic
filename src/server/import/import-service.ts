@@ -168,7 +168,11 @@ export async function importFromUrl(
 
   let best = pickBestTracklist(source, comments, trace);
   // No tracklist here: the same recording on Mixcloud often has one.
-  if (best.proposals.length < 8 && parsed.platform !== "mixcloud") {
+  if (
+    best.proposals.length < 8 &&
+    parsed.platform !== "mixcloud" &&
+    (parsed.platform !== "youtube" || deps.youtubeApiKey)
+  ) {
     try {
       const twin = await mixcloudTwinTracklist(source, { transport: deps.transport });
       if (twin && twin.proposals.length > best.proposals.length) {
