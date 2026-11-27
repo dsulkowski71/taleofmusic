@@ -7,5 +7,5 @@ export const legalConfig = {
   operatorAddress: process.env.NEXT_PUBLIC_OPERATOR_ADDRESS?.trim() || null,
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "contact@taleofmusic.com",
   /** Date the current versions of the documents took effect. */
-  effectiveDate: "2026-11-25",
+  effectiveDate: "2026-11-27",
 };

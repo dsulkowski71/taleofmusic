@@ -40,6 +40,16 @@ export default function PrivacyPage() {
           Only the total number of plays per set and day is kept.
         </li>
         <li>
+          The same way, without cookies and without storing your address, we count when you play a
+          track inside a set (for “Popular this week”) and when you press “Ask too” on an unnamed
+          track. Only totals per track and day are kept.
+        </li>
+        <li>
+          Your playlists, player volume and the IDs you asked about are saved only in your own
+          browser (local storage). They never reach our server, and you can remove them by clearing
+          the site&apos;s data in your browser.
+        </li>
+        <li>
           When you save (like) a set or track, we store that with your account so it appears in your
           saved list and counts towards the charts. You can remove it at any time.
         </li>
