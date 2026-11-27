@@ -1,0 +1,43 @@
+name: Import channels
+
+# Adds the channels in data/channels.json to Find sets (in batches) and prints, per link,
+# whether it was added, already watched or why not. Run by hand after editing the file.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Send the channels
+        env:
+          TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          channels = json.load(open("data/channels.json"))
+          summary = {}
+          problems = []
+          for i in range(0, len(channels), 20):
+              body = json.dumps({"autoPublish": True, "sources": channels[i:i+20]}).encode()
+              req = urllib.request.Request(
+                  "https://taleofmusic.com/api/maintenance/sources",
+                  data=body,
+                  headers={"Authorization": "Bearer " + os.environ["TOKEN"], "Content-Type": "application/json"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=180) as res:
+                  for r in json.load(res)["results"]:
+                      summary[r["result"]] = summary.get(r["result"], 0) + 1
+                      if r["result"] not in ("added", "already watched"):
+                          problems.append(f'{r["url"]}: {r["result"]}')
+          out = "\n".join([f"{k}: {v}" for k, v in summary.items()] + ["", "Problems:"] + problems)
+          print(out)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("```\n" + out + "\n```\n")
+          PY
