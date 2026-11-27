@@ -74,7 +74,13 @@ function linkOnlySource(platform: SetPlatformId, url: URL): SourceMetadata | nul
 export type ImportTrace = {
   commentCount: number;
   descriptionLength: number;
-  candidates: { origin: string; author: string | null; tracks: number; named: number; score: number }[];
+  candidates: {
+    origin: string;
+    author: string | null;
+    tracks: number;
+    named: number;
+    score: number;
+  }[];
   metadataError: string | null;
 };
 
@@ -147,7 +153,8 @@ export async function importFromUrl(
         source,
       );
     } catch (error) {
-      if (trace) trace.metadataError = `comments: ${error instanceof Error ? error.message : String(error)}`;
+      if (trace)
+        trace.metadataError = `comments: ${error instanceof Error ? error.message : String(error)}`;
       if (!(error instanceof BlockedRequestError || error instanceof ImportError)) {
         console.error("[import] comments fetch failed", error);
       }

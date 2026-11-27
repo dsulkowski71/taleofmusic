@@ -47,7 +47,10 @@ export async function GET(request: NextRequest) {
       ok: true,
       title: source.title,
       durationSeconds: source.durationSeconds,
-      notASet: notASetReason({ title: source.title ?? "", durationSeconds: source.durationSeconds }),
+      notASet: notASetReason({
+        title: source.title ?? "",
+        durationSeconds: source.durationSeconds,
+      }),
       origin: proposalOrigin,
       tracks: proposals.length,
       named: proposals.filter((p) => p.artist && p.title).length,
