@@ -82,6 +82,8 @@ export type ImportTrace = {
     score: number;
   }[];
   metadataError: string | null;
+  /** The longest comments (start of each), to see what a missed tracklist looks like. */
+  longComments?: string[];
 };
 
 export async function importFromUrl(
@@ -164,6 +166,10 @@ export async function importFromUrl(
   const best = pickBestTracklist(source, comments, trace);
   if (trace) {
     trace.commentCount = comments.length;
+    trace.longComments = [...comments]
+      .sort((a, b) => b.text.length - a.text.length)
+      .slice(0, 6)
+      .map((c) => c.text.slice(0, 700));
     trace.descriptionLength = source.description?.length ?? 0;
   }
   if (best.origin === "comment") {
