@@ -4,6 +4,10 @@ name: Import channels
 # whether it was added, already watched or why not. Run by hand after editing the file.
 on:
   workflow_dispatch:
+    inputs:
+      file:
+        description: List of channels (JSON) in the repository
+        default: data/channels.json
 
 permissions:
   contents: read
@@ -17,10 +21,14 @@ jobs:
       - name: Send the channels
         env:
           TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
+          FILE: ${{ inputs.file }}
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
-          channels = json.load(open("data/channels.json"))
+          path = os.environ.get("FILE") or "data/channels.json"
+          if not path.startswith("data/") or ".." in path:
+              raise SystemExit("The list has to be in data/")
+          channels = json.load(open(path))
           summary = {}
           problems = []
           import time, urllib.error
