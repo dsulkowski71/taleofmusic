@@ -1,6 +1,7 @@
 "use client";
 
 import { AskTooButton } from "@/features/community/components/ask-too-button";
+import { IdStatus } from "@/features/community/components/id-status";
 import { Disc3 } from "lucide-react";
 import { EmbedNotice } from "@/features/player/embed-notice";
 import type { Route } from "next";
@@ -93,12 +94,7 @@ export function IdHunterList({ cards }: { cards: IdCard[] }) {
                             label={`track ${card.position} of ${card.setTitle}`}
                             className="h-7"
                           />
-                          {card.suggestions > 0 ? (
-                            <span className="text-xs text-muted-foreground">
-                              {card.suggestions} {card.suggestions === 1 ? "guess" : "guesses"}{" "}
-                              waiting
-                            </span>
-                          ) : null}
+                          <IdStatus suggestions={card.suggestions} />
                         </p>
                         {card.before || card.after ? (
                           <p className="mt-1 truncate text-xs text-muted-foreground">

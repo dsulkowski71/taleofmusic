@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { QuickIdForm } from "@/features/home/components/quick-id-form";
 import { EmbedFrame } from "@/features/player/embed-frame";
 import { AskTooButton } from "@/features/community/components/ask-too-button";
+import { IdStatus } from "@/features/community/components/id-status";
 import { usePlayer } from "@/features/player/player";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import type { IdCard } from "@/server/community/id-board";
@@ -99,6 +100,7 @@ export function IdBoard({ cards }: { cards: IdCard[] }) {
                         <span className="tabular shrink-0 rounded-full bg-black px-2.5 py-0.5 text-xs font-bold text-white">
                           ID
                         </span>
+                        <IdStatus suggestions={card.suggestions} />
                         <AskTooButton
                           setId={card.setId}
                           position={card.position}
