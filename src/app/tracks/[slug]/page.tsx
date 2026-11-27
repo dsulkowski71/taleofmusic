@@ -179,79 +179,79 @@ export default async function TrackPage({ params }: Props) {
 
       <header className="mt-6 grid gap-8 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div className="min-w-0">
-        {main.length > 0 ? (
-          <p className="text-lg font-semibold">
-            <ArtistLinks credits={main} />
-            {featured.length > 0 ? (
-              <>
-                {" "}
-                <span className="font-normal text-muted-foreground">feat.</span>{" "}
-                <ArtistLinks credits={featured} />
-              </>
-            ) : null}
-          </p>
-        ) : null}
-        <h1 className="font-display mt-2 max-w-4xl text-3xl leading-[1.05] text-balance sm:text-5xl">
-          {title}
-        </h1>
-        <GenreChips genres={genres} className="mt-4" />
-        {remixers.length > 0 ? (
-          <p className="mt-4 text-muted-foreground">
-            Remix by{" "}
-            <span className="text-foreground">
-              <ArtistLinks credits={remixers} />
-            </span>
-          </p>
-        ) : null}
-        {(() => {
-          const find = searchLinks(main.map((c) => c.name).join(", ") || null, track.title);
-          const chip =
-            "inline-flex rounded-full border border-input bg-card px-3 py-1 text-sm font-semibold hover:border-primary hover:text-primary";
-          return (
-            <div className="mt-6 space-y-3 text-sm">
-              <LikeButton
-                kind="track"
-                targetId={track.id}
-                initialLiked={liked}
-                initialCount={likes}
-                signedIn={Boolean(user)}
-                returnTo={`/tracks/${track.slug}`}
-              />
-              {links.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground">Listen or buy</span>
-                  {links.map((link) => (
-                    <a
-                      key={link.platform}
-                      href={link.url}
-                      target="_blank"
-                      rel="nofollow noopener noreferrer"
-                      className={chip}
-                    >
-                      {mediaPlatformNames[link.platform]}
-                    </a>
-                  ))}
-                </div>
+          {main.length > 0 ? (
+            <p className="text-lg font-semibold">
+              <ArtistLinks credits={main} />
+              {featured.length > 0 ? (
+                <>
+                  {" "}
+                  <span className="font-normal text-muted-foreground">feat.</span>{" "}
+                  <ArtistLinks credits={featured} />
+                </>
               ) : null}
-              {find.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground">Find it on</span>
-                  {find.map((item) => (
-                    <a
-                      key={item.name}
-                      href={item.url}
-                      target="_blank"
-                      rel="nofollow noopener noreferrer"
-                      className={chip}
-                    >
-                      {item.name}
-                    </a>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          );
-        })()}
+            </p>
+          ) : null}
+          <h1 className="font-display mt-2 max-w-4xl text-3xl leading-[1.05] text-balance sm:text-5xl">
+            {title}
+          </h1>
+          <GenreChips genres={genres} className="mt-4" />
+          {remixers.length > 0 ? (
+            <p className="mt-4 text-muted-foreground">
+              Remix by{" "}
+              <span className="text-foreground">
+                <ArtistLinks credits={remixers} />
+              </span>
+            </p>
+          ) : null}
+          {(() => {
+            const find = searchLinks(main.map((c) => c.name).join(", ") || null, track.title);
+            const chip =
+              "inline-flex rounded-full border border-input bg-card px-3 py-1 text-sm font-semibold hover:border-primary hover:text-primary";
+            return (
+              <div className="mt-6 space-y-3 text-sm">
+                <LikeButton
+                  kind="track"
+                  targetId={track.id}
+                  initialLiked={liked}
+                  initialCount={likes}
+                  signedIn={Boolean(user)}
+                  returnTo={`/tracks/${track.slug}`}
+                />
+                {links.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted-foreground">Listen or buy</span>
+                    {links.map((link) => (
+                      <a
+                        key={link.platform}
+                        href={link.url}
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        className={chip}
+                      >
+                        {mediaPlatformNames[link.platform]}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+                {find.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted-foreground">Find it on</span>
+                    {find.map((item) => (
+                      <a
+                        key={item.name}
+                        href={item.url}
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        className={chip}
+                      >
+                        {item.name}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })()}
         </div>
         {heroMoment ? (
           <TrackHeroPlayer
