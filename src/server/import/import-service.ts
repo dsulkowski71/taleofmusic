@@ -176,7 +176,12 @@ export async function importFromUrl(
   ) {
     try {
       const debug: string[] = [];
-      const twin = await mixcloudTwinTracklist(source, { transport: deps.transport }, debug);
+      const twin = await mixcloudTwinTracklist(
+        source,
+        (twinSource, twinComments) => pickBestTracklist(twinSource, twinComments),
+        { transport: deps.transport },
+        debug,
+      );
       if (trace) trace.mixcloudSearch = debug;
       if (twin && twin.proposals.length > best.proposals.length) {
         best = { origin: "platform_tracklist", author: null, proposals: twin.proposals, score: 0 };

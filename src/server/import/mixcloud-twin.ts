@@ -3,7 +3,7 @@ import type { TrackProposal } from "@/features/set-editor/tracklist-parser";
 import { normalizeName } from "@/lib/text/normalize";
 import { mixcloudAdapter } from "./adapters/mixcloud";
 import { safeFetchJson, type Transport } from "./safe-fetch";
-import type { SourceMetadata } from "./types";
+import type { SourceComment, SourceMetadata } from "./types";
 
 /**
  * Many radio shows and sets are on YouTube without a tracklist, while the same recording on
@@ -75,6 +75,11 @@ export function isSameRecording(
 
 export async function mixcloudTwinTracklist(
   source: SourceMetadata,
+  /** The importer's own tracklist picker (passed in to avoid a circular import). */
+  pickTracklist: (
+    source: SourceMetadata,
+    comments: readonly SourceComment[],
+  ) => { proposals: TrackProposal[] },
   deps: { transport?: Transport },
   /** Filled with what was searched and found, for diagnostics. */
   debug?: string[],
@@ -109,10 +114,16 @@ export async function mixcloudTwinTracklist(
       const twin = await mixcloudAdapter.fetchMetadata(new URL(candidate.url), {
         fetchOptions: { transport: deps.transport },
       });
-      debug?.push(`${twin.canonicalUrl}: ${twin.platformTracklist.length} tracks`);
-      if (twin.platformTracklist.length >= 5) {
-        return { url: twin.canonicalUrl, proposals: twin.platformTracklist };
+      // Its tracklist: Mixcloud's own, or one in its description or comments.
+      let proposals = twin.platformTracklist;
+      if (proposals.length < 5) {
+        const comments = await mixcloudAdapter
+          .fetchComments!(new URL(candidate.url), { fetchOptions: { transport: deps.transport } }, twin)
+          .catch(() => []);
+        proposals = pickTracklist(twin, comments).proposals;
       }
+      debug?.push(`${twin.canonicalUrl}: ${proposals.length} tracks`);
+      if (proposals.length >= 5) return { url: twin.canonicalUrl, proposals };
     } catch {
       // Try the next one.
     }
