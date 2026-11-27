@@ -125,12 +125,13 @@ async function createSet(
   db: Database,
   preview: Preview,
   publish: boolean,
+  channelArtist: string | null = null,
 ): Promise<{
   status: "draft" | "published" | "skipped";
   reason: string | null;
   setId: string | null;
 }> {
-  const filled = await autofillPreview(db, preview, "");
+  const filled = await autofillPreview(db, preview, "", { channelArtist });
   const { source, form } = previewToEditor(filled);
   const checked = setFormSchema.safeParse(form);
   if (!checked.success) {
