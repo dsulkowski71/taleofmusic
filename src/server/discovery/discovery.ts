@@ -201,7 +201,12 @@ export async function runDiscovery(
     let uploads: Upload[] = [];
     let error: string | null = null;
     try {
-      uploads = await latestUploads(source, { youtubeApiKey: deps.youtubeApiKey });
+      // First look at a channel: its last 50 uploads, to fill the site; after that the last 15.
+      uploads = await latestUploads(
+        source,
+        { youtubeApiKey: deps.youtubeApiKey },
+        source.lastCheckedAt ? 15 : 50,
+      );
     } catch (e) {
       error = e instanceof ListingError ? e.message : "Couldn't read this source right now.";
       if (!(e instanceof ListingError)) console.error("[discovery] listing", e);
