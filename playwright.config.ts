@@ -39,6 +39,8 @@ export default defineConfig({
       ADMIN_USERNAME: process.env.ADMIN_USERNAME ?? "",
       ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "",
       SET_IMPORT_FETCH_ENABLED: process.env.SET_IMPORT_FETCH_ENABLED ?? "false",
+      // Tests check the home page right after changing data.
+      HOME_CACHE_SECONDS: "0",
       RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE ?? "50",
       // Emails are written as files the tests read (never sent).
       MAIL_TRANSPORT: "file",

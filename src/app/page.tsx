@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { siteConfig } from "@/config/site";
@@ -37,6 +38,33 @@ const cueLines = [
   { time: "13:40", word: "in the set" },
 ];
 
+async function readHome() {
+  const db = getDb();
+  const [sets, ids, charts, families, popular, genres] = await Promise.all([
+    listPublishedSets(db, 12),
+    idBoard(db, 6),
+    loadCharts(db, 8),
+    mostVersionedTracks(db, 6),
+    popularThisWeek(db, 12).catch((error: unknown) => {
+      // Before the listens table exists (migration) the home page still shows.
+      console.error("[home] popular", error);
+      return { tracks: [], byListens: false };
+    }),
+    genreCounts(db),
+  ]);
+  return { sets, ids, charts, families, popular, genres };
+}
+
+/**
+ * The home lists change slowly: read them from the database at most once a minute, so the page
+ * answers fast (HOME_CACHE_SECONDS=0 turns this off, e.g. in tests).
+ */
+const cacheSeconds = Number(process.env.HOME_CACHE_SECONDS ?? 60);
+const homeData =
+  cacheSeconds > 0
+    ? unstable_cache(readHome, ["home-lists-v1"], { revalidate: cacheSeconds, tags: ["home"] })
+    : readHome;
+
 async function loadHome() {
   const none = {
     sets: [] as DjSetSummary[],
@@ -48,20 +76,7 @@ async function loadHome() {
   };
   if (!isDatabaseConfigured()) return none;
   try {
-    const db = getDb();
-    const [sets, ids, charts, families, popular, genres] = await Promise.all([
-      listPublishedSets(db, 12),
-      idBoard(db, 6),
-      loadCharts(db, 8),
-      mostVersionedTracks(db, 6),
-      popularThisWeek(db, 12).catch((error: unknown) => {
-        // Before the listens table exists (migration) the home page still shows.
-        console.error("[home] popular", error);
-        return { tracks: [], byListens: false };
-      }),
-      genreCounts(db),
-    ]);
-    return { sets, ids, charts, families, popular, genres };
+    return await homeData();
   } catch (error) {
     // The home page must render even when the database is unavailable.
     console.error("[home] could not load lists", error);
