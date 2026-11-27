@@ -1,5 +1,4 @@
 import type { Metadata, Route } from "next";
-import { EmbedNotice } from "@/features/player/embed-notice";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -26,8 +25,8 @@ import { GenreChips } from "@/features/genres/components/genre-chips";
 import { trackGenres } from "@/server/genres/genres";
 import { playedNextTo } from "@/server/catalog/related";
 import { RelatedTracks } from "@/features/tracks/components/related-tracks";
+import { TrackHeroPlayer } from "@/features/tracks/components/track-hero-player";
 import { summarizeSets } from "@/server/sets/public-sets";
-import { NowPlayingPanel } from "@/features/player/now-playing-panel";
 import { PlayMomentButton } from "@/features/player/play-moment-button";
 import { AddToPlaylistButton } from "@/features/playlist/add-to-playlist-button";
 
@@ -128,6 +127,13 @@ export default async function TrackPage({ params }: Props) {
     ),
   );
   const links = linkMap[track.slug] ?? [];
+  // The top player: the first set that can play here, ready at the track's moment.
+  const heroAppearance = track.appearances.find(
+    (a) => a.startSeconds !== null && playables.has(a.setId),
+  );
+  const heroMoment = heroAppearance
+    ? { set: playables.get(heroAppearance.setId)!, seconds: heroAppearance.startSeconds! }
+    : null;
 
   const url = absoluteUrl(`/tracks/${track.slug}`);
   const main = mainArtists(track);
@@ -171,7 +177,8 @@ export default async function TrackPage({ params }: Props) {
         ]}
       />
 
-      <header className="mt-6 border-b border-border pb-8">
+      <header className="mt-6 grid gap-8 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+        <div className="min-w-0">
         {main.length > 0 ? (
           <p className="text-lg font-semibold">
             <ArtistLinks credits={main} />
@@ -245,6 +252,14 @@ export default async function TrackPage({ params }: Props) {
             </div>
           );
         })()}
+        </div>
+        {heroMoment ? (
+          <TrackHeroPlayer
+            set={heroMoment.set}
+            seconds={heroMoment.seconds}
+            slugs={track.appearances.map((a) => a.setSlug)}
+          />
+        ) : null}
       </header>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -252,11 +267,7 @@ export default async function TrackPage({ params }: Props) {
           <h2 id="played-heading" className="text-xl font-bold">
             Played in {distinctSets(track)} {distinctSets(track) === 1 ? "DJ set" : "DJ sets"}
           </h2>
-          <EmbedNotice className="mt-1" />
-          <div className="mt-4">
-            <NowPlayingPanel slugs={track.appearances.map((a) => a.setSlug)} />
-          </div>
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="mt-4 divide-y divide-border border-y border-border">
             {track.appearances.map((appearance, index) => {
               const time =
                 appearance.startSeconds === null ? null : formatTimestamp(appearance.startSeconds);
