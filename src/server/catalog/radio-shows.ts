@@ -29,7 +29,8 @@ export function findShow(slug: string): RadioShow | null {
   return RADIO_SHOWS.find((show) => showSlug(show) === slug) ?? null;
 }
 
-const pattern = (show: RadioShow) => `^${normalizeName(show.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} [0-9]+$`;
+const pattern = (show: RadioShow) =>
+  `^${normalizeName(show.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} [0-9]+$`;
 
 /** Every show with at least one published episode, most episodes first. */
 export async function listShows(db: DbExecutor): Promise<ShowSummary[]> {
@@ -49,7 +50,12 @@ export async function listShows(db: DbExecutor): Promise<ShowSummary[]> {
       ...show,
       slug: showSlug(show),
       episodes: mine.reduce((sum, row) => sum + row.set_count, 0),
-      latestOn: mine.map((row) => row.latest).filter(Boolean).sort().at(-1) ?? null,
+      latestOn:
+        mine
+          .map((row) => row.latest)
+          .filter(Boolean)
+          .sort()
+          .at(-1) ?? null,
     });
   }
   return shows.sort((a, b) => b.episodes - a.episodes || a.name.localeCompare(b.name));

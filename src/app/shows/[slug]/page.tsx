@@ -51,9 +51,7 @@ export default async function ShowPage({ params }: Props) {
   const { show, episodes } = data;
   const url = absoluteUrl(`/shows/${showSlug(show)}`);
   const guests = [
-    ...new Set(
-      episodes.map((e) => e.performers).filter((p) => p && p !== show.host),
-    ),
+    ...new Set(episodes.map((e) => e.performers).filter((p) => p && p !== show.host)),
   ];
 
   return (
