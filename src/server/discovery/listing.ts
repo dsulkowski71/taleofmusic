@@ -111,7 +111,12 @@ async function youtubeUploads(channelId: string, deps: ListingDeps, limit: numbe
     const list = z
       .object({
         items: z
-          .array(z.object({ id: z.string(), contentDetails: z.object({ duration: z.string() }).partial() }))
+          .array(
+            z.object({
+              id: z.string(),
+              contentDetails: z.object({ duration: z.string() }).partial(),
+            }),
+          )
           .default([]),
       })
       .safeParse(answer?.json);
@@ -165,7 +170,12 @@ async function mixcloudUploads(username: string, deps: ListingDeps, limit: numbe
 function isoDuration(value: string | undefined): number | null {
   const m = value ? /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value) : null;
   if (!m) return null;
-  return Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
+  return (
+    Number(m[1] ?? 0) * 86400 +
+    Number(m[2] ?? 0) * 3600 +
+    Number(m[3] ?? 0) * 60 +
+    Number(m[4] ?? 0)
+  );
 }
 
 function dateOf(value: string | undefined): Date | null {
