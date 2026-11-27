@@ -159,7 +159,10 @@ export async function youtubeLengths(
     .object({
       items: z
         .array(
-          z.object({ id: z.string(), contentDetails: z.object({ duration: z.string() }).partial() }),
+          z.object({
+            id: z.string(),
+            contentDetails: z.object({ duration: z.string() }).partial(),
+          }),
         )
         .default([]),
     })
@@ -175,7 +178,12 @@ export async function youtubeLengths(
 function isoDuration(value: string | undefined): number | null {
   const m = value ? /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value) : null;
   if (!m) return null;
-  return Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
+  return (
+    Number(m[1] ?? 0) * 86400 +
+    Number(m[2] ?? 0) * 3600 +
+    Number(m[3] ?? 0) * 60 +
+    Number(m[4] ?? 0)
+  );
 }
 
 function dateOf(value: string | undefined): Date | null {

@@ -425,14 +425,24 @@ async function skipShortYoutube(db: Database, deps: DiscoveryDeps, limit = 500) 
       await db
         .update(foundSets)
         .set({ status: "skipped", reason: "Shorter than 30 minutes", checkedAt: new Date() })
-        .where(inArray(foundSets.id, short.map((r) => r.id)));
+        .where(
+          inArray(
+            foundSets.id,
+            short.map((r) => r.id),
+          ),
+        );
     }
     if (known.length > 0) {
       // Marked so the next run doesn't ask again.
       await db
         .update(foundSets)
         .set({ reason: "Long enough to be a set" })
-        .where(inArray(foundSets.id, known.map((r) => r.id)));
+        .where(
+          inArray(
+            foundSets.id,
+            known.map((r) => r.id),
+          ),
+        );
     }
   }
 }
