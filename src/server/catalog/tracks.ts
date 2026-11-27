@@ -719,3 +719,44 @@ export async function fixNumberedArtistRows(db: DbExecutor, limit = 300): Promis
   }
   return rows.length;
 }
+
+/**
+ * Rows saved as named tracks although the title or artist is just "ID" ("ARTBAT & FORS – ID
+ * (Doing It For Love)"): they are IDs. The row keeps the artist and the working name, loses its
+ * track page, and goes back to ID Hunter.
+ */
+export async function fixIdTitledRows(db: DbExecutor, limit = 300): Promise<number> {
+  const rows = await db
+    .select({ id: tracklistEntries.id, trackId: tracklistEntries.trackId, artist: tracklistEntries.rawArtist })
+    .from(tracklistEntries)
+    .where(
+      and(
+        ne(tracklistEntries.identification, "unidentified"),
+        sql`(${tracklistEntries.rawTitle} ~* '^\\s*id\\s*$' OR ${tracklistEntries.rawArtist} ~* '^\\s*id\\s*$')`,
+      ),
+    )
+    .limit(limit);
+  const oldTracks = new Set<string>();
+  for (const row of rows) {
+    if (row.trackId) oldTracks.add(row.trackId);
+    await db
+      .update(tracklistEntries)
+      .set({
+        identification: "unidentified",
+        trackId: null,
+        rawTitle: null,
+        ...(row.artist && /^\s*id\s*$/i.test(row.artist) ? { rawArtist: null } : {}),
+      })
+      .where(eq(tracklistEntries.id, row.id));
+  }
+  for (const id of oldTracks) await refreshTrackPublication(db, id);
+  if (oldTracks.size > 0) {
+    const credited = await db
+      .selectDistinct({ id: trackArtists.artistId })
+      .from(trackArtists)
+      .where(inArray(trackArtists.trackId, [...oldTracks]));
+    const { refreshArtistPublication } = await import("@/server/catalog/artists");
+    for (const { id } of credited) await refreshArtistPublication(db, id);
+  }
+  return rows.length;
+}

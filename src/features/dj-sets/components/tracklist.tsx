@@ -72,7 +72,7 @@ export function Tracklist({
           const links = entry.trackSlug ? (mediaLinks[entry.trackSlug] ?? []) : [];
           const label =
             isId && !entry.title
-              ? `Track ${entry.position}: ID`
+              ? `Track ${entry.position}: ${entry.artist ? `${entry.artist} – ` : ""}ID`
               : `Track ${entry.position}: ${[entry.artist, entry.title].filter(Boolean).join(" – ")}`;
           return (
             <li
@@ -118,7 +118,23 @@ export function Tracklist({
                 )}
               </span>
               <span className="min-w-0">
-                {isId && !entry.title ? (
+                {isId && !entry.title && entry.artist ? (
+                  // "ARTBAT & FORS – ID (Doing It For Love)": the artist is known, the track is not
+                  // released (or not named) yet. It stays an ID until someone names the release.
+                  <span className="break-words">
+                    <span className="font-semibold">{entry.artist}</span>
+                    {" – "}
+                    <abbr title="Not released or not named yet" className="font-semibold no-underline">
+                      ID
+                    </abbr>
+                    {entry.version ? (
+                      <span className="text-muted-foreground"> ({entry.version})</span>
+                    ) : null}
+                    <span className="ml-2 inline-flex rounded-full border border-black px-2 py-0.5 text-xs font-semibold text-black">
+                      Unreleased
+                    </span>
+                  </span>
+                ) : isId && !entry.title ? (
                   <span className="font-semibold">
                     <abbr title="Unidentified track" className="no-underline">
                       ID
