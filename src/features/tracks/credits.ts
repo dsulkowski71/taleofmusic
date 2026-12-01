@@ -47,8 +47,22 @@ const tidy = (value: string) =>
     .replace(/^[\s,;]+|[\s,;]+$/g, "")
     .trim();
 
+/**
+ * Pieces that are not artist names: a bare number ("1, Pig & Dan" written as a list number),
+ * a year or "2023 Kick" / "10 Year Anniversary Remix / …" left from version text.
+ */
+export function isCreditName(name: string): boolean {
+  const value = name.trim();
+  if (!value) return false;
+  if (/^\d{1,4}$/.test(value)) return false;
+  if (/\banniversary\b|\//i.test(value)) return false;
+  if (/^(?:19|20)\d{2}\s+(?:kick|edit|remix|version|rework|remake|mix|anthem|edition)$/i.test(value))
+    return false;
+  return true;
+}
+
 function splitMain(text: string): string[] {
-  return text.split(MAIN_SEPARATORS).map(tidy).filter(Boolean);
+  return text.split(MAIN_SEPARATORS).map(tidy).filter(Boolean).filter(isCreditName);
 }
 
 /**

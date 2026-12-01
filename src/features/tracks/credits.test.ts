@@ -49,3 +49,13 @@ describe("parseRemixCredits", () => {
     expect(parseRemixCredits("")).toEqual([]);
   });
 });
+
+describe("pieces that are not names", () => {
+  it("drops list numbers, years and anniversary labels", () => {
+    expect(parseArtistCredits("1, Pig & Dan").map((c) => c.name)).toEqual(["Pig & Dan"]);
+    expect(parseRemixCredits("2023 Kick Edit")).toEqual([]);
+    expect(parseRemixCredits("10 Year Anniversary Remix / Hard Bass 2026 Remix")).toEqual([]);
+    expect(parseArtistCredits("19:26, Solance").map((c) => c.name)).toEqual(["19:26", "Solance"]);
+    expect(parseArtistCredits("2 Best Enemies").map((c) => c.name)).toEqual(["2 Best Enemies"]);
+  });
+});

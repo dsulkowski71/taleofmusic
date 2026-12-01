@@ -853,3 +853,25 @@ export async function fixOddArtistSets(db: DbExecutor, maxSets = 25): Promise<nu
   }
   return changedRows;
 }
+
+/** Unlinks credits that are not names ("1", "2026", "2023 Kick"…); their pages then hide. */
+export async function dropNonNameCredits(db: DbExecutor): Promise<number> {
+  const { isCreditName } = await import("@/features/tracks/credits");
+  const { rows } = await db.execute<{ id: string; name: string }>(sql`
+    SELECT a.id, a.name FROM artists a
+    WHERE a.visibility = 'published'
+      AND (a.name ~ '^[0-9]{1,4}$' OR a.name ~* 'anniversary' OR a.name LIKE '%/%'
+        OR a.name ~* '^(19|20)[0-9]{2} ')
+    LIMIT 200`);
+  const bad = rows.filter((r) => !isCreditName(r.name));
+  if (bad.length === 0) return 0;
+  await db.delete(trackArtists).where(
+    inArray(
+      trackArtists.artistId,
+      bad.map((b) => b.id),
+    ),
+  );
+  const { refreshArtistPublication } = await import("@/server/catalog/artists");
+  for (const { id } of bad) await refreshArtistPublication(db, id);
+  return bad.length;
+}
