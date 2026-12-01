@@ -56,10 +56,10 @@ export async function fixPerformerNames(db: DbExecutor, limit = 40): Promise<num
 export async function fixSetTitles(db: DbExecutor, limit = 100): Promise<number> {
   const { rows } = await db.execute<{ id: string; title: string }>(sql`
     SELECT id, display_title AS title FROM dj_sets
-    WHERE display_title ~ '^[^-]+\s[A-Z]{2,6}[0-9]{2,5} - '
-       OR display_title ~ '^[^-:]{1,30}:\s[^-]+ - '
-       OR display_title ~* '^[^-]+\s(pres\.?|presents)\s[^-]+ - '
-       OR display_title ~* '^takeover\s'
+    WHERE display_title ~ '^[^-]+\\s[A-Z]{2,6}[0-9]{2,5} - '
+       OR display_title ~ '^[^-:]{1,30}:\\s[^-]+ - '
+       OR display_title ~* '^[^-]+\\s(pres\\.?|presents)\\s[^-]+ - '
+       OR display_title ~* '^takeover\\s'
     LIMIT ${limit}`);
   const { normalizeName } = await import("@/lib/text/normalize");
   let changed = 0;
