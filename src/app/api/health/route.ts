@@ -3,7 +3,21 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
 import { getHealthStatus } from "@/services/health";
+import { readFileSync } from "node:fs";
 import packageJson from "../../../../package.json";
+
+/** Release stamp written by the deploy (lets it check the new build is the one running). */
+let release: string | null | undefined;
+function releaseStamp(): string | null {
+  if (release === undefined) {
+    try {
+      release = readFileSync(".release", "utf8").trim() || null;
+    } catch {
+      release = null;
+    }
+  }
+  return release;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +48,11 @@ export async function GET(request: NextRequest) {
     now: () => new Date(),
     isDatabaseConfigured,
   });
+  const base = { ...health, release: releaseStamp() };
   const body =
     request.nextUrl.searchParams.get("check") === "db"
-      ? { ...health, databaseConnection: await databaseCheck() }
-      : health;
+      ? { ...base, databaseConnection: await databaseCheck() }
+      : base;
 
   return NextResponse.json(body, {
     headers: { "Cache-Control": "no-store" },

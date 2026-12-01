@@ -109,14 +109,24 @@ jobs:
           SCRIPT
           echo "RELEASE=$stamp" >> "$GITHUB_ENV"
 
-      - name: Health check
+      - name: Health check (the new release must be the one running)
+        env:
+          LFTP_PASSWORD: ${{ secrets.SEOHOST_FTP_PASSWORD }}
         run: |
-          for i in $(seq 1 30); do
-            if body=$(curl -fsS --max-time 20 "$SITE/api/health"); then
+          # Passenger sometimes starts the old release while the new one is still unpacking:
+          # then the app is restarted once more.
+          for i in $(seq 1 48); do
+            body=$(curl -fsS --max-time 20 "$SITE/api/health" || true)
+            if echo "$body" | grep -q "\"release\":\"$RELEASE\""; then
               echo "$body"
               exit 0
             fi
+            if [ "$i" = 12 ] || [ "$i" = 30 ]; then
+              echo "Old release still running ($body): restarting the app again"
+              date -u > restart/restart.txt
+              lftp -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate false; open --env-password -u $FTP_USER $FTP_HOST; put restart/restart.txt -o tmp/restart.txt; bye"
+            fi
             sleep 5
           done
-          echo "::error::$SITE/api/health did not answer after the deploy"
+          echo "::error::the new release $RELEASE did not start: $body"
           exit 1

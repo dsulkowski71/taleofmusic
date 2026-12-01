@@ -96,6 +96,9 @@ export function YouTubeDeck({
   const readyRef = useRef(false);
   const onEndRef = useRef(onEnd);
   const doneRef = useRef(false);
+  // Set once the player is really inside this track's part (a just-replaced video can still
+  // report the old time or "ended" for a moment; that must not skip the new track).
+  const armedRef = useRef(false);
   const wantedRef = useRef({ videoId, start, end });
   const volume = useVolume();
   const volumeRef = useRef(volume);
@@ -137,7 +140,7 @@ export function YouTubeDeck({
               player.playVideo();
             },
             onStateChange: (event) => {
-              if (event.data === ENDED && !doneRef.current) {
+              if (event.data === ENDED && armedRef.current && !doneRef.current) {
                 doneRef.current = true;
                 onEndRef.current();
               }
@@ -168,6 +171,7 @@ export function YouTubeDeck({
   useEffect(() => {
     wantedRef.current = { videoId, start, end };
     doneRef.current = false;
+    armedRef.current = false;
     const player = playerRef.current;
     if (!player || !readyRef.current) return;
     player.loadVideoById({
@@ -177,20 +181,25 @@ export function YouTubeDeck({
     });
   }, [videoId, start, end, playKey]);
 
-  // Safety net: some phones skip the "ended" event when an end time is set.
+  // Arms the track once it plays inside its part; safety net for phones that skip "ended".
   useEffect(() => {
-    if (!end) return;
     const timer = window.setInterval(() => {
       const player = playerRef.current;
       if (!player || !readyRef.current || doneRef.current) return;
       const at = player.getCurrentTime();
-      if (at >= end - 0.5 && at < end + 120) {
+      const current = player.getVideoData?.().video_id;
+      if (current && current !== videoId) return;
+      if (!armedRef.current) {
+        if (at >= start - 2 && (!end || at < end - 1)) armedRef.current = true;
+        return;
+      }
+      if (end && at >= end - 0.5 && at < end + 120) {
         doneRef.current = true;
         onEndRef.current();
       }
-    }, 1000);
+    }, 500);
     return () => window.clearInterval(timer);
-  }, [end, playKey]);
+  }, [videoId, start, end, playKey]);
 
   useEffect(() => {
     if (playerRef.current && readyRef.current) applyVolume(playerRef.current, volume);
