@@ -348,6 +348,12 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
   // A radio show or podcast episode: the show is the event, the guest (or host) plays.
   const episode = detectRadioEpisode(title);
   if (episode) {
+    episode.performers =
+      episode.performers
+        .split(/\s+b2b\s+/i)
+        .map((name) => cleanPerformer(name))
+        .filter((name): name is string => Boolean(name))
+        .join(" b2b ") || episode.host;
     result.performers = episode.performers;
     result.occasion.kind = "event";
     result.occasion.event = `${episode.show} ${episode.episode}`;
