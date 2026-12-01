@@ -366,7 +366,12 @@ export async function listPublicArtists(
   limit = 200,
   offset = 0,
 ): Promise<ArtistListItem[]> {
-  const { rows } = await db.execute<{ slug: string; name: string; sets: number; plays: number }>(sql`
+  const { rows } = await db.execute<{
+    slug: string;
+    name: string;
+    sets: number;
+    plays: number;
+  }>(sql`
     SELECT a.slug, a.name,
       (SELECT COUNT(DISTINCT s.id)::int FROM dj_set_artists dsa
         JOIN dj_sets s ON s.id = dsa.dj_set_id AND s.visibility = 'published'
