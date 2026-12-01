@@ -159,7 +159,8 @@ async function createSet(
  * then reads a limited number of uploads (new ones first, then waiting ones due for a recheck).
  */
 /** Reason kept on uploads published before their channel was added: only new sets come in. */
-export const OLDER_UPLOAD = "Older upload: only sets published after the channel was added come in.";
+export const OLDER_UPLOAD =
+  "Older upload: only sets published after the channel was added come in.";
 
 /** Sets aside the backlog queue (uploads found but not read yet) once: only new sets come in. */
 async function setAsideBacklog(db: Database) {
