@@ -81,7 +81,11 @@ export async function autofillPreview(
 export async function autofillFromText(
   db: DbExecutor | null,
   pastedText: string,
-): Promise<{ detected: DetectedDetails; title: string; proposals: ReturnType<typeof parseTracklistFromText> } | null> {
+): Promise<{
+  detected: DetectedDetails;
+  title: string;
+  proposals: ReturnType<typeof parseTracklistFromText>;
+} | null> {
   const proposals = parseTracklistFromText(pastedText, { origin: "description" });
   const title = titleLine(pastedText);
   if (!title || proposals.length < 2) return null;

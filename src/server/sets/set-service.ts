@@ -284,18 +284,19 @@ export async function saveSet(
       ...values,
       durationSeconds: source?.durationSeconds ?? null,
     });
-    if (source) await tx.insert(setSources).values({
-      djSetId: setId,
-      platform: source.platform,
-      externalId: source.externalId,
-      url: source.canonicalUrl,
-      originalTitle: source.title,
-      originalDescription: source.description,
-      thumbnailUrl: source.thumbnailUrl,
-      durationSeconds: source.durationSeconds,
-      uploadedAt: source.uploadedAt ? new Date(source.uploadedAt) : null,
-      fetchedAt: source.title ? new Date() : null,
-    });
+    if (source)
+      await tx.insert(setSources).values({
+        djSetId: setId,
+        platform: source.platform,
+        externalId: source.externalId,
+        url: source.canonicalUrl,
+        originalTitle: source.title,
+        originalDescription: source.description,
+        thumbnailUrl: source.thumbnailUrl,
+        durationSeconds: source.durationSeconds,
+        uploadedAt: source.uploadedAt ? new Date(source.uploadedAt) : null,
+        fetchedAt: source.title ? new Date() : null,
+      });
     const stats = await replacePerformersAndEntries(tx, setId, form);
     await refreshCatalog(tx, setId);
     return { ok: true, setId, ...stats };
