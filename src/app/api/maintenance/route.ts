@@ -4,7 +4,7 @@ import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
 import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
 import { pickSetsToRelease } from "@/server/seo/index-release";
-import { fixIdTitledRows, fixNumberedArtistRows } from "@/server/catalog/tracks";
+import { fixIdTitledRows, fixNumberedArtistRows, fixOddArtistSets } from "@/server/catalog/tracks";
 import { refreshSetPages } from "@/server/sets/set-service";
 import { purgeViewTraces } from "@/server/engagement/engagement";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";
@@ -67,7 +67,10 @@ export async function POST(request: NextRequest) {
   // Rows whose artist still holds a track number and time ("01 00:01 Artist").
   let fixedRows = 0;
   try {
-    fixedRows = (await fixNumberedArtistRows(db)) + (await fixIdTitledRows(db));
+    fixedRows =
+      (await fixNumberedArtistRows(db)) +
+      (await fixIdTitledRows(db)) +
+      (await fixOddArtistSets(db));
   } catch (error) {
     console.error("[maintenance] numbered artists", error);
   }

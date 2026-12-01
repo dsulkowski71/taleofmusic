@@ -15,7 +15,7 @@ import { evaluateTrackPage } from "@/features/artists/seo";
 import { parseArtistCredits, parseRemixCredits, type CreditRole } from "@/features/tracks/credits";
 import { normalizeName } from "@/lib/text/normalize";
 import { slugify, slugSchema } from "@/lib/validation/common";
-import { splitVersion, stripLabel } from "@/features/set-editor/tracklist-parser";
+import { repairArtists, splitVersion, stripLabel } from "@/features/set-editor/tracklist-parser";
 import {
   artists,
   djSets,
@@ -763,4 +763,93 @@ export async function fixIdTitledRows(db: DbExecutor, limit = 300): Promise<numb
     for (const { id } of credited) await refreshArtistPublication(db, id);
   }
   return rows.length;
+}
+
+/**
+ * Sets whose rows have artists like "07:43" or "1 CHARMUR" (a time or track number read as the
+ * artist): every row of the set is checked together, fixed rows get the right track, and the
+ * wrong track and artist pages lose their plays and hide.
+ */
+export async function fixOddArtistSets(db: DbExecutor, maxSets = 25): Promise<number> {
+  const { rows: sets } = await db.execute<{ id: string }>(sql`
+    SELECT id FROM (
+      SELECT DISTINCT dj_set_id AS id FROM tracklist_entries
+      WHERE raw_artist ~ '^[\\[(]?([0-9]{1,2}:)?[0-9]{1,3}:[0-9]{2}[\\])]?$'
+         OR raw_artist ~ '^[0-9]{1,3}\\s+\\S'
+    ) odd
+    ORDER BY random()
+    LIMIT ${maxSets * 4}`);
+  let changedRows = 0;
+  let handled = 0;
+  for (const { id } of sets) {
+    if (handled >= maxSets) break;
+    const entries = await db
+      .select({
+        id: tracklistEntries.id,
+        trackId: tracklistEntries.trackId,
+        artist: tracklistEntries.rawArtist,
+        title: tracklistEntries.rawTitle,
+        version: tracklistEntries.rawVersion,
+        startSeconds: tracklistEntries.startSeconds,
+        identification: tracklistEntries.identification,
+      })
+      .from(tracklistEntries)
+      .where(eq(tracklistEntries.djSetId, id))
+      .orderBy(asc(tracklistEntries.position));
+    const copies = entries.map((e) => ({ ...e }));
+    if (repairArtists(copies) === 0) continue;
+    handled += 1;
+    const oldTracks = new Set<string>();
+    const touched = new Set<string>();
+    for (let i = 0; i < entries.length; i += 1) {
+      const before = entries[i]!;
+      const after = copies[i]!;
+      if (
+        before.artist === after.artist &&
+        before.title === after.title &&
+        before.startSeconds === after.startSeconds
+      )
+        continue;
+      changedRows += 1;
+      if (before.trackId) oldTracks.add(before.trackId);
+      let trackId: string | null = null;
+      if (after.artist && after.title && after.identification !== "unidentified") {
+        trackId = (
+          await resolveTrack(db, {
+            artist: after.artist,
+            title: stripLabel(after.title),
+            version: after.version ? stripLabel(after.version) : null,
+          })
+        ).trackId;
+        touched.add(trackId);
+      }
+      await db
+        .update(tracklistEntries)
+        .set({
+          rawArtist: after.artist,
+          rawTitle: after.title,
+          rawVersion: after.version,
+          startSeconds: after.startSeconds,
+          trackId,
+          identification:
+            after.identification === "unidentified"
+              ? "unidentified"
+              : before.identification === "identified" && trackId
+                ? "identified"
+                : "proposed",
+        })
+        .where(eq(tracklistEntries.id, before.id));
+    }
+    for (const trackId of new Set([...oldTracks, ...touched]))
+      await refreshTrackPublication(db, trackId);
+    if (oldTracks.size > 0) {
+      const credited = await db
+        .selectDistinct({ id: trackArtists.artistId })
+        .from(trackArtists)
+        .where(inArray(trackArtists.trackId, [...oldTracks]));
+      const { refreshArtistPublication } = await import("@/server/catalog/artists");
+      for (const { id: artistId } of credited) await refreshArtistPublication(db, artistId);
+    }
+  }
+  return changedRows;
 }

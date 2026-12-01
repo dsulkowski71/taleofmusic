@@ -278,11 +278,65 @@ export function parseTracklistFromText(
     );
     if (proposal) proposals.push(proposal);
   });
+  repairArtists(proposals);
   const tracks = proposals.filter((p) => p.artist && p.title).length;
   const ids = proposals.filter((p) => p.identification === "unidentified").length;
   return tracks + ids >= MIN_TRACKS_FOR_TRACKLIST || (resolved.lenient && proposals.length > 0)
     ? proposals
     : [];
+}
+
+const ONLY_TIME = new RegExp(String.raw`^[\[(]?(${TIMESTAMP})[\])]?$`);
+const LEADING_NUMBER = /^(\d{1,3})\s+(?=\S)/;
+
+/** Artist/title pair as read back from stored rows, fixed by {@link repairArtists}. */
+export type ArtistRow = {
+  startSeconds: number | null;
+  artist: string | null;
+  title: string | null;
+  version: string | null;
+  identification: "proposed" | "unidentified" | "identified";
+};
+
+/**
+ * Fixes artists that are really something else, across one tracklist (rows change in place):
+ * - "07:43" with the title "Artist - Title": the time went into the artist;
+ * - "1 CHARMUR", "2 Fenrick"…: track numbers left before the artist (only when several rows
+ *   carry rising numbers, so "070 Shake" or "10 Cees" alone stay as they are).
+ * Returns how many rows changed.
+ */
+export function repairArtists(rows: ArtistRow[]): number {
+  let changed = 0;
+  for (const row of rows) {
+    const time = row.artist ? ONLY_TIME.exec(row.artist.trim()) : null;
+    if (!time) continue;
+    const separator = row.title ? ARTIST_TITLE.exec(row.title) : null;
+    row.startSeconds ??= parseTimestamp(time[1]!);
+    if (separator && row.title) {
+      const artist = clean(row.title.slice(0, separator.index));
+      const split = splitVersion(clean(row.title.slice(separator.index + separator[0].length)));
+      row.artist = isIdValue(artist) ? null : artist;
+      row.title = split.title && !isIdValue(split.title) ? split.title : null;
+      row.version = split.version ?? row.version;
+    } else {
+      row.artist = null;
+    }
+    if (!row.artist || !row.title) row.identification = "unidentified";
+    changed += 1;
+  }
+  const numbered = rows
+    .map((row, index) => ({ row, index, match: row.artist ? LEADING_NUMBER.exec(row.artist) : null }))
+    .filter((n) => n.match !== null);
+  const numbers = numbered.map((n) => Number(n.match![1]));
+  const rising = numbers.every((n, i) => i === 0 || n >= numbers[i - 1]!);
+  const distinct = new Set(numbers).size;
+  if (numbered.length >= 4 && rising && distinct >= numbered.length * 0.8) {
+    for (const { row, match } of numbered) {
+      row.artist = row.artist!.slice(match![0].length).trim();
+      changed += 1;
+    }
+  }
+  return changed;
 }
 
 /** How useful a parsed tracklist is — used to pick the best of several sources. */

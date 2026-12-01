@@ -229,3 +229,26 @@ describe("parseTracklistFromText — tracklists as people write them on YouTube"
     ]);
   });
 });
+
+describe("artists that are really a time or a track number", () => {
+  it("moves a time out of the artist", () => {
+    const parsed = parseTracklistFromText(
+      ["▶00:00 - Hard Bass 2026 - Intro", "▶01:42 - Warface & Frequencerz - Menace"].join("\n"),
+    );
+    expect(parsed[1]).toMatchObject({ startSeconds: 102, artist: "Warface & Frequencerz", title: "Menace" });
+  });
+
+  it("drops rising track numbers before the artist but keeps names that start with a number", () => {
+    const parsed = parseTracklistFromText(
+      [
+        "0:32 1 CHARMUR - Touch Me",
+        "3:10 2 CIElll - To Pieces",
+        "6:00 3 Fenrick - Dance Is Math",
+        "9:00 4 070 Shake - Cocoon",
+      ].join("\n"),
+    );
+    expect(parsed.map((p) => p.artist)).toEqual(["CHARMUR", "CIElll", "Fenrick", "070 Shake"]);
+    const names = parseTracklistFromText(["00:00 070 Shake - Cocoon", "03:00 10 Cees - Pluto"].join("\n"));
+    expect(names.map((p) => p.artist)).toEqual(["070 Shake", "10 Cees"]);
+  });
+});
