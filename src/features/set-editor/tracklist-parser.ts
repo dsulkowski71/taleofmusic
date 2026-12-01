@@ -325,7 +325,11 @@ export function repairArtists(rows: ArtistRow[]): number {
     changed += 1;
   }
   const numbered = rows
-    .map((row, index) => ({ row, index, match: row.artist ? LEADING_NUMBER.exec(row.artist) : null }))
+    .map((row, index) => ({
+      row,
+      index,
+      match: row.artist ? LEADING_NUMBER.exec(row.artist) : null,
+    }))
     .filter((n) => n.match !== null);
   const numbers = numbered.map((n) => Number(n.match![1]));
   const rising = numbers.every((n, i) => i === 0 || n >= numbers[i - 1]!);
