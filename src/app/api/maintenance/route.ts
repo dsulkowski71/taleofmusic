@@ -6,7 +6,10 @@ import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
 import { pickSetsToRelease } from "@/server/seo/index-release";
 import {
   dropNonNameCredits,
-  fixIdTitledRows, fixNumberedArtistRows, fixOddArtistSets } from "@/server/catalog/tracks";
+  fixIdTitledRows,
+  fixNumberedArtistRows,
+  fixOddArtistSets,
+} from "@/server/catalog/tracks";
 import { refreshSetPages } from "@/server/sets/set-service";
 import { purgeViewTraces } from "@/server/engagement/engagement";
 import { purgeExpiredYoutubeData } from "@/server/maintenance/platform-data";

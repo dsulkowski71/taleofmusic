@@ -56,7 +56,9 @@ export function isCreditName(name: string): boolean {
   if (!value) return false;
   if (/^\d{1,4}$/.test(value)) return false;
   if (/\banniversary\b|\//i.test(value)) return false;
-  if (/^(?:19|20)\d{2}\s+(?:kick|edit|remix|version|rework|remake|mix|anthem|edition)$/i.test(value))
+  if (
+    /^(?:19|20)\d{2}\s+(?:kick|edit|remix|version|rework|remake|mix|anthem|edition)$/i.test(value)
+  )
     return false;
   return true;
 }
