@@ -158,6 +158,19 @@ async function createSet(
  * One round: lists the newest uploads of the sources checked longest ago, remembers the new ones,
  * then reads a limited number of uploads (new ones first, then waiting ones due for a recheck).
  */
+/** Reason kept on uploads published before their channel was added: only new sets come in. */
+export const OLDER_UPLOAD = "Older upload: only sets published after the channel was added come in.";
+
+/** Sets aside the backlog queue (uploads found but not read yet) once: only new sets come in. */
+async function setAsideBacklog(db: Database) {
+  await db.execute(sql`
+    UPDATE found_sets f SET status = 'skipped', reason = ${OLDER_UPLOAD}
+    FROM watch_sources w
+    WHERE f.source_id = w.id AND f.status IN ('new', 'waiting')
+      AND f.found_at < w.created_at + interval '2 days'
+      AND f.found_at < '2026-12-01T18:00:00Z'`);
+}
+
 export async function runDiscovery(
   db: Database,
   deps: DiscoveryDeps,
@@ -184,6 +197,7 @@ export async function runDiscovery(
     report.errors.push("Loading from platforms is switched off.");
     return report;
   }
+  await setAsideBacklog(db);
 
   const sources = await db
     .select()
@@ -208,12 +222,8 @@ export async function runDiscovery(
     let uploads: Upload[] = [];
     let error: string | null = null;
     try {
-      // First look at a channel: its last 50 uploads, to fill the site; after that the last 15.
-      uploads = await latestUploads(
-        source,
-        { youtubeApiKey: deps.youtubeApiKey },
-        source.lastCheckedAt ? 15 : 50,
-      );
+      // Only new uploads count: the latest 15 are enough to see what came out since last time.
+      uploads = await latestUploads(source, { youtubeApiKey: deps.youtubeApiKey }, 15);
     } catch (e) {
       error = e instanceof ListingError ? e.message : "Couldn't read this source right now.";
       if (!(e instanceof ListingError)) console.error("[discovery] listing", e);
@@ -241,7 +251,27 @@ export async function runDiscovery(
     const knownIds = new Set(known.map((k) => k.externalId));
     for (const { upload, key } of candidates) {
       if (knownIds.has(key.id)) continue;
-      const skip = notASetReason(upload);
+      // Uploads from before the channel was added (or with no date) are not taken in.
+      const isNew = upload.publishedAt !== null && upload.publishedAt >= source.createdAt;
+      const skip = isNew ? notASetReason(upload) : OLDER_UPLOAD;
+      if (isNew && !skip) {
+        // Put back an upload that an earlier cleanup set aside as old.
+        const revived = await db
+          .update(foundSets)
+          .set({ status: "new", reason: null, readAfter: firstReadAt(upload.publishedAt) })
+          .where(
+            and(
+              eq(foundSets.platform, key.platform),
+              eq(foundSets.externalId, key.id),
+              eq(foundSets.reason, OLDER_UPLOAD),
+            ),
+          )
+          .returning({ id: foundSets.id });
+        if (revived.length > 0) {
+          report.found += 1;
+          continue;
+        }
+      }
       const inserted = await db
         .insert(foundSets)
         .values({
