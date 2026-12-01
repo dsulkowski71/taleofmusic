@@ -26,6 +26,22 @@ function authorized(request: NextRequest): boolean {
 export async function GET(request: NextRequest) {
   if (!authorized(request)) return new NextResponse("Not found", { status: 404 });
   const url = request.nextUrl.searchParams.get("url");
+  if (url === "odd-artists" && isDatabaseConfigured()) {
+    // Artist names that look like times or numbers, with the rows they came from.
+    const { rows } = await getDb().execute(sql`
+      SELECT a.name, e.raw_artist, e.raw_title, e.raw_version, e.start_seconds, e.position,
+        s.slug AS set_slug
+      FROM artists a
+      JOIN track_artists ta ON ta.artist_id = a.id
+      JOIN tracklist_entries e ON e.track_id = ta.track_id
+      JOIN dj_sets s ON s.id = e.dj_set_id
+      WHERE a.name ~ '^[0-9]' AND a.visibility = 'published'
+      ORDER BY a.name LIMIT 150`);
+    const { rows: total } = await getDb().execute(
+      sql`SELECT COUNT(*)::int AS n FROM artists WHERE name ~ '^[0-9]' AND visibility = 'published'`,
+    );
+    return NextResponse.json({ total, rows });
+  }
   if (url) {
     const trace: ImportTrace = {
       commentCount: 0,
