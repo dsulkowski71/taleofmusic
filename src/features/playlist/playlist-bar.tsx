@@ -13,10 +13,12 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { seekEmbed, watchProgress, youtubeFrom } from "@/features/player/seek";
+import { useEffect, useMemo, useRef } from "react";
+import { seekEmbed, watchProgress } from "@/features/player/seek";
 import { useEmbedVolume, VolumeControl } from "@/features/player/volume";
 import { usePlaylist, type PlaylistItem } from "@/features/playlist/playlist";
+import { YouTubeDeck, youtubeIdOf } from "@/features/playlist/youtube-deck";
+import { useKeepAwake, useMediaSession } from "@/features/playlist/device";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { cn } from "@/lib/utils";
 
@@ -41,20 +43,21 @@ function PlaylistFrame({
   useEffect(() => {
     onEndRef.current = onEnd;
   });
-  const source = item.sources[0]!;
+  const source = item.sources.find((s) => s.platform === "youtube") ?? item.sources[0]!;
   const platform = source.platform;
+  const videoId = platform === "youtube" ? youtubeIdOf(source.embedUrl) : null;
   useEffect(() => {
-    if (!frameRef.current || (platform !== "mixcloud" && platform !== "soundcloud")) return;
+    if (!frameRef.current || videoId || (platform !== "mixcloud" && platform !== "soundcloud"))
+      return;
     seekEmbed(platform, frameRef.current, item.seconds).catch(() => {
       // Keeps playing from the start; the visitor can still seek in the embed.
     });
-  }, [platform, item.seconds, n]);
-  const src = platform === "youtube" ? youtubeFrom(source.embedUrl, item.seconds) : source.embedUrl;
+  }, [platform, videoId, item.seconds, n]);
   // When the next track of the set starts, the playlist moves on to its own next track.
   useEffect(() => {
     const iframe = frameRef.current;
     const end = item.endSeconds;
-    if (!iframe || !end) return;
+    if (!iframe || !end || videoId) return;
     let done = false;
     return watchProgress(platform, iframe, (seconds) => {
       if (!done && seconds >= end - 0.5 && seconds < end + 120) {
@@ -62,13 +65,25 @@ function PlaylistFrame({
         onEndRef.current();
       }
     });
-  }, [platform, item.endSeconds, item.id, n]);
-  useEmbedVolume(frameRef, platform, `${item.id}-${n}`);
+  }, [platform, videoId, item.endSeconds, item.id, n]);
+  useEmbedVolume(frameRef, videoId ? undefined : platform, `${item.id}-${n}`);
+  if (videoId) {
+    return (
+      <YouTubeDeck
+        videoId={videoId}
+        start={item.seconds}
+        end={item.endSeconds ?? null}
+        playKey={`${item.id}-${n}`}
+        title={`${item.label} in ${item.setTitle} on YouTube`}
+        onEnd={onEnd}
+      />
+    );
+  }
   return (
     <iframe
       ref={frameRef}
       key={`${item.id}-${n}`}
-      src={src}
+      src={source.embedUrl}
       title={`${item.label} in ${item.setTitle} on ${source.platformName}`}
       className={cn("block rounded-lg border-0 bg-black", frameClass[platform])}
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
@@ -105,6 +120,7 @@ export function PlaylistBar() {
     remove,
     move,
     clear,
+    setEnd,
   } = usePlaylist();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -117,21 +133,67 @@ export function PlaylistBar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
 
+  const current = playing !== null ? items[playing] : undefined;
+  useKeepAwake(current !== undefined);
+  // Older playlists don't know where a track ends: ask once, so they move on by themselves.
+  const needsEnd = current && !current.endSeconds ? current : null;
+  useEffect(() => {
+    if (!needsEnd) return;
+    let cancelled = false;
+    fetch(`/api/moment-end?set=${encodeURIComponent(needsEnd.setSlug)}&t=${needsEnd.seconds}`)
+      .then((response) => response.json() as Promise<{ end?: number | null }>)
+      .then((data) => {
+        if (!cancelled && typeof data.end === "number") setEnd(needsEnd.id, data.end);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [needsEnd, setEnd]);
+  const videoId = current ? youtubeIdOf(current.sources[0]?.embedUrl ?? "") : null;
+  const sessionTrack = useMemo(
+    () =>
+      current
+        ? {
+            title: current.label,
+            artist: current.setTitle,
+            artwork: videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null,
+          }
+        : null,
+    [current, videoId],
+  );
+  const sessionControls = useMemo(() => ({ next, previous }), [next, previous]);
+  useMediaSession(sessionTrack, sessionControls);
+
   const total = lists.reduce((sum, list) => sum + list.items.length, 0);
   if (total === 0 && lists.length === 1) return null;
-  const current = playing !== null ? items[playing] : undefined;
 
   return (
     <>
       {/* Room at the end of the page so the bar never covers the footer. */}
       <div aria-hidden="true" className="h-16" />
+      {current ? (
+        // The player stays on screen (YouTube's rules, and phones only keep playing a player
+        // they can see): large above the open list, small in the corner when it is closed.
+        <div
+          className={cn(
+            "fixed right-0 bottom-16 z-50 rounded-t-lg bg-black p-2 shadow-2xl transition-[width] motion-reduce:transition-none sm:right-4",
+            open ? "w-[min(100vw,26rem)]" : "w-64",
+          )}
+        >
+          <PlaylistFrame item={current} n={n} onEnd={next} />
+        </div>
+      ) : null}
       <div
         ref={panelRef}
         id="playlist-panel"
         role="region"
         aria-label="Playlists"
         className={cn(
-          "fixed right-0 bottom-16 z-40 flex max-h-[calc(100vh-6rem)] w-full flex-col rounded-t-xl border border-border bg-card shadow-2xl transition-transform motion-reduce:transition-none sm:right-4 sm:w-[26rem]",
+          "fixed right-0 z-40 flex max-h-[calc(100vh-6rem)] w-[min(100vw,26rem)] flex-col rounded-t-xl border border-border bg-card shadow-2xl transition-transform motion-reduce:transition-none sm:right-4",
+          current && open
+            ? "bottom-[calc(4rem+min(100vw,26rem)*9/16+1rem)] max-h-[calc(100vh-6rem-min(100vw,26rem)*9/16)]"
+            : "bottom-16",
           // Hidden, not removed: the embed keeps playing while the panel is closed.
           open ? "translate-y-0" : "invisible translate-y-[calc(100%+4rem)]",
         )}
@@ -205,12 +267,6 @@ export function PlaylistBar() {
             ) : null}
           </div>
         </div>
-        {current ? (
-          <div className="border-b border-border bg-black p-3">
-            <PlaylistFrame item={current} n={n} onEnd={next} />
-            <VolumeControl tone="dark" className="mt-2 text-white" />
-          </div>
-        ) : null}
         <ol className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
           {items.map((item, index) => {
             const active = index === playing;
@@ -287,7 +343,8 @@ export function PlaylistBar() {
         </ol>
         <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
           Saved in this browser. Each track plays from its moment in the DJ set and the next one
-          starts when it ends.
+          starts by itself. On a phone the screen stays on while it plays; if the first track
+          doesn&apos;t start, tap the video once.
         </p>
       </div>
 

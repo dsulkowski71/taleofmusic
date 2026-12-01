@@ -52,6 +52,8 @@ type PlaylistApi = {
   remove: (id: string, listId?: string) => void;
   move: (id: string, by: -1 | 1) => void;
   clear: () => void;
+  /** Stores where an item's part of the set ends (looked up for older playlists). */
+  setEnd: (id: string, end: number) => void;
   playAt: (index: number) => void;
   next: () => void;
   previous: () => void;
@@ -316,6 +318,14 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
         updateList(active.id, () => []);
         setPlaying(null);
       },
+      setEnd: (id, end) =>
+        store.set((s) => ({
+          ...s,
+          lists: s.lists.map((l) => ({
+            ...l,
+            items: l.items.map((i) => (i.id === id && end > i.seconds ? { ...i, endSeconds: end } : i)),
+          })),
+        })),
       playAt,
       next: () => {
         if (playing !== null && playing < items.length - 1) playAt(playing + 1);
