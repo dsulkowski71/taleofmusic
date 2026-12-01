@@ -1,6 +1,7 @@
 import { detectGenres, genreName, type GenreSlug } from "@/features/genres/genres";
 import { normalizeName } from "../../lib/text/normalize";
 import { KNOWN_ARTISTS } from "./known-artists";
+import { cleanPerformer } from "./schema";
 import { RADIO_SHOWS } from "./radio-shows";
 
 /**
@@ -385,7 +386,15 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     result.found.push(`performers “${channelArtist}” (channel)`);
   }
 
-  if (result.performers) result.performers = spellArtists(result.performers);
+  if (result.performers) {
+    // "Team Green: Atmozfears", "Nicky Romero PRR715", "Loudness 2026" (an event): names only.
+    result.performers = result.performers
+      .split(/\s+b2b\s+/i)
+      .map((name) => cleanPerformer(name))
+      .filter((name): name is string => Boolean(name))
+      .join(" b2b ");
+    if (result.performers) result.performers = spellArtists(result.performers);
+  }
 
   const restText = rest.join(" | ");
   const textDate = findDate(title) ?? findDate(description);

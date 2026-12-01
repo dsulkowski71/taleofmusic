@@ -26,7 +26,7 @@ jobs:
     env:
       LIVE_URL: https://taleofmusic.com
       # Switch to "true" together with SITE_INDEXABLE on the server.
-      LIVE_EXPECT_INDEXABLE: "false"
+      LIVE_EXPECT_INDEXABLE: "true"
     steps:
       - uses: actions/checkout@v5
 

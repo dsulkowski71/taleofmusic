@@ -5,6 +5,7 @@ import {
   saveSetSchema,
   setFormSchema,
   splitPerformers,
+  cleanPerformer,
 } from "@/features/set-editor/schema";
 
 const entry = {
@@ -173,5 +174,19 @@ describe("occasion", () => {
         occasion: { ...occasion, venue: "Ziggo Dome", country: "NL" },
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("performer names read from set titles", () => {
+  it("keeps the artist and drops what isn't", () => {
+    expect(cleanPerformer("Team Green: Atmozfears")).toBe("Atmozfears");
+    expect(cleanPerformer("Ran-D pres. Resonance")).toBe("Ran-D");
+    expect(cleanPerformer("takeover Paul Denton")).toBe("Paul Denton");
+    expect(cleanPerformer("Nicky Romero PRR715")).toBe("Nicky Romero");
+    expect(cleanPerformer("Armin van Buuren #1200")).toBe("Armin van Buuren");
+    expect(cleanPerformer("Loudness 2026")).toBeNull();
+    expect(cleanPerformer("19:26")).toBe("19:26");
+    expect(cleanPerformer("070 Shake")).toBe("070 Shake");
+    expect(cleanPerformer("Above & Beyond")).toBe("Above & Beyond");
   });
 });

@@ -4,6 +4,7 @@ import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
 import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
 import { pickSetsToRelease } from "@/server/seo/index-release";
+import { fixPerformerNames } from "@/server/catalog/performer-cleanup";
 import {
   dropNonNameCredits,
   fixIdTitledRows,
@@ -76,7 +77,8 @@ export async function POST(request: NextRequest) {
       (await fixNumberedArtistRows(db)) +
       (await fixIdTitledRows(db)) +
       (await fixOddArtistSets(db)) +
-      (await dropNonNameCredits(db));
+      (await dropNonNameCredits(db)) +
+      (await fixPerformerNames(db));
   } catch (error) {
     console.error("[maintenance] numbered artists", error);
   }

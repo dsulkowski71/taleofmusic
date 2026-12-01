@@ -238,8 +238,42 @@ export type SaveSetInput = z.infer<typeof saveSetSchema>;
 export function splitPerformers(value: string): string[] {
   return value
     .split(/,|\s+b2b\s+/i)
-    .map((name) => name.trim())
-    .filter(Boolean);
+    .map((name) => cleanPerformer(name))
+    .filter((name): name is string => Boolean(name));
+}
+
+/**
+ * A performer name as read from a set title, without what isn't the artist:
+ * "Team Green: Atmozfears" → "Atmozfears", "Ran-D pres. Resonance" → "Ran-D",
+ * "takeover Paul Denton" → "Paul Denton", "Nicky Romero PRR715" → "Nicky Romero",
+ * "Armin van Buuren #1200" → "Armin van Buuren". An event or show name ("Loudness 2026",
+ * "New Year's Rehab 2026") is not a performer: null.
+ */
+export function cleanPerformer(raw: string): string | null {
+  let name = raw.replace(/\s+/g, " ").trim();
+  // "Team Green: Atmozfears", "Guest: Someone"
+  const colon = /^([^:]{1,30}):\s*(.+)$/.exec(name);
+  if (
+    colon &&
+    colon[1]!.split(" ").length <= 3 &&
+    /\p{L}/u.test(colon[1]!) &&
+    /\p{L}/u.test(colon[2]!)
+  )
+    name = colon[2]!;
+  // "Ran-D pres. Resonance", "Armin van Buuren presents A State Of Trance"
+  name = name.replace(/\s+(?:pres\.?|presents|present)\s+.+$/i, "");
+  // "takeover Paul Denton", "guest mix by …"
+  name = name.replace(/^(?:takeover|guest\s*mix(?:\s+by)?|mixed\s+by|hosted\s+by|by)\s+/i, "");
+  name = name.replace(/\s+(?:takeover|guest\s*mix)$/i, "");
+  // Episode codes and numbers: "PRR715", "ASOT 1200", "#715", "Ep. 12", "Episode 340"
+  name = name
+    .replace(/\s+(?:#\s?\d{1,5}|(?:ep\.?|episode)\s*\d{1,5})$/i, "")
+    .replace(/\s+[A-Z]{2,6}\d{2,5}$/, "")
+    .trim();
+  if (!name) return null;
+  // Ends with a year: an event or a show edition, not an artist.
+  if (/\b(?:19|20)\d{2}$/.test(name)) return null;
+  return name;
 }
 
 export function isValidDate(value: string): boolean {
