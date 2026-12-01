@@ -79,7 +79,9 @@ export default async function ArtistsPage({ searchParams }: Props) {
                 {artist.name}
               </Link>
               <span className="tabular shrink-0 text-sm text-muted-foreground">
-                {artist.sets} {artist.sets === 1 ? "set" : "sets"}
+                {artist.sets > 0
+                  ? `${artist.sets} ${artist.sets === 1 ? "set" : "sets"}`
+                  : `${artist.plays} ${artist.plays === 1 ? "play" : "plays"}`}
               </span>
             </li>
           ))}

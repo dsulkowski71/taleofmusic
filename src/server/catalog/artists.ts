@@ -355,30 +355,31 @@ export async function getPublicArtistBySlug(
   };
 }
 
-export type ArtistListItem = { slug: string; name: string; sets: number };
+export type ArtistListItem = { slug: string; name: string; sets: number; plays: number };
 
+/**
+ * Public artist list: DJs with the most sets first, then producers by how often their tracks
+ * were played (alphabetical order put numbers and odd names on top).
+ */
 export async function listPublicArtists(
   db: DbExecutor,
   limit = 200,
   offset = 0,
 ): Promise<ArtistListItem[]> {
-  const rows = await db
-    .select({
-      slug: artists.slug,
-      name: artists.name,
-      sets: sql<number>`count(distinct ${djSets.id}) filter (where ${djSets.visibility} = 'published')`.mapWith(
-        Number,
-      ),
-    })
-    .from(artists)
-    .leftJoin(djSetArtists, eq(djSetArtists.artistId, artists.id))
-    .leftJoin(djSets, eq(djSets.id, djSetArtists.djSetId))
-    .where(eq(artists.visibility, "published"))
-    .groupBy(artists.id)
-    .orderBy(asc(artists.nameNormalized), asc(artists.id))
-    .limit(limit)
-    .offset(offset);
-  return rows;
+  const { rows } = await db.execute<{ slug: string; name: string; sets: number; plays: number }>(sql`
+    SELECT a.slug, a.name,
+      (SELECT COUNT(DISTINCT s.id)::int FROM dj_set_artists dsa
+        JOIN dj_sets s ON s.id = dsa.dj_set_id AND s.visibility = 'published'
+        WHERE dsa.artist_id = a.id) AS sets,
+      (SELECT COUNT(*)::int FROM track_artists ta
+        JOIN tracklist_entries e ON e.track_id = ta.track_id AND e.identification <> 'unidentified'
+        JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
+        WHERE ta.artist_id = a.id) AS plays
+    FROM artists a
+    WHERE a.visibility = 'published'
+    ORDER BY sets DESC, plays DESC, a.name_normalized ASC, a.id ASC
+    LIMIT ${limit} OFFSET ${offset}`);
+  return rows.map((r) => ({ ...r, sets: Number(r.sets), plays: Number(r.plays) }));
 }
 
 export async function listIndexableArtists(
