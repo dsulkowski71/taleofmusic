@@ -10,7 +10,13 @@ import type { DbExecutor } from "@/server/db/types";
  * and the wrong artist pages lose their sets and hide. Returns how many set links changed.
  */
 export async function fixPerformerNames(db: DbExecutor, limit = 40): Promise<number> {
-  const { rows } = await db.execute<{ set_id: string; artist_id: string; name: string; position: number; role: string }>(sql`
+  const { rows } = await db.execute<{
+    set_id: string;
+    artist_id: string;
+    name: string;
+    position: number;
+    role: string;
+  }>(sql`
     SELECT dsa.dj_set_id AS set_id, a.id AS artist_id, a.name, dsa.position, dsa.role::text AS role
     FROM dj_set_artists dsa JOIN artists a ON a.id = dsa.artist_id
     WHERE a.name ~ ':' OR a.name ~* '\\s(pres\\.?|presents|present)\\s' OR a.name ~* '^(takeover|guest\\s*mix|mixed by|hosted by|by)\\s'
