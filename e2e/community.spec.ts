@@ -69,7 +69,11 @@ test("add tracks to my playlist and keep listening on other pages", async ({ pag
   await page.getByRole("button", { name: "Play the playlist" }).click();
   const panel = page.getByRole("region", { name: "Playlists" });
   await page.getByRole("button", { name: /My playlist/ }).click();
-  await expect(panel.locator("iframe")).toHaveAttribute("src", /mixcloud\.com\/widget/);
+  // The player sits just above the list (in the corner when the list is closed).
+  await expect(page.locator('iframe[title*="on Mixcloud"]')).toHaveAttribute(
+    "src",
+    /mixcloud\.com\/widget/,
+  );
   await panel.getByRole("button", { name: "Move Opener – First Tune up" }).click();
   await expect(panel.getByRole("listitem").first()).toContainText("Opener – First Tune");
   // The playlist is kept in this browser.
