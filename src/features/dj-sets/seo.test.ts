@@ -165,6 +165,15 @@ describe("evaluateSetIndexability", () => {
     entries: named,
   };
 
+  it("indexes a set without a recording when 10 tracks are named", () => {
+    const ten = Array.from({ length: 10 }, (_, i) => ({
+      artist: `A${i}`,
+      title: `T${i}`,
+      identification: "proposed",
+    }));
+    expect(evaluateSetIndexability({ ...good, sourceCount: 0, entries: ten }).indexable).toBe(true);
+  });
+
   it("indexes a published set with performer, source and at least 5 named tracks", () => {
     expect(evaluateSetIndexability(good)).toEqual({ indexable: true, reasons: [] });
   });

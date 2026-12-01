@@ -73,3 +73,24 @@ export async function autofillPreview(
   });
   return { ...result, detected };
 }
+
+/**
+ * Name and tracklist pasted without any link: the same reading as for a link (performers,
+ * festival, date, genres, tracks), only from the text. Null when there is no name or tracklist.
+ */
+export async function autofillFromText(
+  db: DbExecutor | null,
+  pastedText: string,
+): Promise<{ detected: DetectedDetails; title: string; proposals: ReturnType<typeof parseTracklistFromText> } | null> {
+  const proposals = parseTracklistFromText(pastedText, { origin: "description" });
+  const title = titleLine(pastedText);
+  if (!title || proposals.length < 2) return null;
+  const detected = detectSetDetails({
+    title,
+    description: pastedText,
+    knownFestivals: db ? await catalogueFestivals(db) : [],
+    recordedOn: null,
+    channelArtist: null,
+  });
+  return { detected, title, proposals };
+}

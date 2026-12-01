@@ -59,13 +59,12 @@ export function AddSetForm({ url, compact = false }: { url?: string; compact?: b
       ) : (
         <div className="flex flex-col gap-2">
           <label htmlFor={`${id}-url`} className="text-sm font-semibold">
-            Link to the set
+            Link to the set (if there is one)
           </label>
           <input
             id={`${id}-url`}
             name="url"
             type="url"
-            required
             inputMode="url"
             placeholder="https://www.youtube.com/watch?v=… · soundcloud.com/… · mixcloud.com/…"
             className="h-11 rounded-md border border-input bg-background px-3 text-sm"
@@ -78,7 +77,7 @@ export function AddSetForm({ url, compact = false }: { url?: string; compact?: b
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-details`} className="text-sm font-semibold">
-          Tracklist or description (optional)
+          Set name and tracklist
         </label>
         <Textarea
           id={`${id}-details`}
@@ -86,11 +85,12 @@ export function AddSetForm({ url, compact = false }: { url?: string; compact?: b
           rows={compact ? 5 : 6}
           maxLength={50_000}
           placeholder={
-            "Paste the tracklist if the page doesn't have one, e.g.\n00:00 Artist – Title\n04:30 ID – ID"
+            "No link? Put the set's name on the first line, then the tracklist, e.g.\nArtist @ Festival 2025\n00:00 Artist – Title\n04:30 ID – ID"
           }
         />
         <p className="text-xs text-muted-foreground">
-          The festival, date, performers and tracks are filled in from the link and this text.
+          With a link, the tracklist is optional. The festival, date, performers and tracks are
+          filled in from the link and this text.
         </p>
       </div>
       {state && !state.ok ? (

@@ -150,9 +150,9 @@ export default async function HomePage() {
               Add a set or a tracklist
             </h2>
             <p className="mt-2 max-w-[48ch] text-sm text-muted-foreground">
-              Paste the link to a DJ set on YouTube, SoundCloud or Mixcloud. We read its name,
-              performers and tracklist; paste the tracklist too if the page has none. No account
-              needed.
+              Paste the link to a DJ set on YouTube, SoundCloud or Mixcloud, and we read its name,
+              performers and tracklist. No recording online? Paste the set&apos;s name and its
+              tracklist. No account needed.
             </p>
           </div>
           <AddSetForm compact />

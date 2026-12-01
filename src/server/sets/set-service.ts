@@ -210,7 +210,8 @@ export function smartCase(value: string): string {
 
 export async function saveSet(
   db: NodePgDatabase<typeof schema>,
-  input: SaveSetInput,
+  /** withoutSource: a set added with its name and tracklist only (no recording to link). */
+  input: SaveSetInput & { withoutSource?: boolean },
 ): Promise<SaveResult> {
   const { form } = input;
   const displayTitle = form.displayTitle.trim();
@@ -235,28 +236,45 @@ export async function saveSet(
       return { ok: true, setId: input.setId, ...stats };
     }
 
-    const source = input.source;
-    if (!source) return { ok: false, message: "Import a link before saving a new set." };
+    const source = input.source ?? null;
+    if (!source && !input.withoutSource)
+      return { ok: false, message: "Import a link before saving a new set." };
 
-    const [existing] = await tx
-      .select({ djSetId: setSources.djSetId })
-      .from(setSources)
-      .where(
-        or(
-          and(
-            eq(setSources.platform, source.platform),
-            eq(setSources.externalId, source.externalId),
+    if (source) {
+      const [existing] = await tx
+        .select({ djSetId: setSources.djSetId })
+        .from(setSources)
+        .where(
+          or(
+            and(
+              eq(setSources.platform, source.platform),
+              eq(setSources.externalId, source.externalId),
+            ),
+            eq(setSources.url, source.canonicalUrl),
           ),
-          eq(setSources.url, source.canonicalUrl),
-        ),
-      )
-      .limit(1);
-    if (existing) {
-      return {
-        ok: false,
-        message: "This upload is already in the catalogue.",
-        existingSetId: existing.djSetId,
-      };
+        )
+        .limit(1);
+      if (existing) {
+        return {
+          ok: false,
+          message: "This upload is already in the catalogue.",
+          existingSetId: existing.djSetId,
+        };
+      }
+    } else {
+      // No recording: the same title is the only way to spot a duplicate.
+      const [same] = await tx
+        .select({ id: djSets.id })
+        .from(djSets)
+        .where(eq(djSets.displayTitleNormalized, values.displayTitleNormalized))
+        .limit(1);
+      if (same) {
+        return {
+          ok: false,
+          message: "A set with this name is already in the catalogue.",
+          existingSetId: same.id,
+        };
+      }
     }
 
     const setId = await createEntity(tx, "dj_set");
@@ -264,9 +282,9 @@ export async function saveSet(
       id: setId,
       slug: await uniqueSlug(tx, "set", slugify(displayTitle)),
       ...values,
-      durationSeconds: source.durationSeconds,
+      durationSeconds: source?.durationSeconds ?? null,
     });
-    await tx.insert(setSources).values({
+    if (source) await tx.insert(setSources).values({
       djSetId: setId,
       platform: source.platform,
       externalId: source.externalId,
@@ -295,13 +313,8 @@ export async function publishSet(
     .select({ n: count() })
     .from(djSetArtists)
     .where(eq(djSetArtists.djSetId, setId));
-  const [sources] = await db
-    .select({ n: count() })
-    .from(setSources)
-    .where(eq(setSources.djSetId, setId));
   if (!performers?.n)
     return { ok: false, message: "Add at least one performer before publishing." };
-  if (!sources?.n) return { ok: false, message: "A set needs a source before publishing." };
 
   await db
     .update(djSets)

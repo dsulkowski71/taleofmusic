@@ -1,9 +1,10 @@
 import { and, count, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { previewToEditor } from "@/features/set-editor/from-preview";
-import { setFormSchema } from "@/features/set-editor/schema";
+import { proposalsToEntries } from "@/features/set-editor/proposals";
+import { entrySchema, setFormSchema } from "@/features/set-editor/schema";
 import { djSets, setSources, setSubmissions, users } from "@/server/db/schema";
 import type { Database } from "@/server/db/client";
-import { autofillPreview, splitPastedInput } from "@/server/import/autofill";
+import { autofillFromText, autofillPreview, splitPastedInput } from "@/server/import/autofill";
 import { importFromUrl } from "@/server/import/import-service";
 import { saveSet } from "@/server/sets/set-service";
 
@@ -30,8 +31,6 @@ export async function submitSetFromLink(
   deps: { fetchEnabled: boolean; youtubeApiKey?: string },
 ): Promise<SetSubmissionResult> {
   const { url, text } = splitPastedInput(pasted.slice(0, 50_000));
-  if (!url)
-    return { ok: false, message: "Paste the link to the set (YouTube, SoundCloud or Mixcloud)." };
 
   const [recent] = user
     ? await db
@@ -47,6 +46,8 @@ export async function submitSetFromLink(
   if ((recent?.n ?? 0) >= SETS_PER_HOUR) {
     return { ok: false, message: "You've added a lot of sets in the last hour. Try again later." };
   }
+
+  if (!url) return submitSetFromText(db, user, text);
 
   const outcome = await importFromUrl(url, deps);
   if (!outcome.ok) return outcome;
@@ -98,6 +99,72 @@ export async function submitSetFromLink(
       performers: checked.data.performers,
       tracks: checked.data.entries.length,
       found: preview.detected.found,
+    },
+  };
+}
+
+/** A set with no recording to link: its name on the first line, then the tracklist. */
+async function submitSetFromText(
+  db: Database,
+  user: { id: string } | null,
+  text: string,
+): Promise<SetSubmissionResult> {
+  const read = await autofillFromText(db, text);
+  if (!read) {
+    return {
+      ok: false,
+      message:
+        "Paste a link to the set, or the set's name on the first line and its tracklist below.",
+    };
+  }
+  const { detected, title, proposals } = read;
+  const form = {
+    displayTitle: (detected.displayTitle || title).slice(0, 300),
+    performers: detected.performers.slice(0, 1000),
+    performedOn: detected.performedOn,
+    occasion: detected.occasion,
+    genres: detected.genres,
+    entries: proposalsToEntries(proposals).filter((e) => entrySchema.safeParse(e).success),
+  };
+  const checked = setFormSchema.safeParse(form);
+  if (!checked.success) {
+    return {
+      ok: false,
+      message: form.performers
+        ? "We couldn't read this set. Check the name and the tracklist."
+        : "Write who played in the set's name, e.g. “Artist @ Festival 2025”.",
+    };
+  }
+  const saved = await saveSet(db, { form: checked.data, withoutSource: true });
+  if (!saved.ok) {
+    if ("existingSetId" in saved && saved.existingSetId) {
+      const [existing] = await db
+        .select({ slug: djSets.slug, visibility: djSets.visibility })
+        .from(djSets)
+        .where(eq(djSets.id, saved.existingSetId));
+      return {
+        ok: false,
+        message:
+          existing?.visibility === "published"
+            ? "This set is already on the site."
+            : "Someone already added this set — an editor is checking it.",
+        existingSlug: existing?.visibility === "published" ? existing.slug : null,
+      };
+    }
+    return { ok: false, message: saved.message ?? "The set couldn't be saved." };
+  }
+  await db
+    .insert(setSubmissions)
+    .values({ djSetId: saved.setId, userId: user?.id ?? null })
+    .onConflictDoNothing();
+  return {
+    ok: true,
+    setId: saved.setId,
+    summary: {
+      title: checked.data.displayTitle,
+      performers: checked.data.performers,
+      tracks: checked.data.entries.length,
+      found: detected.found,
     },
   };
 }

@@ -361,10 +361,30 @@ test("a visitor adds a set from the home page without an account", async ({ page
     .getByLabel("Link to the set")
     .fill(`https://www.mixcloud.com/guest-dj/guest-night-${run}/`);
   await box
-    .getByLabel("Tracklist or description (optional)")
+    .getByLabel("Set name and tracklist")
     .fill(["00:00 Gamma - First Guest Tune", "04:00 Delta - Second Guest Tune"].join("\n"));
   await box.getByRole("button", { name: "Add this set" }).click();
   await expect(box.getByRole("status")).toContainText("saved for an editor to check");
+});
+
+test("a visitor adds a set with only its name and tracklist (no recording online)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const box = page.getByRole("region", { name: "Add a set or a tracklist" });
+  await box
+    .getByLabel("Set name and tracklist")
+    .fill(
+      [
+        `Epsilon @ Warehouse Night ${run}`,
+        "00:00 Gamma - Offline Tune One",
+        "04:00 Delta - Offline Tune Two",
+        "08:00 Zeta - Offline Tune Three",
+      ].join("\n"),
+    );
+  await box.getByRole("button", { name: "Add this set" }).click();
+  await expect(box.getByRole("status")).toContainText("saved for an editor to check");
+  await expect(box.getByRole("status")).toContainText("3");
 });
 
 test("a member adds a set from a link; it waits as a draft for an editor", async ({ browser }) => {
@@ -377,7 +397,7 @@ test("a member adds a set from a link; it waits as a draft for an editor", async
   const page = await memberPage(browser);
   await page.goto(`/sets/new?url=${encodeURIComponent(link)}`);
   await page
-    .getByLabel("Tracklist or description (optional)")
+    .getByLabel("Set name and tracklist")
     .fill(["00:00 Alpha - First Member Tune", "04:00 Beta - Second Member Tune"].join("\n"));
   await page.getByRole("button", { name: "Add this set" }).click();
   const done = page.getByRole("status");

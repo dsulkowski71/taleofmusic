@@ -163,6 +163,8 @@ export function setDescription(input: {
 /* ---------- Indexability ---------- */
 
 export const MIN_TRACKS_FOR_INDEXING = 5;
+/** A set added without a recording (title and tracklist only) needs a fuller tracklist. */
+export const MIN_TRACKS_WITHOUT_SOURCE = 10;
 
 export type IndexabilityInput = {
   visibility: "draft" | "published" | "unlisted" | "removed";
@@ -184,10 +186,14 @@ export function evaluateSetIndexability(input: IndexabilityInput): {
   if (input.visibility !== "published") reasons.push("The set isn't published.");
   if (input.isMerged) reasons.push("The set was merged into another set (duplicate).");
   if (input.performerCount === 0) reasons.push("No performer.");
-  if (input.sourceCount === 0) reasons.push("No source to listen to.");
   const named = input.entries.filter(
     (e) => e.identification !== "unidentified" && e.artist && e.title,
   ).length;
+  if (input.sourceCount === 0 && named < MIN_TRACKS_WITHOUT_SOURCE) {
+    reasons.push(
+      `No source to listen to: a tracklist alone needs at least ${MIN_TRACKS_WITHOUT_SOURCE} named tracks.`,
+    );
+  }
   if (named < MIN_TRACKS_FOR_INDEXING) {
     reasons.push(
       `Thin tracklist: ${named} of at least ${MIN_TRACKS_FOR_INDEXING} tracks have an artist and a title.`,
