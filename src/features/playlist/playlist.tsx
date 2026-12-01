@@ -323,7 +323,9 @@ export function PlaylistProvider({ children }: { children: React.ReactNode }) {
           ...s,
           lists: s.lists.map((l) => ({
             ...l,
-            items: l.items.map((i) => (i.id === id && end > i.seconds ? { ...i, endSeconds: end } : i)),
+            items: l.items.map((i) =>
+              i.id === id && end > i.seconds ? { ...i, endSeconds: end } : i,
+            ),
           })),
         })),
       playAt,

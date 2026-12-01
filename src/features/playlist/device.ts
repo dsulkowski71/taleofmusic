@@ -60,7 +60,9 @@ export function useMediaSession(
         title: track.title,
         artist: track.artist,
         album: "TALEOFMUSIC",
-        artwork: track.artwork ? [{ src: track.artwork, sizes: "480x360", type: "image/jpeg" }] : [],
+        artwork: track.artwork
+          ? [{ src: track.artwork, sizes: "480x360", type: "image/jpeg" }]
+          : [],
       });
       session.setActionHandler("nexttrack", () => controls.next());
       session.setActionHandler("previoustrack", () => controls.previous());
