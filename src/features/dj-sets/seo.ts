@@ -357,26 +357,19 @@ export function buildSetJsonLd(input: SetJsonLdInput): Record<string, unknown>[]
   }
   if (input.publishedAt) playlist.datePublished = input.publishedAt.toISOString();
   const show = input.performance;
-  if (show && (show.name || show.startDate || show.place)) {
-    // The recording was made at this performance (schema.org CreativeWork.recordedAt).
-    playlist.recordedAt = {
-      "@type": "MusicEvent",
-      name: show.name ?? setPageHeading(input.displayTitle).replace(/ Tracklist$/, ""),
-      ...(show.startDate ? { startDate: show.startDate } : {}),
-      ...(show.place
+  // Where and when the set was recorded, without an Event object: Google reads any Event as an
+  // event listing (ticket, venue, upcoming date…) and marks a past recording as invalid.
+  if (show?.startDate) playlist.dateCreated = show.startDate;
+  if (show?.place) {
+    playlist.locationCreated = {
+      "@type": "Place",
+      name: show.place.name,
+      ...(show.place.city || show.place.countryCode
         ? {
-            location: {
-              "@type": "Place",
-              name: show.place.name,
-              ...(show.place.city || show.place.countryCode
-                ? {
-                    address: {
-                      "@type": "PostalAddress",
-                      ...(show.place.city ? { addressLocality: show.place.city } : {}),
-                      ...(show.place.countryCode ? { addressCountry: show.place.countryCode } : {}),
-                    },
-                  }
-                : {}),
+            address: {
+              "@type": "PostalAddress",
+              ...(show.place.city ? { addressLocality: show.place.city } : {}),
+              ...(show.place.countryCode ? { addressCountry: show.place.countryCode } : {}),
             },
           }
         : {}),

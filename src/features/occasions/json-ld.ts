@@ -27,7 +27,10 @@ function performersLd(sets: { performers: { name: string }[] }[]) {
     : {};
 }
 
-/** schema.org requires startDate for events: without a confirmed date, no Event data is emitted. */
+/**
+ * Google's event listings require a start date and a place: without both confirmed, no Event data
+ * is emitted (a half-filled Event shows up as an error in Search Console).
+ */
 export function buildOccasionEventJsonLd(input: {
   type: "Festival" | "MusicEvent";
   url: string;
@@ -37,7 +40,7 @@ export function buildOccasionEventJsonLd(input: {
   place: Place;
   sets: { performers: { name: string }[] }[];
 }): Record<string, unknown> | null {
-  if (!input.startDate) return null;
+  if (!input.startDate || !input.place) return null;
   return {
     "@context": "https://schema.org",
     "@type": input.type,

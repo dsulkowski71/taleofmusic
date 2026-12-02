@@ -118,7 +118,7 @@ describe("set facts in the description and structured data", () => {
     expect(setOccasionSentence({ displayTitle: "X", performedOn: "not a date" })).toBeNull();
   });
 
-  it("adds recordedAt only with known facts", () => {
+  it("adds where and when it was recorded without an Event object", () => {
     const base = {
       url: "https://taleofmusic.com/sets/x",
       siteUrl: "https://taleofmusic.com",
@@ -129,7 +129,7 @@ describe("set facts in the description and structured data", () => {
       tracks: [],
     };
     const [without] = buildSetJsonLd(base);
-    expect(without).not.toHaveProperty("recordedAt");
+    expect(without).not.toHaveProperty("locationCreated");
     const [withShow] = buildSetJsonLd({
       ...base,
       performance: {
@@ -138,15 +138,12 @@ describe("set facts in the description and structured data", () => {
         place: { name: "Spaarnwoude", city: null, countryCode: "NL" },
       },
     });
-    expect(withShow?.recordedAt).toEqual({
-      "@type": "MusicEvent",
-      name: "Awakenings 2025",
-      startDate: "2025-06-28",
-      location: {
-        "@type": "Place",
-        name: "Spaarnwoude",
-        address: { "@type": "PostalAddress", addressCountry: "NL" },
-      },
+    expect(withShow).not.toHaveProperty("recordedAt");
+    expect(withShow?.dateCreated).toBe("2025-06-28");
+    expect(withShow?.locationCreated).toEqual({
+      "@type": "Place",
+      name: "Spaarnwoude",
+      address: { "@type": "PostalAddress", addressCountry: "NL" },
     });
   });
 });
