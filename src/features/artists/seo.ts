@@ -17,7 +17,7 @@ export type ArtistStats = {
   indexedTrackAppearances?: number;
 };
 
-export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 1;
+export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 3;
 
 export function evaluateArtistPage(stats: ArtistStats): {
   visibility: "published" | "draft";
@@ -70,7 +70,7 @@ export type TrackStats = {
   indexableSets?: number;
 };
 
-export const MIN_SETS_FOR_TRACK = 1;
+export const MIN_SETS_FOR_TRACK = 2;
 
 export function evaluateTrackPage(stats: TrackStats): {
   visibility: "published" | "draft";

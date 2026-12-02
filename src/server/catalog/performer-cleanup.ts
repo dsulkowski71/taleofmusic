@@ -186,3 +186,42 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
   for (const id of touchedArtists) await refreshArtistPublication(db, id);
   return changed;
 }
+
+/**
+ * After the thresholds for search engines went up (a track needs 2 sets, an artist a set or 3
+ * plays), re-checks the pages still marked indexable below them, a batch per run.
+ */
+export async function recheckThinPages(db: DbExecutor, budgetMs = 20_000): Promise<number> {
+  const started = Date.now();
+  const { refreshTrackPublication } = await import("@/server/catalog/tracks");
+  const { rows: thinTracks } = await db.execute<{ id: string }>(sql`
+    SELECT t.id FROM tracks t
+    WHERE t.indexable = true AND (
+      SELECT COUNT(DISTINCT e.dj_set_id) FROM tracklist_entries e
+      JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
+      WHERE e.track_id = t.id) < 2
+    ORDER BY random()
+    LIMIT 400`);
+  let done = 0;
+  for (const { id } of thinTracks) {
+    if (Date.now() - started > budgetMs) return done;
+    await refreshTrackPublication(db, id);
+    done += 1;
+  }
+  const { rows: thinArtists } = await db.execute<{ id: string }>(sql`
+    SELECT a.id FROM artists a
+    WHERE a.indexable = true
+      AND NOT EXISTS (SELECT 1 FROM dj_set_artists d JOIN dj_sets s ON s.id = d.dj_set_id
+        AND s.visibility = 'published' WHERE d.artist_id = a.id)
+      AND (SELECT COUNT(*) FROM track_artists ta JOIN tracklist_entries e ON e.track_id = ta.track_id
+        JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
+        WHERE ta.artist_id = a.id) < 3
+    ORDER BY random()
+    LIMIT 400`);
+  for (const { id } of thinArtists) {
+    if (Date.now() - started > budgetMs) return done;
+    await refreshArtistPublication(db, id);
+    done += 1;
+  }
+  return done;
+}

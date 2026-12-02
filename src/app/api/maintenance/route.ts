@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
     ["performer names", () => fixPerformerNames(db)],
     ["set titles", () => fixSetTitles(db)],
     ["set performers", () => refineSetPerformers(db)],
+    ["thin pages", () => recheckThinPages(db)],
   ];
   for (const [name, run] of cleanups) {
     if (Date.now() - startedAt > 45_000) break;
