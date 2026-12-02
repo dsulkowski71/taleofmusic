@@ -1,7 +1,7 @@
 import { detectGenres, genreName, type GenreSlug } from "@/features/genres/genres";
 import { normalizeName } from "../../lib/text/normalize";
 import { KNOWN_ARTISTS } from "./known-artists";
-import { cleanPerformer } from "./schema";
+import { joinPerformers, refinePerformers } from "./performers";
 import { RADIO_SHOWS } from "./radio-shows";
 
 /**
@@ -349,11 +349,7 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
   const episode = detectRadioEpisode(title);
   if (episode) {
     episode.performers =
-      episode.performers
-        .split(/\s+b2b\s+/i)
-        .map((name) => cleanPerformer(name))
-        .filter((name): name is string => Boolean(name))
-        .join(" b2b ") || episode.host;
+      joinPerformers(refinePerformers(episode.performers, title), true) || episode.host;
     result.performers = episode.performers;
     result.occasion.kind = "event";
     result.occasion.event = `${episode.show} ${episode.episode}`;
@@ -394,11 +390,10 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
 
   if (result.performers) {
     // "Team Green: Atmozfears", "Nicky Romero PRR715", "Loudness 2026" (an event): names only.
-    result.performers = result.performers
-      .split(/\s+b2b\s+/i)
-      .map((name) => cleanPerformer(name))
-      .filter((name): name is string => Boolean(name))
-      .join(" b2b ");
+    result.performers = joinPerformers(
+      refinePerformers(result.performers, title),
+      /\s(?:b2b|f2f|vs\.?|x)\s/i.test(result.performers),
+    );
     if (result.performers) result.performers = spellArtists(result.performers);
   }
 

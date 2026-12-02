@@ -226,4 +226,8 @@ export const KNOWN_ARTISTS: readonly string[] = [
   "Amber Broos",
   "Toman",
   "Davyboi",
+  "Frontliner",
+  "Body Hi",
+  "Dan Stone",
+  "Allen Watts",
 ];
