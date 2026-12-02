@@ -7,6 +7,7 @@ import { pickSetsToRelease } from "@/server/seo/index-release";
 import {
   fixPerformerNames,
   fixSetTitles,
+  recheckThinPages,
   refineSetPerformers,
 } from "@/server/catalog/performer-cleanup";
 import {
