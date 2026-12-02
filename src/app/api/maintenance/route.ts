@@ -93,7 +93,9 @@ export async function POST(request: NextRequest) {
       fixedRows += await run();
     } catch (error) {
       console.error(`[maintenance] ${name}`, error);
-      cleanupErrors.push(`${name}: ${error instanceof Error ? error.message.slice(0, 200) : "failed"}`);
+      cleanupErrors.push(
+        `${name}: ${error instanceof Error ? error.message.slice(0, 200) : "failed"}`,
+      );
     }
   }
 
