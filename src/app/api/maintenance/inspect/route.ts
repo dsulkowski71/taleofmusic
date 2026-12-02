@@ -26,6 +26,18 @@ function authorized(request: NextRequest): boolean {
 export async function GET(request: NextRequest) {
   if (!authorized(request)) return new NextResponse("Not found", { status: 404 });
   const url = request.nextUrl.searchParams.get("url");
+  if (url === "all-artists" && isDatabaseConfigured()) {
+    // Every public artist: as DJ (sets) and as producer (plays), with one set title each.
+    const { rows } = await getDb().execute(sql`
+      SELECT a.name,
+        (SELECT COUNT(*)::int FROM dj_set_artists d JOIN dj_sets s ON s.id = d.dj_set_id
+          AND s.visibility = 'published' WHERE d.artist_id = a.id) AS sets,
+        (SELECT COUNT(*)::int FROM track_artists t WHERE t.artist_id = a.id) AS tracks,
+        (SELECT s.display_title FROM dj_set_artists d JOIN dj_sets s ON s.id = d.dj_set_id
+          WHERE d.artist_id = a.id LIMIT 1) AS example
+      FROM artists a WHERE a.visibility = 'published' ORDER BY a.name`);
+    return NextResponse.json({ count: rows.length, rows });
+  }
   if (url === "odd-artists" && isDatabaseConfigured()) {
     // Artist names that look like times or numbers, with the rows they came from.
     const { rows } = await getDb().execute(sql`
