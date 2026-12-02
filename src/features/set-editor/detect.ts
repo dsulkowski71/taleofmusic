@@ -264,13 +264,40 @@ function escapeRegExp(value: string): string {
  * plays (the guest named in the title, else the host). A show name without an episode number
  * (e.g. the A State of Trance festival) is not an episode.
  */
+/**
+ * The part after the performers without what repeats them: "Episode 156 by Brennan Heart by
+ * BrennanHeart" → "Episode 156", "Planet Perfecto 839 ft. Paul Oakenfold" → "Planet Perfecto 839",
+ * "@astateoftrance" handles, "Live from FROM Santiago" → "Live from Santiago".
+ */
+export function tidyDisplayTitle(title: string): string {
+  const split = /^(.+?) - (.+)$/.exec(title);
+  if (!split) return title;
+  const performers = split[1]!;
+  let rest = split[2]!;
+  const names = performers.split(/\s+b2b\s+|,\s*/i).filter(Boolean);
+  for (const name of names) {
+    const loose = escapeRegExp(name).replace(/\\?\s+/g, "\\s*");
+    rest = rest.replace(
+      new RegExp(String.raw`\s*\b(?:guest\s*mix\s+by|guest\s+by|guestmix\s+by|by|ft\.?|feat\.?|with)\s+${loose}\b`, "gi"),
+      " ",
+    );
+  }
+  rest = rest
+    .replace(/@\S+/g, " ")
+    .replace(/\b(\p{L}+)\s+\1\b/giu, "$1")
+    .replace(/\s+/g, " ")
+    .replace(/[\s,;:|–—-]+$/, "")
+    .trim();
+  return rest ? `${performers} - ${rest}` : performers;
+}
+
 export function detectRadioEpisode(
   title: string,
 ): { show: string; episode: string; performers: string; host: string } | null {
   for (const show of RADIO_SHOWS) {
     const names = [show.name, show.short].filter((n) => n.length >= 3).map(escapeRegExp);
     const pattern = new RegExp(
-      String.raw`(?:^|[\s|–—\-:(])(?:${names.join("|")})(?:\s+(?:radio|podcast|show))?(?:\s+by\s+${escapeRegExp(show.host)})?\s*(?:episode|ep\.?|#|no\.?|vol\.?)?\s*(\d{1,4})\b`,
+      String.raw`(?:^|[\s|–—\-:(])(?:${names.join("|")})(?:\s+(?:radio|podcast|show))?(?:\s+by\s+${escapeRegExp(show.host)})?\s*(?:[-–—|:]\s*)?(?:episode|ep\.?|#|no\.?|vol\.?)?\s*(\d{1,4})\b`,
       "i",
     );
     const match = pattern.exec(title);
@@ -483,7 +510,9 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
             .filter(Boolean)
             .join(" ")
         : [result.occasion.event, year].filter(Boolean).join(" ");
-    result.displayTitle = `${result.performers} - ${[connector, occasionName].filter(Boolean).join(" ")}`;
+    result.displayTitle = tidyDisplayTitle(
+      `${result.performers} - ${[connector, occasionName].filter(Boolean).join(" ")}`,
+    );
   } else {
     result.displayTitle = stripSetWords(title);
   }

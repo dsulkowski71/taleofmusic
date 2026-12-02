@@ -33,8 +33,14 @@ const SHOWS = RADIO_SHOWS.flatMap((show) => [
 const EVENT_WORDS =
   /\b(?:radio|podcast|show|party|festival|weekend|top\s+\d+|review|celebrating|anniversary|takeover|episode|edition|outdoor|sessions?|tour|broadcast|special|part\s+\d+|department|world\s+tour|hotmix|end\s+show)\b/i;
 
+/** "BrennanHeart" (a channel handle) is "Brennan Heart". */
+const KNOWN_COMPACT = new Map(
+  KNOWN_ARTISTS.map((name) => [normalizeName(name).replace(/\s+/g, ""), name]),
+);
+
 function known(name: string): string | undefined {
-  return KNOWN.get(normalizeName(name));
+  const key = normalizeName(name);
+  return KNOWN.get(key) ?? KNOWN_COMPACT.get(key.replace(/\s+/g, ""));
 }
 
 function showNamed(name: string): { host: string } | undefined {
@@ -111,7 +117,8 @@ export function refinePerformers(performers: string, title = ""): string[] {
     if (!part.trim()) continue;
     show ??= showNamed(part.trim());
     for (const name of onePerformer(part)) {
-      if (!names.some((n) => normalizeName(n) === normalizeName(name))) names.push(name);
+      const compact = (value: string) => normalizeName(value).replace(/\s+/g, "");
+      if (!names.some((n) => compact(n) === compact(name))) names.push(name);
     }
   }
   if (names.length > 0) return names;

@@ -26,3 +26,32 @@ describe("who played, from the performer part of a title", () => {
     expect(refinePerformers(performers, title)).toEqual(expected);
   });
 });
+
+describe("public names without repeats", () => {
+  it("drops the performers named again after the dash", async () => {
+    const { tidyDisplayTitle } = await import("@/features/set-editor/detect");
+    expect(tidyDisplayTitle("Brennan Heart - Episode 156 by Brennan Heart by BrennanHeart")).toBe(
+      "Brennan Heart - Episode 156",
+    );
+    expect(tidyDisplayTitle("Paul Oakenfold - Planet Perfecto 839 ft. Paul Oakenfold 2026")).toBe(
+      "Paul Oakenfold - Planet Perfecto 839 2026",
+    );
+    expect(tidyDisplayTitle("Martin Garrix b2b Ed Sheeran - Live from FROM Santiago Chile 2026")).toBe(
+      "Martin Garrix b2b Ed Sheeran - Live from Santiago Chile 2026",
+    );
+    expect(tidyDisplayTitle("Portex - A State of Trance 1303 @astateoftrance")).toBe(
+      "Portex - A State of Trance 1303",
+    );
+  });
+
+  it("reads a radio episode written with a dash", async () => {
+    const { detectRadioEpisode } = await import("@/features/set-editor/detect");
+    expect(detectRadioEpisode("I AM HARDSTYLE Radio - Episode 160 by Brennan Heart")?.episode).toBe(
+      "160",
+    );
+  });
+
+  it("knows a channel handle written without spaces", () => {
+    expect(refinePerformers("Brennan Heart, BrennanHeart")).toEqual(["Brennan Heart"]);
+  });
+});

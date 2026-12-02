@@ -89,62 +89,94 @@ export async function fixSetTitles(db: DbExecutor, limit = 100): Promise<number>
  */
 export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promise<number> {
   const { refinePerformers, joinPerformers } = await import("@/features/set-editor/performers");
+  const { detectSetDetails, tidyDisplayTitle } = await import("@/features/set-editor/detect");
+  const { splitPerformers } = await import("@/features/set-editor/schema");
   const { normalizeName } = await import("@/lib/text/normalize");
   const { refreshSetPages } = await import("@/server/sets/set-service");
   const { rows } = await db.execute<{
     id: string;
     title: string;
     source_title: string | null;
-    names: string[];
-    ids: string[];
-    together: boolean;
+    source_description: string | null;
+    names: string[] | null;
+    ids: string[] | null;
+    together: boolean | null;
   }>(sql`
     SELECT s.id, s.display_title AS title,
-      (SELECT ss.original_title FROM set_sources ss WHERE ss.dj_set_id = s.id
-        ORDER BY ss.created_at LIMIT 1) AS source_title,
-      array_agg(a.name ORDER BY d.position) AS names,
-      array_agg(a.id::text ORDER BY d.position) AS ids,
+      src.original_title AS source_title, src.original_description AS source_description,
+      array_agg(a.name ORDER BY d.position) FILTER (WHERE a.id IS NOT NULL) AS names,
+      array_agg(a.id::text ORDER BY d.position) FILTER (WHERE a.id IS NOT NULL) AS ids,
       bool_or(d.role::text = 'b2b') AS together
     FROM dj_sets s
-    JOIN dj_set_artists d ON d.dj_set_id = s.id
-    JOIN artists a ON a.id = d.artist_id
-    GROUP BY s.id`);
+    LEFT JOIN LATERAL (
+      SELECT ss.original_title, ss.original_description FROM set_sources ss
+      WHERE ss.dj_set_id = s.id ORDER BY ss.created_at LIMIT 1
+    ) src ON true
+    LEFT JOIN dj_set_artists d ON d.dj_set_id = s.id
+    LEFT JOIN artists a ON a.id = d.artist_id
+    GROUP BY s.id, src.original_title, src.original_description`);
   const touchedArtists = new Set<string>();
   let changed = 0;
   for (const row of rows) {
     if (changed >= maxChanges) break;
-    const current = row.names;
-    const together = row.together || /\s(?:b2b|f2f|vs\.?|x)\s/i.test(row.title);
-    const next = refinePerformers(
-      current.join(together ? " b2b " : ", "),
-      row.source_title ?? row.title,
-    );
-    const same =
-      next.length === current.length &&
-      next.every((name, i) => normalizeName(name) === normalizeName(current[i]!));
-    if (same) continue;
-    await db.delete(djSetArtists).where(eq(djSetArtists.djSetId, row.id));
-    for (const [position, name] of next.entries()) {
-      const resolved = await resolveArtistName(db, name);
-      await db
-        .insert(djSetArtists)
-        .values({
-          djSetId: row.id,
-          artistId: resolved.artistId,
-          role: together && position > 0 ? "b2b" : "performer",
-          position,
-        })
-        .onConflictDoNothing();
+    const current = row.names ?? [];
+    let together = Boolean(row.together) || /\s(?:b2b|f2f|vs\.?|x)\s/i.test(row.title);
+    // Read again from the upload's own title, as a new set would be.
+    let next: string[] = [];
+    let title = row.title;
+    if (row.source_title) {
+      const read = detectSetDetails({
+        title: row.source_title,
+        description: row.source_description,
+        knownFestivals: [],
+        recordedOn: null,
+        channelArtist: null,
+      });
+      if (read.performers) {
+        next = splitPerformers(read.performers);
+        together = /\sb2b\s/i.test(read.performers);
+        // Keep the editor's place names; only the performer part and repeats change.
+        const rest = /^.+? - (.+)$/.exec(row.title)?.[1];
+        const readRest = /^.+? - (.+)$/.exec(read.displayTitle)?.[1];
+        title = `${joinPerformers(next, together)} - ${readRest && !rest?.trim() ? readRest : (rest ?? readRest ?? "")}`;
+        if (/^(?:guest|episode|ep\.?)\b/i.test(rest ?? "") && readRest) {
+          title = `${joinPerformers(next, together)} - ${readRest}`;
+        }
+      }
     }
-    // "Aly & Fila Dan Stone - Future Sound of Egypt 989" → "Aly & Fila, Dan Stone - …"
-    const split = /^(.+?) - (.+)$/.exec(row.title);
-    if (split && next.length > 0) {
-      const title = `${joinPerformers(next, together)} - ${split[2]}`.slice(0, 300);
+    if (next.length === 0 && current.length > 0) {
+      next = refinePerformers(current.join(together ? " b2b " : ", "), row.source_title ?? row.title);
+      const rest = /^.+? - (.+)$/.exec(row.title)?.[1];
+      if (next.length > 0 && rest) title = `${joinPerformers(next, together)} - ${rest}`;
+    }
+    title = tidyDisplayTitle(title.replace(/\s+-\s*$/, "")).slice(0, 300);
+    const samePeople =
+      next.length === 0 ||
+      (next.length === current.length &&
+        next.every((name, i) => normalizeName(name) === normalizeName(current[i]!)));
+    const sameTitle = title === row.title;
+    if (samePeople && sameTitle) continue;
+    if (!samePeople) {
+      await db.delete(djSetArtists).where(eq(djSetArtists.djSetId, row.id));
+      for (const [position, name] of next.entries()) {
+        const resolved = await resolveArtistName(db, name);
+        await db
+          .insert(djSetArtists)
+          .values({
+            djSetId: row.id,
+            artistId: resolved.artistId,
+            role: together && position > 0 ? "b2b" : "performer",
+            position,
+          })
+          .onConflictDoNothing();
+      }
+      for (const id of row.ids ?? []) touchedArtists.add(id);
+    }
+    if (!sameTitle) {
       await db.execute(sql`
         UPDATE dj_sets SET display_title = ${title}, display_title_normalized = ${normalizeName(title)}
         WHERE id = ${row.id}`);
     }
-    for (const id of row.ids) touchedArtists.add(id);
     await refreshSetPages(db, row.id);
     changed += 1;
   }
