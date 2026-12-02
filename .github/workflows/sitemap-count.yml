@@ -1,0 +1,19 @@
+name: Sitemap count
+
+# How many addresses of each kind the live sitemap gives search engines. Read-only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Count
+        run: |
+          curl -sS https://taleofmusic.com/sitemap.xml -o sitemap.xml
+          grep -o '<loc>[^<]*</loc>' sitemap.xml | sed -E 's#<loc>https://taleofmusic.com/?([^/<]*).*#\1#' | sort | uniq -c | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "total: $(grep -c '<loc>' sitemap.xml)" | tee -a "$GITHUB_STEP_SUMMARY"
