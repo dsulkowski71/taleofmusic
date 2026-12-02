@@ -278,7 +278,10 @@ export function tidyDisplayTitle(title: string): string {
   for (const name of names) {
     const loose = escapeRegExp(name).replace(/\\?\s+/g, "\\s*");
     rest = rest.replace(
-      new RegExp(String.raw`\s*\b(?:guest\s*mix\s+by|guest\s+by|guestmix\s+by|by|ft\.?|feat\.?|with)\s+${loose}\b`, "gi"),
+      new RegExp(
+        String.raw`\s*\b(?:guest\s*mix\s+by|guest\s+by|guestmix\s+by|by|ft\.?|feat\.?|with)\s+${loose}\b`,
+        "gi",
+      ),
       " ",
     );
   }

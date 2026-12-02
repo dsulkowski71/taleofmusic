@@ -36,9 +36,9 @@ describe("public names without repeats", () => {
     expect(tidyDisplayTitle("Paul Oakenfold - Planet Perfecto 839 ft. Paul Oakenfold 2026")).toBe(
       "Paul Oakenfold - Planet Perfecto 839 2026",
     );
-    expect(tidyDisplayTitle("Martin Garrix b2b Ed Sheeran - Live from FROM Santiago Chile 2026")).toBe(
-      "Martin Garrix b2b Ed Sheeran - Live from Santiago Chile 2026",
-    );
+    expect(
+      tidyDisplayTitle("Martin Garrix b2b Ed Sheeran - Live from FROM Santiago Chile 2026"),
+    ).toBe("Martin Garrix b2b Ed Sheeran - Live from Santiago Chile 2026");
     expect(tidyDisplayTitle("Portex - A State of Trance 1303 @astateoftrance")).toBe(
       "Portex - A State of Trance 1303",
     );

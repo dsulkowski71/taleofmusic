@@ -145,7 +145,10 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
       }
     }
     if (next.length === 0 && current.length > 0) {
-      next = refinePerformers(current.join(together ? " b2b " : ", "), row.source_title ?? row.title);
+      next = refinePerformers(
+        current.join(together ? " b2b " : ", "),
+        row.source_title ?? row.title,
+      );
       const rest = /^.+? - (.+)$/.exec(row.title)?.[1];
       if (next.length > 0 && rest) title = `${joinPerformers(next, together)} - ${rest}`;
     }
