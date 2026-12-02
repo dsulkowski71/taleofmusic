@@ -115,7 +115,10 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 25): Prom
     if (changed >= maxChanges) break;
     const current = row.names;
     const together = row.together || /\s(?:b2b|f2f|vs\.?|x)\s/i.test(row.title);
-    const next = refinePerformers(current.join(together ? " b2b " : ", "), row.source_title ?? row.title);
+    const next = refinePerformers(
+      current.join(together ? " b2b " : ", "),
+      row.source_title ?? row.title,
+    );
     const same =
       next.length === current.length &&
       next.every((name, i) => normalizeName(name) === normalizeName(current[i]!));

@@ -4,7 +4,11 @@ import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
 import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
 import { pickSetsToRelease } from "@/server/seo/index-release";
-import { fixPerformerNames, fixSetTitles, refineSetPerformers } from "@/server/catalog/performer-cleanup";
+import {
+  fixPerformerNames,
+  fixSetTitles,
+  refineSetPerformers,
+} from "@/server/catalog/performer-cleanup";
 import {
   dropNonNameCredits,
   fixIdTitledRows,

@@ -11,7 +11,11 @@ describe("who played, from the performer part of a title", () => {
     ["Dombresky Presents", "", ["Dombresky"]],
     ["Frontliner & Phuture Noize", "", ["Frontliner", "Phuture Noize"]],
     ["Global DJ", "Global DJ - World Tour: Eden Ibiza by Markus Schulz 2026", ["Markus Schulz"]],
-    ["I AM HARDSTYLE Radio", "I AM HARDSTYLE Radio - Episode 160 by Brennan Heart", ["Brennan Heart"]],
+    [
+      "I AM HARDSTYLE Radio",
+      "I AM HARDSTYLE Radio - Episode 160 by Brennan Heart",
+      ["Brennan Heart"],
+    ],
     ["Circo Loco Radio 159", "Circo Loco Radio 159 - Michael Bibi 2020", ["Michael Bibi"]],
     ["The Long Weekend", "The Long Weekend - Independence Day 2026", []],
     ["Aly & Fila", "", ["Aly & Fila"]],
