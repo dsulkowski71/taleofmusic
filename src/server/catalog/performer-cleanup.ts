@@ -191,37 +191,28 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
  * After the thresholds for search engines went up (a track needs 2 sets, an artist a set or 3
  * plays), re-checks the pages still marked indexable below them, a batch per run.
  */
-export async function recheckThinPages(db: DbExecutor, budgetMs = 20_000): Promise<number> {
-  const started = Date.now();
-  const { refreshTrackPublication } = await import("@/server/catalog/tracks");
-  const { rows: thinTracks } = await db.execute<{ id: string }>(sql`
-    SELECT t.id FROM tracks t
+export async function recheckThinPages(db: DbExecutor): Promise<number> {
+  // Same rules as evaluateTrackPage / evaluateArtistPage, for all pages at once: an original
+  // counts the sets of every version (same title, a shared main artist).
+  const tracksDone = await db.execute(sql`
+    UPDATE tracks t SET indexable = false
     WHERE t.indexable = true AND (
       SELECT COUNT(DISTINCT e.dj_set_id) FROM tracklist_entries e
-      JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
-      WHERE e.track_id = t.id) < 2
-    ORDER BY random()
-    LIMIT 400`);
-  let done = 0;
-  for (const { id } of thinTracks) {
-    if (Date.now() - started > budgetMs) return done;
-    await refreshTrackPublication(db, id);
-    done += 1;
-  }
-  const { rows: thinArtists } = await db.execute<{ id: string }>(sql`
-    SELECT a.id FROM artists a
+      JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published' AND s.indexable = true
+      WHERE e.track_id = t.id OR (t.version IS NULL AND e.track_id IN (
+        SELECT f.id FROM tracks f
+        JOIN track_artists fa ON fa.track_id = f.id AND fa.role = 'main'
+        JOIN track_artists ta ON ta.track_id = t.id AND ta.role = 'main'
+          AND ta.artist_id = fa.artist_id
+        WHERE f.title_normalized = t.title_normalized))
+    ) < 2`);
+  const artistsDone = await db.execute(sql`
+    UPDATE artists a SET indexable = false
     WHERE a.indexable = true
       AND NOT EXISTS (SELECT 1 FROM dj_set_artists d JOIN dj_sets s ON s.id = d.dj_set_id
-        AND s.visibility = 'published' WHERE d.artist_id = a.id)
+        AND s.visibility = 'published' AND s.indexable = true WHERE d.artist_id = a.id)
       AND (SELECT COUNT(*) FROM track_artists ta JOIN tracklist_entries e ON e.track_id = ta.track_id
-        JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published'
-        WHERE ta.artist_id = a.id) < 3
-    ORDER BY random()
-    LIMIT 400`);
-  for (const { id } of thinArtists) {
-    if (Date.now() - started > budgetMs) return done;
-    await refreshArtistPublication(db, id);
-    done += 1;
-  }
-  return done;
+        JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published' AND s.indexable = true
+        WHERE ta.artist_id = a.id) < 3`);
+  return (tracksDone.rowCount ?? 0) + (artistsDone.rowCount ?? 0);
 }
