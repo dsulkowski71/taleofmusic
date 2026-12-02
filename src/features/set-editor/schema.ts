@@ -269,6 +269,9 @@ export function cleanPerformer(raw: string): string | null {
   name = name
     .replace(/\s+(?:#\s?\d{1,5}|(?:ep\.?|episode)\s*\d{1,5})$/i, "")
     .replace(/\s+[A-Z]{2,6}\d{2,5}$/, "")
+    // "Mathame WE1", "Martin Garrix W2", "… Weekend 2", "… Day 3": which weekend or day.
+    .replace(/\s+(?:WE|W)\s?\d$/, "")
+    .replace(/\s+(?:weekend|day)\s+\d$/i, "")
     .trim();
   if (!name) return null;
   // Ends with a year: an event or a show edition, not an artist.

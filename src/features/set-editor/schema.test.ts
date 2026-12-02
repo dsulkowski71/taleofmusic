@@ -185,6 +185,7 @@ describe("performer names read from set titles", () => {
     expect(cleanPerformer("Nicky Romero PRR715")).toBe("Nicky Romero");
     expect(cleanPerformer("Armin van Buuren #1200")).toBe("Armin van Buuren");
     expect(cleanPerformer("Loudness 2026")).toBeNull();
+    expect(cleanPerformer("Mathame WE1")).toBe("Mathame");
     expect(cleanPerformer("19:26")).toBe("19:26");
     expect(cleanPerformer("070 Shake")).toBe("070 Shake");
     expect(cleanPerformer("Above & Beyond")).toBe("Above & Beyond");
