@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
   if (!authorized(request)) return new NextResponse("Not found", { status: 404 });
   if (!isDatabaseConfigured()) return NextResponse.json({ error: "No database" }, { status: 503 });
   const db = getDb();
+  const startedAt = Date.now();
   const purged = await purgeExpiredYoutubeData(db);
   const viewTraces = await purgeViewTraces(db);
   const purgedMoments = await purgeExpiredMoments(db);
@@ -76,17 +77,24 @@ export async function POST(request: NextRequest) {
   }
   // Rows whose artist still holds a track number and time ("01 00:01 Artist").
   let fixedRows = 0;
-  try {
-    fixedRows =
-      (await fixNumberedArtistRows(db)) +
-      (await fixIdTitledRows(db)) +
-      (await fixOddArtistSets(db)) +
-      (await dropNonNameCredits(db)) +
-      (await fixPerformerNames(db)) +
-      (await fixSetTitles(db)) +
-      (await refineSetPerformers(db));
-  } catch (error) {
-    console.error("[maintenance] numbered artists", error);
+  const cleanupErrors: string[] = [];
+  const cleanups: [string, () => Promise<number>][] = [
+    ["numbered artists", () => fixNumberedArtistRows(db)],
+    ["ID titles", () => fixIdTitledRows(db)],
+    ["odd artists", () => fixOddArtistSets(db)],
+    ["non-name credits", () => dropNonNameCredits(db)],
+    ["performer names", () => fixPerformerNames(db)],
+    ["set titles", () => fixSetTitles(db)],
+    ["set performers", () => refineSetPerformers(db)],
+  ];
+  for (const [name, run] of cleanups) {
+    if (Date.now() - startedAt > 45_000) break;
+    try {
+      fixedRows += await run();
+    } catch (error) {
+      console.error(`[maintenance] ${name}`, error);
+      cleanupErrors.push(`${name}: ${error instanceof Error ? error.message.slice(0, 200) : "failed"}`);
+    }
   }
 
   // Gradual opening to search engines: today's best sets, and the pages that follow from them.
@@ -103,6 +111,7 @@ export async function POST(request: NextRequest) {
       ok: true,
       released,
       fixedRows,
+      cleanupErrors,
       discovery,
       purgedYoutubeSources: purged,
       purgedViewTraces: viewTraces,

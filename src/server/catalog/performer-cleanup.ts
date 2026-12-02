@@ -87,7 +87,7 @@ export async function fixSetTitles(db: DbExecutor, limit = 100): Promise<number>
  * whose performers change are linked to the right artists, their public name starts with the
  * new names, and the wrong artist pages lose their sets and hide. Returns sets changed.
  */
-export async function refineSetPerformers(db: DbExecutor, maxChanges = 25): Promise<number> {
+export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promise<number> {
   const { refinePerformers, joinPerformers } = await import("@/features/set-editor/performers");
   const { normalizeName } = await import("@/lib/text/normalize");
   const { refreshSetPages } = await import("@/server/sets/set-service");
