@@ -172,7 +172,7 @@ export async function reviveOlderUploads(db: Database, perRun = 8): Promise<numb
     UPDATE found_sets SET status = 'new', reason = NULL, read_after = now()
     WHERE id IN (
       SELECT f.id FROM found_sets f JOIN watch_sources w ON w.id = f.source_id AND w.active = true
-      WHERE f.status = 'skipped' AND f.reason = ${OLDER_UPLOAD_TEXT}
+      WHERE f.status = 'skipped' AND f.reason = ${OLDER_UPLOAD}
       ORDER BY CASE w.kind WHEN 'festival' THEN 0 WHEN 'dj' THEN 1 WHEN 'series' THEN 2
         WHEN 'club' THEN 3 WHEN 'radio_show' THEN 4 ELSE 5 END, f.found_at DESC
       LIMIT ${perRun})`);
