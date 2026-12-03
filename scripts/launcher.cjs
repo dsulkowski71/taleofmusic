@@ -65,6 +65,8 @@ if (ready.length === 0) {
   process.exit(1);
 }
 const keep = new Set(ready.slice(0, 2));
+// An archive newer than the running release that could not be unpacked yet stays for next time.
+for (const id of archives()) if (Number(id) > Number(ready[0])) keep.add(id);
 for (const id of new Set([...ready, ...archives()])) {
   if (keep.has(id)) continue;
   fs.rmSync(path.join(releases, id), { recursive: true, force: true });
