@@ -1,0 +1,39 @@
+name: Server logs
+
+# Lists the app folder on SEOHOST and prints the end of any log files there (read-only).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FTP_HOST: 188.210.222.6
+  FTP_USER: deploy@taleofmusic.com
+
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch
+        env:
+          LFTP_PASSWORD: ${{ secrets.SEOHOST_FTP_PASSWORD }}
+        run: |
+          sudo apt-get install -y -qq lftp > /dev/null
+          mkdir -p out
+          lftp <<SCRIPT
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate false
+          set net:max-retries 2
+          set net:timeout 30
+          open --env-password -u "$FTP_USER" "$FTP_HOST"
+          cls -l
+          cls -l releases
+          cls -l tmp
+          lcd out
+          mget *.log
+          bye
+          SCRIPT
+          for f in out/*; do [ -f "$f" ] && { echo "== $f"; tail -c 6000 "$f"; }; done || true
