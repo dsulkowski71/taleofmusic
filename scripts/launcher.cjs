@@ -5,6 +5,9 @@
  * releases/<timestamp>/ and runs its server.js. The two newest releases are kept, so a bad
  * upload can be rolled back by deleting its archive and folder.
  */
+// Few threads: the hosting account shares a small process/thread limit between all its apps.
+process.env.UV_THREADPOOL_SIZE ??= "2";
+
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -31,8 +34,22 @@ if (newest && !fs.existsSync(path.join(releases, newest, "server.js"))) {
   const tmp = `${target}.tmp`;
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp);
+  const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  const untar = () => {
+    // "Resource temporarily unavailable" (EAGAIN) when the account is at its process limit:
+    // the old process is still shutting down, so try again a few times.
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        execFileSync("tar", ["-xzf", path.join(releases, `${newest}.tar.gz`), "-C", tmp]);
+        return;
+      } catch (error) {
+        if (attempt >= 5 || error?.code !== "EAGAIN") throw error;
+        sleep(2000 * attempt);
+      }
+    }
+  };
   try {
-    execFileSync("tar", ["-xzf", path.join(releases, `${newest}.tar.gz`), "-C", tmp]);
+    untar();
     fs.rmSync(target, { recursive: true, force: true });
     fs.renameSync(tmp, target);
     console.info(`[launcher] unpacked release ${newest}`);

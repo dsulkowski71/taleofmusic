@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
     inlineCss: true,
   },
   images: {
+    // No resizing on the server: the shared hosting allows only a few threads per account, and
+    // the image optimiser (sharp/libvips) used them all up under search-engine crawling, which
+    // took the whole app down. Thumbnails come straight from YouTube in the needed size.
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     // Remote image hosts (artist photos, event posters) will be whitelisted here when needed.
     remotePatterns: [],
