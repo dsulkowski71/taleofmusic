@@ -36,4 +36,5 @@ jobs:
           mget *.log
           bye
           SCRIPT
+          echo "== health"; curl -sS -m 20 -o /dev/null -w "%{http_code} %{time_total}s\n" https://taleofmusic.com/api/health || echo "no answer"
           for f in out/*; do [ -f "$f" ] && { echo "== $f"; tail -c 6000 "$f"; }; done || true
