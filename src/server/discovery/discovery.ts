@@ -158,6 +158,27 @@ async function createSet(
  * One round: lists the newest uploads of the sources checked longest ago, remembers the new ones,
  * then reads a limited number of uploads (new ones first, then waiting ones due for a recheck).
  */
+/** Biggest names first: festivals, then DJs' own channels, event series, clubs, radio, labels. */
+const KIND_PRIORITY = sql`CASE ${watchSources.kind}
+  WHEN 'festival' THEN 0 WHEN 'dj' THEN 1 WHEN 'series' THEN 2 WHEN 'club' THEN 3
+  WHEN 'radio_show' THEN 4 WHEN 'radio_station' THEN 5 WHEN 'label' THEN 6 ELSE 7 END`;
+
+/**
+ * Brings back older uploads set aside earlier, a few per run (festivals and DJs first), so the
+ * catalogue keeps growing at a pace the shared hosting can take.
+ */
+export async function reviveOlderUploads(db: Database, perRun = 8): Promise<number> {
+  const { rowCount } = await db.execute(sql`
+    UPDATE found_sets SET status = 'new', reason = NULL, read_after = now()
+    WHERE id IN (
+      SELECT f.id FROM found_sets f JOIN watch_sources w ON w.id = f.source_id AND w.active = true
+      WHERE f.status = 'skipped' AND f.reason = ${OLDER_UPLOAD_TEXT}
+      ORDER BY CASE w.kind WHEN 'festival' THEN 0 WHEN 'dj' THEN 1 WHEN 'series' THEN 2
+        WHEN 'club' THEN 3 WHEN 'radio_show' THEN 4 ELSE 5 END, f.found_at DESC
+      LIMIT ${perRun})`);
+  return rowCount ?? 0;
+}
+
 /** Reason kept on uploads published before their channel was added: only new sets come in. */
 export const OLDER_UPLOAD =
   "Older upload: only sets published after the channel was added come in.";
@@ -214,7 +235,7 @@ export async function runDiscovery(
             ),
           ),
     )
-    .orderBy(sql`${watchSources.lastCheckedAt} ASC NULLS FIRST`)
+    .orderBy(KIND_PRIORITY, sql`${watchSources.lastCheckedAt} ASC NULLS FIRST`)
     .limit(limits.sources ?? 25);
 
   for (const source of sources) {
@@ -318,7 +339,7 @@ export async function runDiscovery(
         ),
       ),
     )
-    .orderBy(asc(foundSets.checks), asc(foundSets.foundAt))
+    .orderBy(asc(foundSets.checks), KIND_PRIORITY, asc(foundSets.foundAt))
     .limit(limits.uploads ?? 20);
 
   // A few at a time: most of the wait is the platforms answering.

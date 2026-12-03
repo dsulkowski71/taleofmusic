@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
-import { purgeFoundTitles, runDiscovery } from "@/server/discovery/discovery";
+import { purgeFoundTitles, reviveOlderUploads, runDiscovery } from "@/server/discovery/discovery";
 import { pickSetsToRelease } from "@/server/seo/index-release";
 import {
   fixPerformerNames,
@@ -65,13 +65,18 @@ export async function POST(request: NextRequest) {
   let discovery = null;
   try {
     await purgeFoundTitles(db);
+    // Older uploads come back a few at a time, biggest festivals and DJs first.
+    await reviveOlderUploads(db).catch((error: unknown) =>
+      console.error("[maintenance] revive older uploads", error),
+    );
     discovery = await runDiscovery(
       db,
       {
         fetchEnabled: serverEnv.SET_IMPORT_FETCH_ENABLED,
         youtubeApiKey: serverEnv.YOUTUBE_API_KEY,
       },
-      { sources: 40, uploads: 30, seconds: 35 },
+      // Gentle on the shared hosting: one upload at a time, short runs.
+      { sources: 25, uploads: 15, seconds: 25, parallel: 1 },
     );
   } catch (error) {
     console.error("[maintenance] discovery", error);

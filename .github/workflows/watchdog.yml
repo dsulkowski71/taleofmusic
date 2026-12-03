@@ -1,0 +1,42 @@
+name: Watchdog
+
+# Every 10 minutes: is the site answering? If not twice in a row, restart the app on SEOHOST.
+# A failed run makes GitHub e-mail the repository owner, so an outage is known at once.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+
+env:
+  FTP_HOST: 188.210.222.6
+  FTP_USER: deploy@taleofmusic.com
+  SITE: https://taleofmusic.com
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check, restart if down
+        env:
+          LFTP_PASSWORD: ${{ secrets.SEOHOST_FTP_PASSWORD }}
+        run: |
+          up() { curl -fsS -m 20 -o /dev/null "$SITE/api/health"; }
+          if up; then echo "Site is up"; exit 0; fi
+          sleep 30
+          if up; then echo "Site is up (slow once)"; exit 0; fi
+          echo "::warning::Site not answering: restarting the app"
+          sudo apt-get install -y -qq lftp > /dev/null
+          mkdir -p restart && date -u > restart/restart.txt
+          lftp -e "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate false; set net:timeout 30; open --env-password -u $FTP_USER $FTP_HOST; put restart/restart.txt -o tmp/restart.txt; bye"
+          sleep 90
+          if up; then echo "::warning::Site was down and is back after a restart"; exit 1; fi
+          echo "::error::Site is down and did not come back after a restart"
+          exit 1
