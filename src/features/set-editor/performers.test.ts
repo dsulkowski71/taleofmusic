@@ -87,8 +87,13 @@ describe("names fixed while the set is read", () => {
   it("takes the performer from the other part, drops set words, keeps show spellings", async () => {
     const { detectSetDetails, tidyDisplayTitle } = await import("@/features/set-editor/detect");
     const read = (title: string) =>
-      detectSetDetails({ title, description: "", knownFestivals: [], recordedOn: null, channelArtist: null })
-        .displayTitle;
+      detectSetDetails({
+        title,
+        description: "",
+        knownFestivals: [],
+        recordedOn: null,
+        channelArtist: null,
+      }).displayTitle;
     expect(read("Liquicity Festival 2026 | Aktive")).toBe("Aktive - Liquicity Festival 2026");
     expect(refinePerformers("Craig Connelly, vinyl")).toEqual(["Craig Connelly"]);
     expect(tidyDisplayTitle("Brennan Heart - I AM HARDSTYLE RADIO 155")).toBe(
