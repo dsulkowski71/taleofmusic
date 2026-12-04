@@ -75,6 +75,6 @@ describe("event names from set titles", () => {
     expect(read("GROOVETASM - FANTASM GROOVE @ VERKNIPT CROATIA 2026", ["Verknipt"])).toBe(
       "GROOVETASM - Verknipt Croatia 2026",
     );
-    expect(read("INNELLEA - CLUB 415 BRASIL 2026")).toBe("INNELLEA - Club 415 BRASIL 2026");
+    expect(read("INNELLEA - CLUB 415 BRASIL 2026")).toBe("INNELLEA - Club 415 Brasil 2026");
   });
 });
