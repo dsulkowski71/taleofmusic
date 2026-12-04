@@ -16,17 +16,6 @@ export async function saveNewsAction(formData: FormData) {
   const actor = await requireAdmin();
   const id = field(formData, "id") || null;
   const intent = field(formData, "intent");
-  const parsed = newsFormSchema.safeParse({
-    title: field(formData, "title"),
-    slug: field(formData, "slug"),
-    lead: field(formData, "lead"),
-    body: bodyPath
-      ? `${field(formData, "body").trimEnd()}\n\n![${field(formData, "bodyAlt").replace(/[[\]]/g, "")}](${bodyPath})`
-      : field(formData, "body"),
-    coverImageUrl: coverPath ?? field(formData, "coverImageUrl"),
-    coverAlt: field(formData, "coverAlt"),
-    authorName: field(formData, "authorName"),
-  });
   const back = id ? `/admin/news/${id}` : "/admin/news/new";
   const fail = (message: string): never =>
     redirect(`${back}?msg=${encodeURIComponent(message)}` as Route);
@@ -42,6 +31,17 @@ export async function saveNewsAction(formData: FormData) {
   };
   const coverPath = await upload("coverFile");
   const bodyPath = await upload("bodyFile");
+  const parsed = newsFormSchema.safeParse({
+    title: field(formData, "title"),
+    slug: field(formData, "slug"),
+    lead: field(formData, "lead"),
+    body: bodyPath
+      ? `${field(formData, "body").trimEnd()}\n\n![${field(formData, "bodyAlt").replace(/[[\]]/g, "")}](${bodyPath})`
+      : field(formData, "body"),
+    coverImageUrl: coverPath ?? field(formData, "coverImageUrl"),
+    coverAlt: field(formData, "coverAlt"),
+    authorName: field(formData, "authorName"),
+  });
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Check the form.");
   const publish = intent === "publish" ? true : intent === "unpublish" ? false : undefined;
   const result = await saveNews(db, actor, id, parsed.data!, publish);
