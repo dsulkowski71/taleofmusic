@@ -141,6 +141,13 @@
       "when": 1796403492353,
       "tag": "0019_curved_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796404808701,
+      "tag": "0020_special_rawhide_kid",
+      "breakpoints": true
     }
   ]
 }

@@ -43,12 +43,7 @@ function Block({ block }: { block: string }) {
     return (
       <figure>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={picture[2]}
-          alt={picture[1] ?? ""}
-          loading="lazy"
-          className="w-full rounded-lg"
-        />
+        <img src={picture[2]} alt={picture[1] ?? ""} loading="lazy" className="w-full rounded-lg" />
         {picture[1] ? (
           <figcaption className="mt-2 text-sm text-muted-foreground">{picture[1]}</figcaption>
         ) : null}

@@ -15,7 +15,8 @@ const KINDS = [
     mime: "image/webp",
     ext: "webp",
     magic: (b: Buffer) =>
-      b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
+      b.subarray(0, 4).toString("latin1") === "RIFF" &&
+      b.subarray(8, 12).toString("latin1") === "WEBP",
   },
   {
     mime: "image/gif",
@@ -50,7 +51,9 @@ export async function readPicture(
   id: string,
 ): Promise<{ mime: string; data: Buffer } | null> {
   const [ready] = (
-    await db.execute<{ ok: boolean }>(sql`SELECT to_regclass('public.media_files') IS NOT NULL AS ok`)
+    await db.execute<{ ok: boolean }>(
+      sql`SELECT to_regclass('public.media_files') IS NOT NULL AS ok`,
+    )
   ).rows;
   if (!ready?.ok) return null;
   const [row] = await db
