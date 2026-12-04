@@ -144,10 +144,19 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
         title = `${joinPerformers(next, together)} - ${readRest && !rest?.trim() ? readRest : (rest ?? readRest ?? "")}`;
         // Read again when the old name kept a venue after "@" or was written in capitals.
         const shouting = rest ? !/\p{Ll}/u.test(rest) && /\p{Lu}{4}/u.test(rest) : false;
+        // …or when the old name is a shorter part of the new reading ("Verknipt" →
+        // "Verknipt x Face 2 Face 2026").
+        const words = (text: string) => normalizeName(text).split(" ").filter(Boolean);
+        const shorterPart =
+          rest && readRest
+            ? words(rest).length < words(readRest).length &&
+              words(rest).every((word) => words(readRest).includes(word))
+            : false;
         if (
           (/^(?:guest|episode|ep\.?)\b/i.test(rest ?? "") ||
             /\s@\s/.test(rest ?? "") ||
-            shouting) &&
+            shouting ||
+            shorterPart) &&
           readRest
         ) {
           title = `${joinPerformers(next, together)} - ${readRest}`;
