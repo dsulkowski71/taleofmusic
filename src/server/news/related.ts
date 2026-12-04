@@ -30,6 +30,8 @@ export async function newsRelated(db: DbExecutor, text: string, limit = 8): Prom
   const { rows: artistRows } = await db.execute<{ id: string; name: string; slug: string }>(sql`
     SELECT a.id, a.name, a.slug FROM artists a
     WHERE a.visibility = 'published'
+      AND NOT EXISTS (SELECT 1 FROM festivals f WHERE f.name_normalized = a.name_normalized)
+      AND a.name_normalized !~ '(festival|fest|weekend|open air)'
       AND EXISTS (SELECT 1 FROM dj_set_artists d JOIN dj_sets s ON s.id = d.dj_set_id
         AND s.visibility = 'published' WHERE d.artist_id = a.id)`);
   const festivals = festivalRows.filter((row) => mentioned(row.name));
