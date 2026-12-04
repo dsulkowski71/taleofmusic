@@ -353,8 +353,8 @@ export default async function DiscoveryPage({
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Each upload is first read 12 hours after it was found, so people have time to post the
-          tracklist in the comments; without one it is checked again once a day, for two weeks. These
-          pages wouldn&apos;t be indexed by Google until they have one.
+          tracklist in the comments; without one it is checked again once a day, for two weeks.
+          These pages wouldn&apos;t be indexed by Google until they have one.
         </p>
         <FoundList items={without} waiting />
       </section>
