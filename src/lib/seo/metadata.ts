@@ -33,7 +33,7 @@ type OpenGraphBase = {
   description: string;
   siteName: string;
   locale: string;
-  images?: { url: string; alt: string; width: number; height: number }[];
+  images?: { url: string; alt: string; width?: number; height?: number }[];
 };
 
 /** Open Graph object for one page type (the union needs a literal `type` per branch). */
