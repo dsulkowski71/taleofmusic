@@ -183,10 +183,6 @@ export async function reviveOlderUploads(db: Database, perRun = 8): Promise<numb
 export const OLDER_UPLOAD =
   "Older upload: only sets published after the channel was added come in.";
 
-/** Sets aside the backlog queue (uploads found but not read yet) once: only new sets come in. */
-async function setAsideBacklog(db: Database) {
-  await db.execute(sql`
-    UPDATE found_sets f SET status = 'skipped', reason = ${OLDER_UPLOAD}
     FROM watch_sources w
     WHERE f.source_id = w.id AND f.status IN ('new', 'waiting')
       AND f.found_at < w.created_at + interval '2 days'
@@ -219,7 +215,6 @@ export async function runDiscovery(
     report.errors.push("Loading from platforms is switched off.");
     return report;
   }
-  await setAsideBacklog(db);
 
   const sources = await db
     .select()
