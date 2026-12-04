@@ -10,7 +10,8 @@ export type WriterImport = {
   notes: string;
 };
 
-const PART = /^[ \t]*(?:#{1,4}[ \t]*)?\**[ \t]*PART[ \t]*([1-4])(?:[ \t]*[–—:-][^\n]{0,60})?[ \t]*\**[ \t]*$/gim;
+const PART =
+  /^[ \t]*(?:#{1,4}[ \t]*)?\**[ \t]*PART[ \t]*([1-4])(?:[ \t]*[–—:-][^\n]{0,60})?[ \t]*\**[ \t]*$/gim;
 
 /**
  * The full answer of the article writer (PART 1 article, PART 2 SEO package, PART 3 sources,
@@ -74,7 +75,9 @@ export function parseWriterOutput(raw: string): WriterImport {
   const firstParagraph = article
     .split(/\n{2,}/)
     .map((block) => block.trim())
-    .find((block) => block && !/^(#|[-*•>|!]|\d+\.)/.test(block) && !/^[A-Z0-9 &'’-]+$/.test(block));
+    .find(
+      (block) => block && !/^(#|[-*•>|!]|\d+\.)/.test(block) && !/^[A-Z0-9 &'’-]+$/.test(block),
+    );
   const lead = (meta || plain(firstParagraph ?? "")).slice(0, 400);
   const slug = slugify(
     field("URL SLUG")
@@ -83,7 +86,9 @@ export function parseWriterOutput(raw: string): WriterImport {
   ).slice(0, 120);
   const imageSeo = `${field("IMAGE SEO")}\n${imageNotes.join("\n")}`;
   const coverAlt = plain(
-    /alt(?:[ -]text)?\**\s*:\s*\**\s*([^\n]+?)(?=\s*(?:caption|credit)\s*:|$)/im.exec(imageSeo)?.[1] ?? "",
+    /alt(?:[ -]text)?\**\s*:\s*\**\s*([^\n]+?)(?=\s*(?:caption|credit)\s*:|$)/im.exec(
+      imageSeo,
+    )?.[1] ?? "",
   )
     .replace(/^["“]|["”]$/g, "")
     .slice(0, 200);

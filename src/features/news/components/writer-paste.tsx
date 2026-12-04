@@ -33,8 +33,8 @@ export function WriterPaste({ className }: { className: string }) {
       </summary>
       <p className="mt-2 text-xs text-muted-foreground">
         Paste the whole answer: the article, SEO package, sources and notes. The headline, lead,
-        address, picture description and text are filled in; sources go to the end of the
-        article; editorial notes are shown here only.
+        address, picture description and text are filled in; sources go to the end of the article;
+        editorial notes are shown here only.
       </p>
       <textarea
         aria-label="Writer's answer"

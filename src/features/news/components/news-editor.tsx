@@ -52,12 +52,12 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
             Article
           </label>
           <p className="text-xs text-muted-foreground">
-            Markdown: a blank line starts a paragraph; ## Heading, ### Subheading, - list, 1.
-            list, &gt; quote (last line &quot;— Name, source&quot;), | tables |, **bold**, [link
-            text](https://… or /sets/…). A label line such as FESTIVAL QUICK FACTS, FESTIVAL
-            UPDATE or ARTIST SPOTLIGHT makes a box of the text under it. A YouTube link alone
-            on a line shows the video. Festivals and artists named in the text get their sets
-            under the article.
+            Markdown: a blank line starts a paragraph; ## Heading, ### Subheading, - list, 1. list,
+            &gt; quote (last line &quot;— Name, source&quot;), | tables |, **bold**, [link
+            text](https://… or /sets/…). A label line such as FESTIVAL QUICK FACTS, FESTIVAL UPDATE
+            or ARTIST SPOTLIGHT makes a box of the text under it. A YouTube link alone on a line
+            shows the video. Festivals and artists named in the text get their sets under the
+            article.
           </p>
           <textarea
             id="news-body"

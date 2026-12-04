@@ -154,7 +154,11 @@ function mergeBoxes(blocks: string[]): string[] {
     const most = box.kind === "spotlight" ? 4 : 1;
     while (inner.length < most && index + 1 < blocks.length) {
       const next = blocks[index + 1]!;
-      if (/^#{1,4}\s/.test(next) || /^(?:-{3,}|\*{3,})$/.test(next) || boxLabel(next.split("\n")[0]!)) {
+      if (
+        /^#{1,4}\s/.test(next) ||
+        /^(?:-{3,}|\*{3,})$/.test(next) ||
+        boxLabel(next.split("\n")[0]!)
+      ) {
         break;
       }
       inner.push(next);
@@ -185,7 +189,8 @@ function Box({ block }: { block: string }) {
       <p className="text-xs font-bold tracking-[0.12em] text-primary uppercase">{label}</p>
       <div className="mt-3 space-y-3 text-base leading-relaxed">
         {inner.map((part, index) =>
-          kind === "facts" && part.split("\n").every((line) => /^[-*•]\s+[^:]{1,40}:\s/.test(line)) ? (
+          kind === "facts" &&
+          part.split("\n").every((line) => /^[-*•]\s+[^:]{1,40}:\s/.test(line)) ? (
             <dl key={index} className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
               {part.split("\n").map((line, row) => {
                 const [, key = "", value = ""] = /^[-*•]\s+([^:]+):\s*(.*)$/.exec(line) ?? [];
@@ -212,7 +217,10 @@ function isTitle(block: string, title?: string) {
 }
 
 function isParagraph(block: string) {
-  return !block.startsWith(BOX) && !/^(#|[-*•]\s|\d+[.)]\s|>|\||!\[|https?:\/\/|-{3,}|\*\*[^*]+\*\*$)/.test(block);
+  return (
+    !block.startsWith(BOX) &&
+    !/^(#|[-*•]\s|\d+[.)]\s|>|\||!\[|https?:\/\/|-{3,}|\*\*[^*]+\*\*$)/.test(block)
+  );
 }
 
 function headingId(text: string) {
