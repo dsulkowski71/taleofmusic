@@ -1,5 +1,6 @@
 import "server-only";
 import type { MetadataRoute } from "next";
+import { listIndexableNews } from "@/server/news/news";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { absoluteUrl } from "@/lib/seo/metadata";
 import { listIndexableArtists } from "@/server/catalog/artists";
@@ -39,6 +40,7 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
     { path: "/events", load: listIndexableEvents, priority: 0.5, listPage: true },
     // Venues have no list page yet.
     { path: "/venues", load: listIndexableVenues, priority: 0.4, listPage: false },
+    { path: "/news", load: listIndexableNews, priority: 0.6, listPage: true },
   ] as const;
   for (const section of sections) {
     try {

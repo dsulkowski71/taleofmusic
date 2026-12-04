@@ -22,6 +22,8 @@ import { idBoard } from "@/server/community/id-board";
 import { IdBoard } from "@/features/home/components/id-board";
 import { getDb } from "@/server/db/client";
 import { listPublishedSets } from "@/server/sets/public-sets";
+import { NewsCard } from "@/features/news/components/news-card";
+import { listPublishedNews, type NewsSummary } from "@/server/news/news";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,7 @@ const cueLines = [
 
 async function readHome() {
   const db = getDb();
-  const [sets, ids, charts, families, popular, genres] = await Promise.all([
+  const [sets, ids, charts, families, popular, genres, news] = await Promise.all([
     listPublishedSets(db, 12),
     idBoard(db, 6),
     loadCharts(db, 8),
@@ -52,8 +54,12 @@ async function readHome() {
       return { tracks: [], byListens: false };
     }),
     genreCounts(db),
+    listPublishedNews(db, 3).catch((error: unknown) => {
+      console.error("[home] news", error);
+      return [] as NewsSummary[];
+    }),
   ]);
-  return { sets, ids, charts, families, popular, genres };
+  return { sets, ids, charts, families, popular, genres, news };
 }
 
 /**
@@ -63,7 +69,7 @@ async function readHome() {
 const cacheSeconds = Number(process.env.HOME_CACHE_SECONDS ?? 60);
 const homeData =
   cacheSeconds > 0
-    ? unstable_cache(readHome, ["home-lists-v1"], { revalidate: cacheSeconds, tags: ["home"] })
+    ? unstable_cache(readHome, ["home-lists-v2"], { revalidate: cacheSeconds, tags: ["home"] })
     : readHome;
 
 async function loadHome() {
@@ -74,6 +80,7 @@ async function loadHome() {
     families: [] as ChartFamily[],
     popular: { tracks: [], byListens: false } as Awaited<ReturnType<typeof popularThisWeek>>,
     genres: [] as GenreCount[],
+    news: [] as NewsSummary[],
   };
   if (!isDatabaseConfigured()) return none;
   try {
@@ -89,7 +96,7 @@ const listLink =
   "font-semibold hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 export default async function HomePage() {
-  const { sets, ids, charts, families, popular, genres } = await loadHome();
+  const { sets, ids, charts, families, popular, genres, news } = await loadHome();
   const mostPlayed = (charts?.viewedSets ?? []).flatMap((s) => (s.summary ? [s] : []));
 
   return (
@@ -135,6 +142,24 @@ export default async function HomePage() {
               />
             ))}
           </Shelf>
+        ) : null}
+
+        {news.length > 0 ? (
+          <section aria-labelledby="news-heading">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="news-heading" className="text-2xl font-bold sm:text-3xl">
+                News
+              </h2>
+              <Link href={"/news" as Route} className={listLink}>
+                All news
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {news.map((item) => (
+                <NewsCard key={item.id} item={item} />
+              ))}
+            </div>
+          </section>
         ) : null}
 
         <IdBoard cards={ids.cards} />

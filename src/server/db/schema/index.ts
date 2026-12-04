@@ -6,3 +6,4 @@ export * from "./community";
 export * from "./admin";
 export * from "./engagement";
 export * from "./discovery";
+export * from "./news";

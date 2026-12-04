@@ -13,7 +13,7 @@ type BuildMetadataInput = {
   follow?: boolean;
   /** Absolute https image (only allowed thumbnails). */
   image?: { url: string; alt: string } | null;
-  ogType?: "website" | "music.playlist" | "music.song" | "profile";
+  ogType?: "website" | "music.playlist" | "music.song" | "profile" | "article";
   /** Small line above the title on the share picture ("DJ set", "Track"…). */
   shareKicker?: string;
 };
@@ -48,6 +48,8 @@ function openGraphFor(
       return { ...base, type: "music.song" };
     case "profile":
       return { ...base, type: "profile" };
+    case "article":
+      return { ...base, type: "article" };
     default:
       return { ...base, type: "website" };
   }

@@ -40,6 +40,11 @@ export const mainNav = [
     description: "Tracks, versions and the sets they were played in.",
   },
   {
+    title: "News",
+    href: "/news",
+    description: "Electronic music news: line-ups, new sets and releases.",
+  },
+  {
     title: "ID Hunter",
     href: "/id-hunter",
     description: "Unidentified tracks waiting for someone who knows the ID.",
