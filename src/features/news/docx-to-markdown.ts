@@ -146,12 +146,13 @@ async function unzip(bytes: Uint8Array, names: string[]): Promise<Map<string, st
     const name = decoder.decode(bytes.subarray(at + 46, at + 46 + nameLength));
     at += 46 + nameLength + extraLength + commentLength;
     if (!names.includes(name)) continue;
-    const start =
-      local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     const data = bytes.slice(start, start + size);
     if (method === 0) out.set(name, decoder.decode(data));
     else if (method === 8) {
-      const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      const stream = new Blob([data as BlobPart])
+        .stream()
+        .pipeThrough(new DecompressionStream("deflate-raw"));
       out.set(name, await new Response(stream).text());
     }
   }

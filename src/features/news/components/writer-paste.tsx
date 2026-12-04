@@ -129,7 +129,9 @@ function htmlToText(html: string): string {
           const width = Math.max(...rows.map((row) => row.length));
           const line = (row: string[]) =>
             `| ${Array.from({ length: width }, (_, i) => row[i] ?? "").join(" | ")} |`;
-          out.push([line(rows[0]!), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n"));
+          out.push(
+            [line(rows[0]!), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n"),
+          );
         }
       } else if (!["script", "style", "head", "nav", "footer"].includes(tag)) {
         walk(el);
@@ -153,7 +155,10 @@ function inlineText(node: Node): string {
     const weight = child.getAttribute("style") ?? "";
     if (tag === "a" && /^https?:\/\//.test(child.getAttribute("href") ?? "") && inner.trim()) {
       out += `[${inner.trim()}](${realLink(child.getAttribute("href")!)})`;
-    } else if ((tag === "strong" || tag === "b" || /font-weight:\s*(?:700|bold)/.test(weight)) && inner.trim()) {
+    } else if (
+      (tag === "strong" || tag === "b" || /font-weight:\s*(?:700|bold)/.test(weight)) &&
+      inner.trim()
+    ) {
       out += `**${inner.trim()}** `;
     } else if (tag === "br") {
       out += "\n";
