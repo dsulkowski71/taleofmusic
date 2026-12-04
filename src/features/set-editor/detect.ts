@@ -269,9 +269,12 @@ function escapeRegExp(value: string): string {
  * Face 2 Face". Short words (NL, ADE, UK) and names with lower-case letters stay as written.
  */
 export function calmCaps(text: string): string {
-  if (/\p{Ll}/u.test(text)) return text;
+  const allCaps = !/\p{Ll}/u.test(text);
   return text.replace(/\p{L}[\p{L}'.]*/gu, (word) => {
-    if (word === "X") return "x";
+    if (/\p{Ll}/u.test(word)) return word;
+    if (allCaps && word === "X") return "x";
+    // Words in capitals: four letters or more ("SANTIAGO", "VERKNIPT"); short ones (NL, ADE,
+    // RED, UK) may be names written that way.
     if (word.length <= 3) return word;
     return word[0] + word.slice(1).toLowerCase();
   });

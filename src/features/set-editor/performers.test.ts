@@ -76,5 +76,9 @@ describe("event names from set titles", () => {
       "GROOVETASM - Verknipt Croatia 2026",
     );
     expect(read("INNELLEA - CLUB 415 BRASIL 2026")).toBe("INNELLEA - Club 415 Brasil 2026");
+    const { tidyDisplayTitle } = await import("@/features/set-editor/detect");
+    expect(tidyDisplayTitle("Martin Garrix b2b ED SHEERAN - Live from SANTIAGO CHILE 2026")).toBe(
+      "Martin Garrix b2b ED SHEERAN - Live from Santiago Chile 2026",
+    );
   });
 });
