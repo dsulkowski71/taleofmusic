@@ -490,7 +490,8 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
   }
   const known = knownList;
   // "VERKNIPT X FACE 2 FACE @ …": a festival's own event with a name of its own stays whole.
-  const ownEvent = at && findKnown(occasionText, known)?.toLowerCase() !== occasionText.toLowerCase();
+  const ownEvent =
+    at && findKnown(occasionText, known)?.toLowerCase() !== occasionText.toLowerCase();
   const festival = ownEvent
     ? null
     : (findKnown(occasionText, known) ??
