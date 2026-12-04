@@ -1,7 +1,7 @@
 "use server";
 
 import type { Route } from "next";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { newsFormSchema } from "@/features/news/schema";
 import { requireAdmin } from "@/server/admin/require-admin";
@@ -34,7 +34,7 @@ export async function saveNewsAction(formData: FormData) {
   if (!result.ok) redirect(`${back}?msg=${encodeURIComponent(result.message)}` as Route);
   revalidatePath("/news");
   revalidatePath(`/news/${result.slug}`);
-  revalidateTag("home");
+  updateTag("home");
   const done = publish === true ? "Published." : publish === false ? "Moved to drafts." : "Saved.";
   redirect(`/admin/news/${result.id}?msg=${encodeURIComponent(done)}` as Route);
 }
@@ -44,6 +44,6 @@ export async function deleteNewsAction(formData: FormData) {
   const id = field(formData, "id");
   if (id) await deleteNews(getDb(), actor, id);
   revalidatePath("/news");
-  revalidateTag("home");
+  updateTag("home");
   redirect(`/admin/news?msg=${encodeURIComponent("Article deleted.")}` as Route);
 }
