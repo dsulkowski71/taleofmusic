@@ -101,8 +101,11 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
     names: string[] | null;
     ids: string[] | null;
     together: boolean | null;
+    festival_channel: string | null;
   }>(sql`
     SELECT s.id, s.display_title AS title,
+      (SELECT w.label FROM found_sets f JOIN watch_sources w ON w.id = f.source_id
+        WHERE f.dj_set_id = s.id AND w.kind = 'festival' LIMIT 1) AS festival_channel,
       src.original_title AS source_title, src.original_description AS source_description,
       array_agg(a.name ORDER BY d.position) FILTER (WHERE a.id IS NOT NULL) AS names,
       array_agg(a.id::text ORDER BY d.position) FILTER (WHERE a.id IS NOT NULL) AS ids,
@@ -128,7 +131,7 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
       const read = detectSetDetails({
         title: row.source_title,
         description: row.source_description,
-        knownFestivals: [],
+        knownFestivals: row.festival_channel ? [row.festival_channel] : [],
         recordedOn: null,
         channelArtist: null,
       });
