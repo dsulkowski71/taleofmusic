@@ -28,13 +28,16 @@ jobs:
             echo "::notice::MAINTENANCE_TOKEN secret is not set — skipping."
             exit 0
           fi
-          RUNS="${{ inputs.runs || '1' }}"
+          # Scheduled runs: 5 short rounds with pauses. The first round lists the channels due
+          # today; the next ones only read uploads (one at a time), so sets come in steadily
+          # without loading the shared hosting.
+          RUNS="${{ inputs.runs || '5' }}"
           for i in $(seq 1 "$RUNS"); do
             curl -fsS --max-time 290 -X POST \
               -H "Authorization: Bearer $TOKEN" \
               https://taleofmusic.com/api/maintenance > result.json || echo "round $i failed"
             echo "round $i: $(cut -c1-400 result.json)"
-            sleep 20
+            sleep 30
           done
           echo '```json' >> "$GITHUB_STEP_SUMMARY"
           cat result.json >> "$GITHUB_STEP_SUMMARY"
