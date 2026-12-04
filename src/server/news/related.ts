@@ -34,7 +34,8 @@ export async function newsRelated(db: DbExecutor, text: string, limit = 8): Prom
         AND s.visibility = 'published' WHERE d.artist_id = a.id)`);
   const festivals = festivalRows.filter((row) => mentioned(row.name));
   const artists = artistRows.filter((row) => mentioned(row.name));
-  if (festivals.length === 0 && artists.length === 0) return { festivals: [], artists: [], sets: [] };
+  if (festivals.length === 0 && artists.length === 0)
+    return { festivals: [], artists: [], sets: [] };
 
   const festivalIds = festivals.map((row) => row.id);
   const artistIds = artists.map((row) => row.id);
@@ -42,8 +43,22 @@ export async function newsRelated(db: DbExecutor, text: string, limit = 8): Prom
     SELECT s.id FROM dj_sets s
     LEFT JOIN festival_editions e ON e.id = s.festival_edition_id
     WHERE s.visibility = 'published' AND (
-      ${festivalIds.length > 0 ? sql`e.festival_id IN (${sql.join(festivalIds.map((id) => sql`${id}::uuid`), sql`, `)})` : sql`false`}
-      OR ${artistIds.length > 0 ? sql`EXISTS (SELECT 1 FROM dj_set_artists d WHERE d.dj_set_id = s.id AND d.artist_id IN (${sql.join(artistIds.map((id) => sql`${id}::uuid`), sql`, `)}))` : sql`false`}
+      ${
+        festivalIds.length > 0
+          ? sql`e.festival_id IN (${sql.join(
+              festivalIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})`
+          : sql`false`
+      }
+      OR ${
+        artistIds.length > 0
+          ? sql`EXISTS (SELECT 1 FROM dj_set_artists d WHERE d.dj_set_id = s.id AND d.artist_id IN (${sql.join(
+              artistIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )}))`
+          : sql`false`
+      }
     )
     ORDER BY s.performed_on DESC NULLS LAST, s.published_at DESC
     LIMIT ${limit}`);

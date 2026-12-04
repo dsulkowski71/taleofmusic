@@ -86,14 +86,14 @@ export function buildMetadata({
   const images =
     ownPhoto && image
       ? [{ url: image.url, alt: image.alt || title }]
-    : [
-        {
-          url: shareImageUrl(title, shareKicker, image?.url),
-          alt: image?.alt ?? title,
-          width: 1200,
-          height: 630,
-        },
-      ];
+      : [
+          {
+            url: shareImageUrl(title, shareKicker, image?.url),
+            alt: image?.alt ?? title,
+            width: 1200,
+            height: 630,
+          },
+        ];
 
   const openGraphBase: OpenGraphBase = {
     url,

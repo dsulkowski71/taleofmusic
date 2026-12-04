@@ -192,7 +192,10 @@ export default async function NewsArticlePage({ params }: Props) {
       </div>
 
       {related.sets.length > 0 ? (
-        <section aria-labelledby="story-sets-heading" className="mx-auto mt-16 max-w-6xl px-4 sm:px-6">
+        <section
+          aria-labelledby="story-sets-heading"
+          className="mx-auto mt-16 max-w-6xl px-4 sm:px-6"
+        >
           <h2 id="story-sets-heading" className="text-2xl font-bold sm:text-3xl">
             Sets from this story
           </h2>
@@ -208,7 +211,10 @@ export default async function NewsArticlePage({ params }: Props) {
       ) : null}
 
       {more.length > 0 ? (
-        <section aria-labelledby="more-news-heading" className="mx-auto mt-16 max-w-6xl px-4 sm:px-6">
+        <section
+          aria-labelledby="more-news-heading"
+          className="mx-auto mt-16 max-w-6xl px-4 sm:px-6"
+        >
           <div className="flex items-baseline justify-between gap-4">
             <h2 id="more-news-heading" className="text-2xl font-bold sm:text-3xl">
               More news
