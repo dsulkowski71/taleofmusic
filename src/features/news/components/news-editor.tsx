@@ -1,5 +1,6 @@
 import { deleteNewsAction, saveNewsAction } from "@/app/admin/news/actions";
 import type { NewsArticle } from "@/server/news/news";
+import { PictureInput } from "@/features/news/components/picture-input";
 
 const input =
   "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
@@ -74,15 +75,9 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
                 className="mt-1 aspect-[16/9] w-full rounded-md object-cover"
               />
             ) : null}
-            <input
-              id="news-cover-file"
-              name="coverFile"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className={input}
-            />
+            <PictureInput id="news-cover-file" name="coverFile" className={input} />
             <label htmlFor="news-cover" className="mt-2 block text-xs text-muted-foreground">
-              …or a link to a picture (JPEG, PNG, WebP or GIF, up to 5 MB when uploading)
+              …or a link to a picture. Uploaded photos are made smaller automatically.
             </label>
             <input
               id="news-cover"
@@ -141,13 +136,7 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
               Added at the end of the text as a line ![…](/media/…): move that line where the
               picture should appear.
             </p>
-            <input
-              id="news-body-file"
-              name="bodyFile"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className={input}
-            />
+            <PictureInput id="news-body-file" name="bodyFile" className={input} />
           </div>
           <div>
             <label htmlFor="news-body-alt" className={label}>
