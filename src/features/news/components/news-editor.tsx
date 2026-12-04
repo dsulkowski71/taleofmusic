@@ -49,8 +49,8 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
             Article
           </label>
           <p className="text-xs text-muted-foreground">
-            A blank line starts a new paragraph. ## Heading, - list item, **bold**,
-            [link text](https://… or /sets/…). A YouTube link alone on a line shows the video.
+            A blank line starts a new paragraph. ## Heading, - list item, **bold**, [link
+            text](https://… or /sets/…). A YouTube link alone on a line shows the video.
           </p>
           <textarea
             id="news-body"
@@ -145,8 +145,7 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
       </form>
       <aside className="space-y-4 text-sm">
         <p>
-          Status:{" "}
-          <strong>{published ? "published" : article ? "draft" : "new article"}</strong>
+          Status: <strong>{published ? "published" : article ? "draft" : "new article"}</strong>
         </p>
         {published && article ? (
           <a href={`/news/${article.slug}`} className="font-semibold text-primary underline">

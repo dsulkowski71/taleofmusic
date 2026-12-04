@@ -17,7 +17,10 @@ export default async function EditNewsPage({ params, searchParams }: Props) {
     <>
       <PageHeader title="Edit article" description={article.title} />
       {msg ? (
-        <p role="status" className="mt-4 rounded-md border border-border bg-muted px-4 py-2 text-sm">
+        <p
+          role="status"
+          className="mt-4 rounded-md border border-border bg-muted px-4 py-2 text-sm"
+        >
           {msg}
         </p>
       ) : null}

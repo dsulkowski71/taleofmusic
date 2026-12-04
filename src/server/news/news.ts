@@ -130,7 +130,8 @@ async function freeSlug(db: DbExecutor, wanted: string, id: string | null): Prom
   return `${base}-${Date.now()}`;
 }
 
-export type SaveNewsResult = { ok: true; id: string; slug: string } | { ok: false; message: string };
+export type SaveNewsResult =
+  { ok: true; id: string; slug: string } | { ok: false; message: string };
 
 /**
  * Creates or updates an article. `publish`: true publishes it (now, or keeps the first
@@ -161,7 +162,9 @@ export async function saveNews(
     authorName: form.authorName || "TALEOFMUSIC",
     status,
     publishedAt:
-      status === "published" ? (existing?.publishedAt ?? new Date()) : (existing?.publishedAt ?? null),
+      status === "published"
+        ? (existing?.publishedAt ?? new Date())
+        : (existing?.publishedAt ?? null),
   };
   let savedId = id;
   if (existing && id) {

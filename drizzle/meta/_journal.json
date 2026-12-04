@@ -134,6 +134,13 @@
       "when": 1795808428073,
       "tag": "0018_loving_night_nurse",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796403492353,
+      "tag": "0019_curved_shadow_king",
+      "breakpoints": true
     }
   ]
 }

@@ -19,7 +19,10 @@ export default async function AdminNewsPage({ searchParams }: Props) {
     <>
       <PageHeader title="News" description="Write, publish and edit the articles on /news." />
       {msg ? (
-        <p role="status" className="mt-4 rounded-md border border-border bg-muted px-4 py-2 text-sm">
+        <p
+          role="status"
+          className="mt-4 rounded-md border border-border bg-muted px-4 py-2 text-sm"
+        >
           {msg}
         </p>
       ) : null}
@@ -31,7 +34,10 @@ export default async function AdminNewsPage({ searchParams }: Props) {
       </Link>
       {items === null ? (
         <p className="mt-6 text-sm">
-          News needs a database update: open <Link href="/admin/system" className="underline">System</Link>{" "}
+          News needs a database update: open{" "}
+          <Link href="/admin/system" className="underline">
+            System
+          </Link>{" "}
           and apply the pending update.
         </p>
       ) : items.length === 0 ? (

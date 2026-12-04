@@ -34,7 +34,7 @@ export function NewsCard({ item, headingLevel = 3 }: { item: NewsSummary; headin
         <Heading className="mt-1 text-lg leading-snug font-bold">
           <Link
             href={`/news/${item.slug}` as Route}
-            className="after:absolute after:inset-0 group-hover:text-primary focus-visible:outline-none"
+            className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none"
           >
             {item.title}
           </Link>

@@ -35,8 +35,7 @@ export async function saveNewsAction(formData: FormData) {
   revalidatePath("/news");
   revalidatePath(`/news/${result.slug}`);
   revalidateTag("home");
-  const done =
-    publish === true ? "Published." : publish === false ? "Moved to drafts." : "Saved.";
+  const done = publish === true ? "Published." : publish === false ? "Moved to drafts." : "Saved.";
   redirect(`/admin/news/${result.id}?msg=${encodeURIComponent(done)}` as Route);
 }
 
