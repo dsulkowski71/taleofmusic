@@ -183,12 +183,6 @@ export async function reviveOlderUploads(db: Database, perRun = 8): Promise<numb
 export const OLDER_UPLOAD =
   "Older upload: only sets published after the channel was added come in.";
 
-    FROM watch_sources w
-    WHERE f.source_id = w.id AND f.status IN ('new', 'waiting')
-      AND f.found_at < w.created_at + interval '2 days'
-      AND f.found_at < '2026-12-01T18:00:00Z'`);
-}
-
 export async function runDiscovery(
   db: Database,
   deps: DiscoveryDeps,
