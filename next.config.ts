@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // The stylesheet goes into the HTML instead of a separate, render-blocking request.
     inlineCss: true,
+    // News pictures are uploaded through a form (up to 5 MB each).
+    serverActions: { bodySizeLimit: "12mb" },
   },
   images: {
     // No resizing on the server: the shared hosting allows only a few threads per account, and

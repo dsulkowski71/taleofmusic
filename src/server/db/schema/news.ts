@@ -1,4 +1,13 @@
-import { index, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  customType,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { timestamps } from "./columns";
 
 /**
@@ -25,3 +34,20 @@ export const newsArticles = pgTable(
   },
   (t) => [index("news_articles_status_published_idx").on(t.status, t.publishedAt)],
 );
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+/**
+ * Pictures uploaded in the editor panel (news covers and pictures in articles), kept in the
+ * database so they survive new releases and a move to another server. Served from /media/….
+ */
+export const mediaFiles = pgTable("media_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  mime: varchar("mime", { length: 40 }).notNull(),
+  size: integer("size").notNull(),
+  data: bytea("data").notNull(),
+  name: varchar("name", { length: 200 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

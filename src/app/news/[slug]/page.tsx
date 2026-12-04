@@ -49,7 +49,15 @@ export default async function NewsArticlePage({ params }: Props) {
       mainEntityOfPage: url,
       ...(article.publishedAt ? { datePublished: article.publishedAt.toISOString() } : {}),
       dateModified: article.updatedAt.toISOString(),
-      ...(article.coverImageUrl ? { image: [article.coverImageUrl] } : {}),
+      ...(article.coverImageUrl
+        ? {
+            image: [
+              article.coverImageUrl.startsWith("/")
+                ? absoluteUrl(article.coverImageUrl)
+                : article.coverImageUrl,
+            ],
+          }
+        : {}),
       author: { "@type": "Organization", name: article.authorName },
       publisher: { "@type": "Organization", name: siteConfig.name, url: absoluteUrl("/") },
     },

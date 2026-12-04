@@ -24,3 +24,13 @@ describe("NewsBody", () => {
     );
   });
 });
+
+describe("pictures in articles", () => {
+  it("shows an uploaded picture with its caption", () => {
+    render(<NewsBody text={"Intro\n\n![The main stage](/media/1f0e9d2c-1111-2222-3333-444455556666.jpg)"} />);
+    expect(screen.getByRole("img", { name: "The main stage" })).toHaveAttribute(
+      "src",
+      "/media/1f0e9d2c-1111-2222-3333-444455556666.jpg",
+    );
+  });
+});

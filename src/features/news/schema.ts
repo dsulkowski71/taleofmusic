@@ -15,7 +15,10 @@ export const newsFormSchema = z.object({
     .string()
     .trim()
     .max(1000)
-    .refine((value) => value === "" || /^https:\/\/\S+$/.test(value), "Use an https:// image link.")
+    .refine(
+      (value) => value === "" || /^(?:https:\/\/\S+|\/media\/[\w.-]+)$/.test(value),
+      "Use an https:// image link or upload a picture.",
+    )
     .default(""),
   coverAlt: z.string().trim().max(200).default(""),
   authorName: z.string().trim().max(80).default(""),

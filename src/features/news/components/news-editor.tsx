@@ -63,13 +63,31 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="news-cover" className={label}>
-              Picture link (optional)
+            <label htmlFor="news-cover-file" className={label}>
+              Main picture
+            </label>
+            {article?.coverImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={article.coverImageUrl}
+                alt=""
+                className="mt-1 aspect-[16/9] w-full rounded-md object-cover"
+              />
+            ) : null}
+            <input
+              id="news-cover-file"
+              name="coverFile"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className={input}
+            />
+            <label htmlFor="news-cover" className="mt-2 block text-xs text-muted-foreground">
+              …or a link to a picture (JPEG, PNG, WebP or GIF, up to 5 MB when uploading)
             </label>
             <input
               id="news-cover"
               name="coverImageUrl"
-              type="url"
+              type="text"
               placeholder="https://…"
               defaultValue={article?.coverImageUrl ?? ""}
               className={input}
@@ -112,6 +130,30 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
               defaultValue={article?.authorName ?? ""}
               className={input}
             />
+          </div>
+        </div>
+        <div className="grid gap-4 rounded-md border border-dashed border-border p-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="news-body-file" className={label}>
+              Picture in the article
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Added at the end of the text as a line ![…](/media/…): move that line where the
+              picture should appear.
+            </p>
+            <input
+              id="news-body-file"
+              name="bodyFile"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className={input}
+            />
+          </div>
+          <div>
+            <label htmlFor="news-body-alt" className={label}>
+              What this picture shows
+            </label>
+            <input id="news-body-alt" name="bodyAlt" maxLength={200} className={input} />
           </div>
         </div>
         <div className="flex flex-wrap gap-3 border-t border-border pt-5">

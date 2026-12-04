@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
  * - "## Heading" and "### Smaller heading",
  * - lines starting with "- " make a list,
  * - **bold**, [text](https://… or /sets/…) links,
- * - a YouTube link alone on a line shows the video.
+ * - a YouTube link alone on a line shows the video,
+ * - ![description](https://… or /media/…) alone on a line shows a picture.
  */
 export function NewsBody({ text }: { text: string }) {
   const blocks = text.replace(/\r\n/g, "\n").split(/\n{2,}/);
@@ -35,6 +36,23 @@ function Block({ block }: { block: string }) {
           <li key={index}>{inline(line.replace(/^[-*]\s+/, ""))}</li>
         ))}
       </ul>
+    );
+  }
+  const picture = /^!\[([^\]]*)\]\(((?:https:\/\/|\/media\/)[^)\s]+)\)$/.exec(block);
+  if (picture) {
+    return (
+      <figure>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={picture[2]}
+          alt={picture[1] ?? ""}
+          loading="lazy"
+          className="w-full rounded-lg"
+        />
+        {picture[1] ? (
+          <figcaption className="mt-2 text-sm text-muted-foreground">{picture[1]}</figcaption>
+        ) : null}
+      </figure>
     );
   }
   const video = youtubeId(block);
