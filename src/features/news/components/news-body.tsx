@@ -13,18 +13,50 @@ import { slugify } from "@/lib/validation/common";
  * - ![description](https://… or /media/…) alone on a line shows a picture.
  */
 export function NewsBody({ text, skipTitle }: { text: string; skipTitle?: string }) {
-  const blocks = splitBlocks(clean(text));
-  let firstParagraph = true;
+  const all = mergeBoxes(splitBlocks(clean(text)));
+  const blocks = all.length > 0 && isTitle(all[0]!, skipTitle) ? all.slice(1) : all;
+  const leadIndex = blocks.findIndex(isParagraph);
   return (
     <div className="space-y-6 text-[1.125rem] leading-[1.75] text-foreground/90">
-      {blocks.map((block, index) => {
-        if (index === 0 && isTitle(block, skipTitle)) return null;
-        const lead = firstParagraph && isParagraph(block);
-        if (lead) firstParagraph = false;
-        return <Block key={index} block={block} lead={lead} />;
-      })}
+      {blocks.map((block, index) => (
+        <Block key={index} block={block} lead={index === leadIndex} />
+      ))}
     </div>
   );
+}
+
+/** Questions and answers under an "FAQ" / "Frequently asked questions" heading. */
+export function newsFaq(text: string): { question: string; answer: string }[] {
+  const blocks = splitBlocks(clean(text));
+  const out: { question: string; answer: string }[] = [];
+  let inFaq = false;
+  let current: { question: string; answer: string[] } | null = null;
+  const flush = () => {
+    if (current && current.answer.length > 0) {
+      out.push({ question: current.question, answer: current.answer.join(" ") });
+    }
+    current = null;
+  };
+  for (const block of blocks) {
+    const h2 = /^#{1,2}\s+(.+)$/.exec(block);
+    if (h2) {
+      flush();
+      inFaq = /\bfaqs?\b|frequently asked/i.test(h2[1]!);
+      continue;
+    }
+    if (!inFaq) continue;
+    const question = /^(?:#{3,4}\s+|\*\*)(.+?\?)\**$/.exec(block.split("\n")[0]!.trim());
+    if (question) {
+      flush();
+      current = { question: plain(question[1]!), answer: [] };
+      const rest = block.split("\n").slice(1).join(" ").trim();
+      if (rest) current.answer.push(plain(rest));
+    } else if (current && isParagraph(block)) {
+      (current as { answer: string[] }).answer.push(plain(block));
+    }
+  }
+  flush();
+  return out;
 }
 
 /** The level-2 headings, for the "In this article" list. */
@@ -83,13 +115,104 @@ function splitBlocks(text: string): string[] {
   return blocks.filter(Boolean);
 }
 
+const BOX = "\u0000box:";
+type BoxKind = "facts" | "update" | "spotlight" | "note";
+
+/** "FESTIVAL QUICK FACTS", "**Festival update**", "### Artist Spotlight": the label of a box. */
+function boxLabel(line: string): { kind: BoxKind; label: string } | null {
+  const bare = line
+    .trim()
+    .replace(/^#{3,4}\s+/, "")
+    .replace(/^\*\*(.+)\*\*$/, "$1")
+    .replace(/:$/, "")
+    .trim();
+  const shouting = /^[A-Z0-9][A-Z0-9 &'’.\-–]{3,60}$/.test(bare) && /[A-Z]{3}/.test(bare);
+  const kind: BoxKind | null = /quick facts|key facts|at a glance|fact ?file|in brief/i.test(bare)
+    ? "facts"
+    : /\bupdate\b|breaking|announcement|editor'?s note/i.test(bare)
+      ? "update"
+      : /spotlight|profile|who is/i.test(bare)
+        ? "spotlight"
+        : null;
+  const marked = line.trim() !== bare; // a heading or a bold line
+  if (kind && (shouting || marked) && bare.split(/\s+/).length <= 6) return { kind, label: bare };
+  if (shouting && !marked && bare.split(/\s+/).length >= 3) return { kind: "note", label: bare };
+  return null;
+}
+
+/** A box label and the text under it become one box block. */
+function mergeBoxes(blocks: string[]): string[] {
+  const out: string[] = [];
+  for (let index = 0; index < blocks.length; index++) {
+    const [first = "", ...rest] = blocks[index]!.split("\n");
+    const box = boxLabel(first);
+    if (!box) {
+      out.push(blocks[index]!);
+      continue;
+    }
+    const inner = rest.length > 0 ? [rest.join("\n")] : [];
+    const most = box.kind === "spotlight" ? 4 : 1;
+    while (inner.length < most && index + 1 < blocks.length) {
+      const next = blocks[index + 1]!;
+      if (/^#{1,4}\s/.test(next) || /^(?:-{3,}|\*{3,})$/.test(next) || boxLabel(next.split("\n")[0]!)) {
+        break;
+      }
+      inner.push(next);
+      index++;
+    }
+    if (inner.length === 0) {
+      out.push(blocks[index]!);
+      continue;
+    }
+    out.push(`${BOX}${box.kind}:${box.label}\n${inner.join("\n\n")}`);
+  }
+  return out;
+}
+
+function Box({ block }: { block: string }) {
+  const [head = "", ...rest] = block.slice(BOX.length).split("\n");
+  const kind = head.slice(0, head.indexOf(":")) as BoxKind;
+  const label = head.slice(head.indexOf(":") + 1);
+  const inner = rest.join("\n").split(/\n{2,}/);
+  const style =
+    kind === "update"
+      ? "border-l-4 border-primary bg-primary/10"
+      : kind === "facts"
+        ? "border border-border bg-muted/60"
+        : "border border-border";
+  return (
+    <aside className={`my-8 rounded-xl p-5 sm:p-6 ${style}`}>
+      <p className="text-xs font-bold tracking-[0.12em] text-primary uppercase">{label}</p>
+      <div className="mt-3 space-y-3 text-base leading-relaxed">
+        {inner.map((part, index) =>
+          kind === "facts" && part.split("\n").every((line) => /^[-*•]\s+[^:]{1,40}:\s/.test(line)) ? (
+            <dl key={index} className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
+              {part.split("\n").map((line, row) => {
+                const [, key = "", value = ""] = /^[-*•]\s+([^:]+):\s*(.*)$/.exec(line) ?? [];
+                return (
+                  <div key={row} className="contents">
+                    <dt className="font-semibold text-muted-foreground">{plain(key)}</dt>
+                    <dd className="text-foreground">{inline(value)}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          ) : (
+            <Block key={index} block={part} lead={false} />
+          ),
+        )}
+      </div>
+    </aside>
+  );
+}
+
 function isTitle(block: string, title?: string) {
   if (/^#\s/.test(block)) return true;
   return title ? plain(block).toLowerCase() === title.toLowerCase() : false;
 }
 
 function isParagraph(block: string) {
-  return !/^(#|[-*•]\s|\d+[.)]\s|>|\||!\[|https?:\/\/|-{3,}|\*\*[^*]+\*\*$)/.test(block);
+  return !block.startsWith(BOX) && !/^(#|[-*•]\s|\d+[.)]\s|>|\||!\[|https?:\/\/|-{3,}|\*\*[^*]+\*\*$)/.test(block);
 }
 
 function headingId(text: string) {
@@ -105,6 +228,7 @@ function plain(text: string) {
 }
 
 function Block({ block, lead }: { block: string; lead: boolean }) {
+  if (block.startsWith(BOX)) return <Box block={block} />;
   const heading = /^(#{1,4})\s+(.+)$/.exec(block);
   if (heading) {
     const level = heading[1]!.length;
@@ -150,10 +274,19 @@ function Block({ block, lead }: { block: string; lead: boolean }) {
     );
   }
   if (lines.every((line) => line.startsWith(">"))) {
+    const quoted = lines.map((line) => line.replace(/^>\s?/, "").trim()).filter(Boolean);
+    // "> — Name, source" as the last line: who said it.
+    const by = quoted.length > 1 ? /^[—–-]{1,2}\s*(.+)$/.exec(quoted.at(-1)!)?.[1] : undefined;
+    const words = by ? quoted.slice(0, -1) : quoted;
     return (
-      <blockquote className="border-l-4 border-primary py-1 pl-5 text-xl leading-snug font-semibold text-foreground">
-        {inline(lines.map((line) => line.replace(/^>\s?/, "")).join(" "))}
-      </blockquote>
+      <figure className="my-8 border-l-4 border-primary py-1 pl-5">
+        <blockquote className="text-xl leading-snug font-semibold text-foreground">
+          {inline(words.join(" "))}
+        </blockquote>
+        {by ? (
+          <figcaption className="mt-3 text-sm text-muted-foreground">— {inline(by)}</figcaption>
+        ) : null}
+      </figure>
     );
   }
   if (lines.length >= 2 && lines.every((line) => line.trim().startsWith("|"))) {

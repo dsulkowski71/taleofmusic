@@ -1,6 +1,7 @@
 import { deleteNewsAction, saveNewsAction } from "@/app/admin/news/actions";
 import type { NewsArticle } from "@/server/news/news";
 import { PictureInput } from "@/features/news/components/picture-input";
+import { WriterPaste } from "@/features/news/components/writer-paste";
 
 const input =
   "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
@@ -15,6 +16,7 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
     <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <form action={saveNewsAction} className="space-y-5">
         {article ? <input type="hidden" name="id" value={article.id} /> : null}
+        <WriterPaste className={input} />
         <div>
           <label htmlFor="news-title" className={label}>
             Title
@@ -50,8 +52,12 @@ export function NewsEditor({ article }: { article: NewsArticle | null }) {
             Article
           </label>
           <p className="text-xs text-muted-foreground">
-            A blank line starts a new paragraph. ## Heading, - list item, **bold**, [link
-            text](https://… or /sets/…). A YouTube link alone on a line shows the video.
+            Markdown: a blank line starts a paragraph; ## Heading, ### Subheading, - list, 1.
+            list, &gt; quote (last line &quot;— Name, source&quot;), | tables |, **bold**, [link
+            text](https://… or /sets/…). A label line such as FESTIVAL QUICK FACTS, FESTIVAL
+            UPDATE or ARTIST SPOTLIGHT makes a box of the text under it. A YouTube link alone
+            on a line shows the video. Festivals and artists named in the text get their sets
+            under the article.
           </p>
           <textarea
             id="news-body"

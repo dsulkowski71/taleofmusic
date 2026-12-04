@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   firstPicture,
   NewsBody,
+  newsFaq,
   newsHeadings,
   withoutPicture,
 } from "@/features/news/components/news-body";
@@ -79,5 +80,32 @@ describe("pasted Markdown", () => {
     const picture = firstPicture(text);
     expect(picture).toEqual({ src: "/media/abc.jpg", alt: "" });
     expect(withoutPicture(text, picture!.src)).not.toContain("/media/abc.jpg");
+  });
+});
+
+describe("editorial boxes", () => {
+  it("makes boxes from label lines, with facts as a list of details", () => {
+    render(
+      <NewsBody
+        text={[
+          "Intro.",
+          "FESTIVAL QUICK FACTS",
+          "- Event: Tomorrowland 2027\n- Location: Boom, Belgium",
+          "**FESTIVAL UPDATE**",
+          "The dates are confirmed.",
+          "> It will be special.\n> — Michiel Beers, Tomorrowland",
+        ].join("\n\n")}
+      />,
+    );
+    expect(screen.getByText("FESTIVAL QUICK FACTS").closest("aside")).not.toBeNull();
+    expect(screen.getByText("Location").tagName).toBe("DT");
+    expect(screen.getByText("The dates are confirmed.").closest("aside")).not.toBeNull();
+    expect(screen.getByText(/Michiel Beers/).tagName).toBe("FIGCAPTION");
+  });
+
+  it("finds FAQ questions and answers", () => {
+    expect(
+      newsFaq("## FAQ\n\n### When is Tomorrowland 2027?\n\nIn July.\n\n## Next\n\nText"),
+    ).toEqual([{ question: "When is Tomorrowland 2027?", answer: "In July." }]);
   });
 });

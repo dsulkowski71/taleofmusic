@@ -9,6 +9,7 @@ import { SetTile } from "@/features/home/components/set-tile";
 import {
   firstPicture,
   NewsBody,
+  newsFaq,
   newsHeadings,
   readingMinutes,
   withoutPicture,
@@ -76,6 +77,7 @@ export default async function NewsArticlePage({ params }: Props) {
   const url = absoluteUrl(`/news/${article.slug}`);
   const headings = newsHeadings(body);
   const minutes = readingMinutes(body);
+  const faq = newsFaq(body);
   const published = article.publishedAt ? new Date(article.publishedAt) : null;
   const jsonLd = [
     {
@@ -107,6 +109,19 @@ export default async function NewsArticlePage({ params }: Props) {
           }
         : {}),
     },
+    ...(faq.length >= 2
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faq.map((item) => ({
+              "@type": "Question",
+              name: item.question,
+              acceptedAnswer: { "@type": "Answer", text: item.answer },
+            })),
+          },
+        ]
+      : []),
     buildBreadcrumbJsonLd([
       { name: "Home", url: absoluteUrl("/") },
       { name: "News", url: absoluteUrl("/news") },
