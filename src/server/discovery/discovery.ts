@@ -11,6 +11,7 @@ import { latestUploads, ListingError, youtubeLengths, type Upload } from "./list
 import {
   firstReadAt,
   MIN_SET_SECONDS,
+  CHANNEL_CHECK_HOURS,
   MAX_CHECKS,
   MIN_NAMED,
   MIN_TRACKLIST,
@@ -220,7 +221,11 @@ export async function runDiscovery(
             eq(watchSources.active, true),
             or(
               isNull(watchSources.lastCheckedAt),
-              lt(watchSources.lastCheckedAt, sql`now() - interval '20 hours'`),
+              lt(
+                watchSources.lastCheckedAt,
+                // An hour of slack: scheduled runs don't start on the minute.
+                sql`now() - make_interval(hours => ${CHANNEL_CHECK_HOURS - 1})`,
+              ),
             ),
           ),
     )
@@ -323,7 +328,7 @@ export async function runDiscovery(
           and(
             eq(foundSets.status, "waiting"),
             lt(foundSets.checks, MAX_CHECKS),
-            lte(foundSets.checkedAt, sql`now() - make_interval(days => ${RECHECK_DAYS})`),
+            lte(foundSets.checkedAt, sql`now() - make_interval(hours => ${RECHECK_DAYS * 24 - 1})`),
           ),
         ),
       ),

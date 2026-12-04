@@ -5,15 +5,16 @@ export const MIN_TRACKLIST = 8;
 export const MIN_NAMED = 5;
 /** Shorter uploads are clips, not sets. */
 export const MIN_SET_SECONDS = 30 * 60;
-/** Without a tracklist: checked again every 3 days, at most 4 times. */
-export const RECHECK_DAYS = 3;
-export const MAX_CHECKS = 4;
-/** First read one day after upload, so people have time to post the tracklist in comments. */
-export const FIRST_READ_AFTER_MS = 24 * 60 * 60 * 1000;
+/** Owner's rhythm (Dec 2026): channels every 12 hours, a new upload read 12 hours after it was
+ * found, and one without a tracklist checked again once a day, for two weeks. */
+export const CHANNEL_CHECK_HOURS = 12;
+export const RECHECK_DAYS = 1;
+export const MAX_CHECKS = 14;
+/** First read 12 hours after the upload was found: time for the tracklist in the comments. */
+export const FIRST_READ_AFTER_MS = 12 * 60 * 60 * 1000;
 
-export function firstReadAt(publishedAt: Date | null, now = new Date()): Date {
-  const base = publishedAt && publishedAt < now ? publishedAt : now;
-  return new Date(Math.max(now.getTime(), base.getTime() + FIRST_READ_AFTER_MS));
+export function firstReadAt(_publishedAt: Date | null, now = new Date()): Date {
+  return new Date(now.getTime() + FIRST_READ_AFTER_MS);
 }
 
 const NOT_A_SET =

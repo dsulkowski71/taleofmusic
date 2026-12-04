@@ -341,8 +341,8 @@ export default async function DiscoveryPage({
           Not read yet ({queued.length})
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Found on the channels and waiting for their first read: a day after upload (time for a
-          tracklist in the comments), older uploads within the hour. “Check again” reads one now.
+          Found on the channels (checked every 12 hours) and waiting for their first read: 12 hours
+          after they were found (time for a tracklist in the comments). “Check again” reads one now.
         </p>
         <FoundList items={queued} waiting />
       </section>
@@ -352,8 +352,8 @@ export default async function DiscoveryPage({
           Without tracklist ({without.length})
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Each upload is first read a day after it went online, so people have time to post the
-          tracklist in the comments; without one it is checked again every 3 days (4 times). These
+          Each upload is first read 12 hours after it was found, so people have time to post the
+          tracklist in the comments; without one it is checked again once a day, for two weeks. These
           pages wouldn&apos;t be indexed by Google until they have one.
         </p>
         <FoundList items={without} waiting />
