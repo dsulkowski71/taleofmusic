@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NewsBody } from "@/features/news/components/news-body";
+import {
+  firstPicture,
+  NewsBody,
+  newsHeadings,
+  withoutPicture,
+} from "@/features/news/components/news-body";
 
 describe("NewsBody", () => {
   it("renders headings, lists, bold, links and a video without raw HTML", () => {
@@ -36,5 +41,43 @@ describe("pictures in articles", () => {
       "src",
       "/media/1f0e9d2c-1111-2222-3333-444455556666.jpg",
     );
+  });
+});
+
+describe("pasted Markdown", () => {
+  const pasted = [
+    "\\# 12 Unmissable Events Around the World",
+    "Intro text.",
+    "## 1. Tomorrowland\n**Dates: July 2027**",
+    "| Festival | Country |\n|---|---|\n| Defqon.1 | Netherlands |",
+    "> Big quote",
+    "1. First\n2. Second",
+    "---",
+    "## Final Thoughts",
+  ].join("\n\n");
+
+  it("leaves out the title line, renders tables, quotes and numbered lists", () => {
+    render(<NewsBody text={pasted} />);
+    expect(screen.queryByText(/Unmissable Events/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "1. Tomorrowland" })).toHaveAttribute(
+      "id",
+      "1-tomorrowland",
+    );
+    expect(screen.getByRole("columnheader", { name: "Festival" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Defqon.1" })).toBeInTheDocument();
+    expect(screen.getByText("Big quote").closest("blockquote")).not.toBeNull();
+    expect(screen.getByText("Second").closest("ol")).not.toBeNull();
+    expect(screen.queryByText(/\|/)).not.toBeInTheDocument();
+  });
+
+  it("lists the sections for the contents box", () => {
+    expect(newsHeadings(pasted).map((h) => h.title)).toEqual(["1. Tomorrowland", "Final Thoughts"]);
+  });
+
+  it("takes the first picture out of the text for the top of the page", () => {
+    const text = "Intro\n\n![](/media/abc.jpg)\n\nMore";
+    const picture = firstPicture(text);
+    expect(picture).toEqual({ src: "/media/abc.jpg", alt: "" });
+    expect(withoutPicture(text, picture!.src)).not.toContain("/media/abc.jpg");
   });
 });

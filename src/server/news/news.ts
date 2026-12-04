@@ -34,7 +34,10 @@ const summary = {
   slug: newsArticles.slug,
   title: newsArticles.title,
   lead: newsArticles.lead,
-  coverImageUrl: newsArticles.coverImageUrl,
+  // No main picture chosen: the first picture in the text stands in (lists, home page).
+  coverImageUrl: sql<
+    string | null
+  >`COALESCE(${newsArticles.coverImageUrl}, substring(${newsArticles.body} from '!\\[[^]]*\\]\\(([^)[:space:]]+)\\)'))`,
   coverAlt: newsArticles.coverAlt,
   publishedAt: newsArticles.publishedAt,
   updatedAt: newsArticles.updatedAt,
@@ -75,7 +78,12 @@ export async function countPublishedNews(db: DbExecutor): Promise<number> {
 export async function findPublishedNews(db: DbExecutor, slug: string): Promise<NewsArticle | null> {
   if (!(await ready(db))) return null;
   const [row] = await db
-    .select({ ...summary, body: newsArticles.body, authorName: newsArticles.authorName })
+    .select({
+      ...summary,
+      coverImageUrl: newsArticles.coverImageUrl,
+      body: newsArticles.body,
+      authorName: newsArticles.authorName,
+    })
     .from(newsArticles)
     .where(and(eq(newsArticles.slug, slug), isPublic))
     .limit(1);
@@ -105,7 +113,12 @@ export async function listAllNews(db: DbExecutor): Promise<NewsSummary[] | null>
 export async function getNews(db: DbExecutor, id: string): Promise<NewsArticle | null> {
   if (!(await ready(db))) return null;
   const [row] = await db
-    .select({ ...summary, body: newsArticles.body, authorName: newsArticles.authorName })
+    .select({
+      ...summary,
+      coverImageUrl: newsArticles.coverImageUrl,
+      body: newsArticles.body,
+      authorName: newsArticles.authorName,
+    })
     .from(newsArticles)
     .where(eq(newsArticles.id, id))
     .limit(1);

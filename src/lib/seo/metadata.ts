@@ -81,14 +81,19 @@ export function buildMetadata({
   shareKicker,
 }: BuildMetadataInput): Metadata {
   const url = absoluteUrl(path);
-  const images = [
-    {
-      url: shareImageUrl(title, shareKicker, image?.url),
-      alt: image?.alt ?? title,
-      width: 1200,
-      height: 630,
-    },
-  ];
+  // Our own uploaded photos (news) are shared as they are; anything else gets the 1200×630 card.
+  const ownPhoto = image?.url && /\/media\/[\w-]+\.(?:jpg|png|webp|gif)$/.test(image.url);
+  const images =
+    ownPhoto && image
+      ? [{ url: image.url, alt: image.alt || title }]
+    : [
+        {
+          url: shareImageUrl(title, shareKicker, image?.url),
+          alt: image?.alt ?? title,
+          width: 1200,
+          height: 630,
+        },
+      ];
 
   const openGraphBase: OpenGraphBase = {
     url,
