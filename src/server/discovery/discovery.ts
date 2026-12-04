@@ -55,6 +55,7 @@ async function processUpload(
     checks: number;
     autoPublish: boolean;
     channelArtist?: string | null;
+    channelFestival?: string | null;
   },
   deps: DiscoveryDeps,
   report: DiscoveryReport,
@@ -106,7 +107,13 @@ async function processUpload(
     return;
   }
 
-  const created = await createSet(db, outcome.preview, row.autoPublish, row.channelArtist);
+  const created = await createSet(
+    db,
+    outcome.preview,
+    row.autoPublish,
+    row.channelArtist,
+    row.channelFestival,
+  );
   await db
     .update(foundSets)
     .set({
@@ -128,12 +135,14 @@ async function createSet(
   preview: Preview,
   publish: boolean,
   channelArtist: string | null = null,
+  channelFestival: string | null = null,
 ): Promise<{
   status: "draft" | "published" | "skipped";
   reason: string | null;
   setId: string | null;
 }> {
-  const filled = await autofillPreview(db, preview, "", { channelArtist });
+  // A festival's own channel names the festival: "FANTASM GROOVE @ VERKNIPT CROATIA" is Verknipt.
+  const filled = await autofillPreview(db, preview, "", { channelArtist, channelFestival });
   const { source, form } = previewToEditor(filled);
   const checked = setFormSchema.safeParse(form);
   if (!checked.success) {
@@ -348,6 +357,7 @@ export async function runDiscovery(
             ...row,
             autoPublish: row.autoPublish ?? false,
             channelArtist: row.kind === "dj" ? row.label : null,
+            channelFestival: row.kind === "festival" ? row.label : null,
           },
           deps,
           report,

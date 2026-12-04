@@ -265,6 +265,19 @@ function escapeRegExp(value: string): string {
  * (e.g. the A State of Trance festival) is not an episode.
  */
 /**
+ * An event name written in capitals, in normal case: "VERKNIPT X FACE 2 FACE" → "Verknipt x
+ * Face 2 Face". Short words (NL, ADE, UK) and names with lower-case letters stay as written.
+ */
+export function calmCaps(text: string): string {
+  if (/\p{Ll}/u.test(text)) return text;
+  return text.replace(/\p{L}[\p{L}'.]*/gu, (word) => {
+    if (word === "X") return "x";
+    if (word.length <= 3) return word;
+    return word[0] + word.slice(1).toLowerCase();
+  });
+}
+
+/**
  * The part after the performers without what repeats them: "Episode 156 by Brennan Heart by
  * BrennanHeart" → "Episode 156", "Planet Perfecto 839 ft. Paul Oakenfold" → "Planet Perfecto 839",
  * "@astateoftrance" handles, "Live from FROM Santiago" → "Live from Santiago".
@@ -453,6 +466,20 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
   if (!stage && bracketStage) stage = tidy(bracketStage);
 
   let occasionText = occasionParts[0] ? tidy(occasionParts[0].replace(stage, " ")) : "";
+  const knownList = [...(input.knownFestivals ?? []), ...KNOWN_FESTIVALS];
+  // "VERKNIPT X FACE 2 FACE @ ZIGGO DOME AMSTERDAM NL": the event, then the place.
+  // "FANTASM GROOVE @ VERKNIPT CROATIA": a set name, then the festival.
+  let placeAfterAt = "";
+  const at = /^(.+?)\s+@\s+(.+)$/.exec(occasionText);
+  if (at) {
+    const [, before = "", after = ""] = at;
+    if (findKnown(after, knownList) && !findKnown(before, knownList)) {
+      occasionText = tidy(after);
+    } else {
+      occasionText = tidy(before);
+      placeAfterAt = tidy(after);
+    }
+  }
   // "Drumcode Night, Tobacco Dock London": the part after the comma names the place.
   let placeFromTitle = "";
   if (occasionText.includes(",")) {
@@ -460,7 +487,7 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     occasionText = tidy(name);
     placeFromTitle = tidy(place.join(","));
   }
-  const known = [...(input.knownFestivals ?? []), ...KNOWN_FESTIVALS];
+  const known = knownList;
   const festival =
     findKnown(occasionText, known) ??
     (/\b(festival|fest)\b/i.test(occasionText) ? occasionText : null);
@@ -491,8 +518,9 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     result.occasion.city = occasionText.slice(0, 120);
     result.occasion.country = placeFromTitle.slice(0, 120);
     result.found.push(`place “${occasionText}, ${placeFromTitle}” (title)`);
-  } else if (!venueLine && placeFromTitle) {
-    result.occasion.venue = placeFromTitle.slice(0, 200);
+  } else if (!venueLine && (placeFromTitle || placeAfterAt)) {
+    const place = placeFromTitle || placeAfterAt;
+    result.occasion.venue = place.slice(0, 200);
     result.found.push(`venue “${placeFromTitle}” (title)`);
   }
   if (venueLine) {
@@ -514,7 +542,7 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
             .join(" ")
         : [result.occasion.event, year].filter(Boolean).join(" ");
     result.displayTitle = tidyDisplayTitle(
-      `${result.performers} - ${[connector, occasionName].filter(Boolean).join(" ")}`,
+      `${result.performers} - ${[connector, calmCaps(occasionName)].filter(Boolean).join(" ")}`,
     );
   } else {
     result.displayTitle = stripSetWords(title);

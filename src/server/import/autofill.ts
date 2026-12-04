@@ -50,7 +50,7 @@ export async function autofillPreview(
   db: DbExecutor | null,
   preview: ImportPreview,
   pastedText: string,
-  options: { channelArtist?: string | null } = {},
+  options: { channelArtist?: string | null; channelFestival?: string | null } = {},
 ): Promise<AutofilledPreview> {
   let result: ImportPreview = preview;
   const pastedTracks = parseTracklistFromText(pastedText, { origin: "description" });
@@ -67,7 +67,10 @@ export async function autofillPreview(
   const detected = detectSetDetails({
     title: pastedTitle ?? preview.source.title,
     description: [pastedText, preview.source.description].filter(Boolean).join("\n"),
-    knownFestivals: db ? await catalogueFestivals(db) : [],
+    knownFestivals: [
+      ...(options.channelFestival ? [options.channelFestival] : []),
+      ...(db ? await catalogueFestivals(db) : []),
+    ],
     recordedOn: preview.source.recordedOn ?? null,
     channelArtist: options.channelArtist ?? null,
   });
