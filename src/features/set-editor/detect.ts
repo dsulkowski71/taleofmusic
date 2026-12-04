@@ -268,6 +268,19 @@ function escapeRegExp(value: string): string {
  * An event name written in capitals, in normal case: "VERKNIPT X FACE 2 FACE" → "Verknipt x
  * Face 2 Face". Short words (NL, ADE, UK) and names with lower-case letters stay as written.
  */
+/** Shows and festivals keep their own spelling ("I AM HARDSTYLE", "Defqon.1"). */
+const KNOWN_SPELLINGS = [...RADIO_SHOWS.map((show) => show.name), ...KNOWN_FESTIVALS].sort(
+  (a, b) => b.length - a.length,
+);
+function keepKnownSpelling(text: string): string {
+  let out = text;
+  for (const name of KNOWN_SPELLINGS) {
+    const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, "giu");
+    out = out.replace(pattern, name);
+  }
+  return out;
+}
+
 export function calmCaps(text: string): string {
   const allCaps = !/\p{Ll}/u.test(text);
   return text.replace(/\p{L}[\p{L}'.]*/gu, (word) => {
@@ -307,7 +320,7 @@ export function tidyDisplayTitle(title: string): string {
     .replace(/\s+/g, " ")
     .replace(/[\s,;:|–—-]+$/, "")
     .trim();
-  rest = calmCaps(rest);
+  rest = keepKnownSpelling(calmCaps(rest));
   return rest ? `${performers} - ${rest}` : performers;
 }
 
@@ -437,10 +450,16 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
 
   if (result.performers) {
     // "Team Green: Atmozfears", "Nicky Romero PRR715", "Loudness 2026" (an event): names only.
-    result.performers = joinPerformers(
-      refinePerformers(result.performers, title),
-      /\s(?:b2b|f2f|vs\.?|x)\s/i.test(result.performers),
+    const names = refinePerformers(result.performers, title);
+    // "Liquicity Festival 2026 | Aktive": the performer stood in the second part, so the first
+    // part is the occasion.
+    const swapped = rest.findIndex(
+      (part) => names.length === 1 && normalizeName(tidy(part)) === normalizeName(names[0]!),
     );
+    if (swapped >= 0 && normalizeName(performer) !== normalizeName(names[0]!)) {
+      rest[swapped] = performer;
+    }
+    result.performers = joinPerformers(names, /\s(?:b2b|f2f|vs\.?|x)\s/i.test(result.performers));
     if (result.performers) result.performers = spellArtists(result.performers);
   }
 

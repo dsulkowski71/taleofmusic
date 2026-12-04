@@ -31,7 +31,11 @@ const SHOWS = RADIO_SHOWS.flatMap((show) => [
 
 /** Words that name a show, an event or an episode, never a person. */
 const EVENT_WORDS =
-  /\b(?:radio|podcast|show|party|festival|weekend|top\s+\d+|review|celebrating|anniversary|takeover|episode|edition|outdoor|sessions?|tour|broadcast|special|part\s+\d+|department|world\s+tour|hotmix|end\s+show)\b/i;
+  /\b(?:radio|podcast|show|party|festival|weekend|top\s+\d+|review|celebrating|anniversary|takeover|episode|edition|outdoor|sessions?|tour|broadcast|special|part\s+\d+|department|world\s+tour|hotmix|end\s+show|day|movie|aftermovie)\b/i;
+
+/** Words about the set, not a person: "Craig Connelly, vinyl", "… (extended set)". */
+const SET_WORDS =
+  /^(?:vinyl(?:\s+(?:set|only))?|all\s+night\s+long|extended\s+set|closing\s+set|opening\s+set|warm[\s-]?up(?:\s+set)?|full\s+set|dj\s+set|live\s+set|hybrid\s+set|b2b)$/i;
 
 /** "BrennanHeart" (a channel handle) is "Brennan Heart". */
 const KNOWN_COMPACT = new Map(
@@ -85,7 +89,7 @@ function onePerformer(raw: string): string[] {
   const by = /^(.+?)\s+by\s+(.+)$/i.exec(name);
   if (by && !known(by[1]!)) name = by[2]!;
   const cleaned = cleanPerformer(name);
-  if (!cleaned) return [];
+  if (!cleaned || SET_WORDS.test(cleaned)) return [];
   name = cleaned;
   const spelled = known(name);
   if (spelled) return [spelled];
@@ -134,6 +138,23 @@ export function refinePerformers(performers: string, title = ""): string[] {
   const key = ` ${normalizeName(title)} `;
   const inTitle = KNOWN_BY_LENGTH.find(([knownKey]) => key.includes(` ${knownKey} `));
   if (inTitle) return [inTitle[1]];
+  // "Liquicity Festival 2026 | Aktive": the other part of the title is a plain name.
+  const other = title
+    .split(/\s+[|–—-]\s+|\s*\|\s*/)
+    .map((part) => part.trim())
+    .find(
+      (part) =>
+        part &&
+        normalizeName(part) !== normalizeName(performers) &&
+        !EVENT_WORDS.test(part) &&
+        !/\d/.test(part) &&
+        !showNamed(part) &&
+        part.split(/\s+/).length <= 4,
+    );
+  if (other) {
+    const found = onePerformer(other);
+    if (found.length > 0) return found;
+  }
   return show ? [show.host] : [];
 }
 
