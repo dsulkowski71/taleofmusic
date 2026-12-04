@@ -304,6 +304,7 @@ export function tidyDisplayTitle(title: string): string {
     .replace(/\s+/g, " ")
     .replace(/[\s,;:|–—-]+$/, "")
     .trim();
+  rest = calmCaps(rest);
   return rest ? `${performers} - ${rest}` : performers;
 }
 
@@ -488,9 +489,12 @@ export function detectSetDetails(input: DetectInput): DetectedDetails {
     placeFromTitle = tidy(place.join(","));
   }
   const known = knownList;
-  const festival =
-    findKnown(occasionText, known) ??
-    (/\b(festival|fest)\b/i.test(occasionText) ? occasionText : null);
+  // "VERKNIPT X FACE 2 FACE @ …": a festival's own event with a name of its own stays whole.
+  const ownEvent = at && findKnown(occasionText, known)?.toLowerCase() !== occasionText.toLowerCase();
+  const festival = ownEvent
+    ? null
+    : (findKnown(occasionText, known) ??
+      (/\b(festival|fest)\b/i.test(occasionText) ? occasionText : null));
   const weekend = restText.match(WEEKEND)?.[1];
 
   if (festival) {

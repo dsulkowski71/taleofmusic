@@ -67,11 +67,14 @@ describe("event names from set titles", () => {
         recordedOn: null,
         channelArtist: null,
       }).displayTitle;
-    expect(read("NEGITIV b2b SANTØS - VERKNIPT X FACE 2 FACE @ ZIGGO DOME AMSTERDAM NL 2026")).toBe(
+    expect(
+      read("NEGITIV b2b SANTØS - VERKNIPT X FACE 2 FACE @ ZIGGO DOME AMSTERDAM NL 2026", ["Verknipt"]),
+    ).toBe(
       "NEGITIV b2b SANTØS - Verknipt x Face 2 Face 2026",
     );
     expect(read("GROOVETASM - FANTASM GROOVE @ VERKNIPT CROATIA 2026", ["Verknipt"])).toBe(
-      "GROOVETASM - Verknipt 2026",
+      "GROOVETASM - Verknipt Croatia 2026",
     );
+    expect(read("INNELLEA - CLUB 415 BRASIL 2026")).toBe("INNELLEA - Club 415 BRASIL 2026");
   });
 });
