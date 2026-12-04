@@ -60,8 +60,13 @@ describe("event names from set titles", () => {
   it("keeps the event, not the venue after @, in normal case", async () => {
     const { detectSetDetails } = await import("@/features/set-editor/detect");
     const read = (title: string, knownFestivals: string[] = []) =>
-      detectSetDetails({ title, description: "", knownFestivals, recordedOn: null, channelArtist: null })
-        .displayTitle;
+      detectSetDetails({
+        title,
+        description: "",
+        knownFestivals,
+        recordedOn: null,
+        channelArtist: null,
+      }).displayTitle;
     expect(read("NEGITIV b2b SANTØS - VERKNIPT X FACE 2 FACE @ ZIGGO DOME AMSTERDAM NL 2026")).toBe(
       "NEGITIV b2b SANTØS - Verknipt x Face 2 Face 2026",
     );

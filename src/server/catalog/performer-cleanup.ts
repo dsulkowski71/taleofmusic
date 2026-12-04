@@ -141,7 +141,12 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
         title = `${joinPerformers(next, together)} - ${readRest && !rest?.trim() ? readRest : (rest ?? readRest ?? "")}`;
         // Read again when the old name kept a venue after "@" or was written in capitals.
         const shouting = rest ? !/\p{Ll}/u.test(rest) && /\p{Lu}{4}/u.test(rest) : false;
-        if ((/^(?:guest|episode|ep\.?)\b/i.test(rest ?? "") || /\s@\s/.test(rest ?? "") || shouting) && readRest) {
+        if (
+          (/^(?:guest|episode|ep\.?)\b/i.test(rest ?? "") ||
+            /\s@\s/.test(rest ?? "") ||
+            shouting) &&
+          readRest
+        ) {
           title = `${joinPerformers(next, together)} - ${readRest}`;
         }
       }
