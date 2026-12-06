@@ -6,12 +6,13 @@ import { djSets } from "@/server/db/schema";
  * Opening the site to search engines gradually: a set page may be indexed only once it has been
  * released, the best sets first (most named tracks with times): FIRST_BATCH on the first day,
  * then DAILY a day. Artist, track, festival and show pages follow from the released sets.
- * INDEX_GRADUAL=off releases everything at once (tests, or later when Google trusts the site).
+ * Switched off since December 2026 (owner's decision): every page that meets the quality rules is
+ * indexed as soon as it is on the site. INDEX_GRADUAL=on brings the gradual opening back.
  */
 export const FIRST_BATCH = 300;
 export const DAILY = 75;
 
-export const gradualIndexing = () => process.env.INDEX_GRADUAL !== "off";
+export const gradualIndexing = () => process.env.INDEX_GRADUAL === "on";
 
 let columnReady = false;
 
@@ -41,7 +42,18 @@ export async function isReleased(db: DbExecutor, setId: string): Promise<boolean
  * tracks, the most named (and timed) first. Returns their ids (the caller refreshes the pages).
  */
 export async function pickSetsToRelease(db: DbExecutor, minNamed = 10): Promise<string[]> {
-  if (!gradualIndexing() || !(await releaseColumnReady(db))) return [];
+  if (!(await releaseColumnReady(db))) return [];
+  if (!gradualIndexing()) {
+    // No queue: sets still waiting from the gradual opening are let in now, a batch a run (each
+    // one refreshes its artist, track and festival pages); new sets are indexed when added.
+    const { rows } = await db.execute<{ id: string }>(sql`
+      UPDATE dj_sets SET index_released_at = now()
+      WHERE id IN (SELECT id FROM dj_sets
+        WHERE visibility = 'published' AND index_released_at IS NULL
+        ORDER BY published_at ASC LIMIT 60)
+      RETURNING id`);
+    return rows.map((r) => r.id);
+  }
   // Sets indexed before the gradual opening count as released.
   await db.execute(sql`
     UPDATE dj_sets SET index_released_at = now()
