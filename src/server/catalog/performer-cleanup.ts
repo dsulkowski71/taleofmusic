@@ -213,18 +213,12 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
 export async function recheckThinPages(db: DbExecutor): Promise<number> {
   // Same rules as evaluateTrackPage / evaluateArtistPage, for all pages at once: an original
   // counts the sets of every version (same title, a shared main artist).
+  // Tracks: indexed from their first published set (owner's decision, Dec 2026).
   const tracksDone = await db.execute(sql`
-    UPDATE tracks t SET indexable = false
-    WHERE t.indexable = true AND (
-      SELECT COUNT(DISTINCT e.dj_set_id) FROM tracklist_entries e
-      JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published' AND s.indexable = true
-      WHERE e.track_id = t.id OR (t.version IS NULL AND e.track_id IN (
-        SELECT f.id FROM tracks f
-        JOIN track_artists fa ON fa.track_id = f.id AND fa.role = 'main'
-        JOIN track_artists ta ON ta.track_id = t.id AND ta.role = 'main'
-          AND ta.artist_id = fa.artist_id
-        WHERE f.title_normalized = t.title_normalized))
-    ) < 2`);
+    UPDATE tracks t SET indexable = (t.visibility = 'published')
+    FROM entities en
+    WHERE en.id = t.id AND en.merged_into_id IS NULL
+      AND t.indexable <> (t.visibility = 'published')`);
   const artistsDone = await db.execute(sql`
     UPDATE artists a SET indexable = false
     WHERE a.indexable = true

@@ -70,7 +70,8 @@ export type TrackStats = {
   indexableSets?: number;
 };
 
-export const MIN_SETS_FOR_TRACK = 2;
+/** Owner's decision (Dec 2026): a track page is indexed from its first published set. */
+export const MIN_SETS_FOR_TRACK = 1;
 
 export function evaluateTrackPage(stats: TrackStats): {
   visibility: "published" | "draft";
@@ -85,8 +86,6 @@ export function evaluateTrackPage(stats: TrackStats): {
     reasons.push(
       `Thin page: played in ${stats.publishedSets} of at least ${MIN_SETS_FOR_TRACK} published sets.`,
     );
-  } else if (visible && (stats.indexableSets ?? stats.publishedSets) < MIN_SETS_FOR_TRACK) {
-    reasons.push("Waiting: none of its sets is open to search engines yet.");
   }
   return {
     visibility: visible ? "published" : "draft",

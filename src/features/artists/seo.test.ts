@@ -40,11 +40,11 @@ describe("evaluateArtistPage", () => {
 });
 
 describe("evaluateTrackPage", () => {
-  it("is visible from its first published set and indexed from its second", () => {
+  it("is visible and indexed from its first published set", () => {
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 0 }).visibility).toBe("draft");
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 1 })).toMatchObject({
       visibility: "published",
-      indexable: false,
+      indexable: true,
     });
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 2 })).toMatchObject({
       visibility: "published",
