@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isDatabaseConfigured, serverEnv } from "@/config/env.server";
 import { getDb } from "@/server/db/client";
 import { purgeFoundTitles, reviveOlderUploads, runDiscovery } from "@/server/discovery/discovery";
-import { pickSetsToRelease } from "@/server/seo/index-release";
+import { markReleased, pickSetsToRelease } from "@/server/seo/index-release";
 import {
   fixPerformerNames,
   fixSetTitles,
@@ -110,8 +110,13 @@ export async function POST(request: NextRequest) {
   let released = 0;
   try {
     const ids = await pickSetsToRelease(db);
-    for (const id of ids) await refreshSetPages(db, id);
-    released = ids.length;
+    const until = Date.now() + 50_000;
+    for (const id of ids) {
+      if (Date.now() > until) break;
+      await refreshSetPages(db, id);
+      await markReleased(db, id);
+      released++;
+    }
   } catch (error) {
     console.error("[maintenance] index release", error);
   }

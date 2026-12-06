@@ -44,14 +44,14 @@ export async function isReleased(db: DbExecutor, setId: string): Promise<boolean
 export async function pickSetsToRelease(db: DbExecutor, minNamed = 10): Promise<string[]> {
   if (!(await releaseColumnReady(db))) return [];
   if (!gradualIndexing()) {
-    // No queue: sets still waiting from the gradual opening are let in now, a batch a run (each
-    // one refreshes its artist, track and festival pages); new sets are indexed when added.
+    // No queue: sets still waiting from the gradual opening are let in now, a few a run (each
+    // one refreshes its artist, track and festival pages; the caller marks each one when done
+    // with markReleased). The 6 Dec 08:50–09:10 UTC rows were marked once without the refresh.
     const { rows } = await db.execute<{ id: string }>(sql`
-      UPDATE dj_sets SET index_released_at = now()
-      WHERE id IN (SELECT id FROM dj_sets
-        WHERE visibility = 'published' AND index_released_at IS NULL
-        ORDER BY published_at ASC LIMIT 60)
-      RETURNING id`);
+      SELECT id FROM dj_sets
+      WHERE visibility = 'published' AND (index_released_at IS NULL
+        OR index_released_at BETWEEN '2026-12-06T08:50:00Z' AND '2026-12-06T09:10:00Z')
+      ORDER BY published_at ASC LIMIT 40`);
     return rows.map((r) => r.id);
   }
   // Sets indexed before the gradual opening count as released.
@@ -86,4 +86,9 @@ export async function pickSetsToRelease(db: DbExecutor, minNamed = 10): Promise<
       .where(and(eq(djSets.id, id), isNull(djSets.indexReleasedAt)));
   }
   return rows.map((r) => r.id);
+}
+
+/** Marks a set as let into search engines (after its pages were refreshed). */
+export async function markReleased(db: DbExecutor, id: string): Promise<void> {
+  await db.update(djSets).set({ indexReleasedAt: new Date() }).where(eq(djSets.id, id));
 }
