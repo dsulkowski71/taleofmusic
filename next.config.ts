@@ -50,7 +50,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // /discover was an empty placeholder; its job is done by the home page and /sets.
-    return [...wwwRedirects, { source: "/discover", destination: "/sets", permanent: true }];
+    return [
+      ...wwwRedirects,
+      { source: "/discover", destination: "/sets", permanent: true },
+      // An article from the old site, still known to Google.
+      { source: "/top-edm-events-in-europe-2026", destination: "/festivals", permanent: true },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
