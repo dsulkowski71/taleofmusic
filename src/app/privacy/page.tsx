@@ -69,8 +69,8 @@ export default function PrivacyPage() {
       </p>
       <p>
         If you press &quot;Accept&quot; in the cookie bar, Google may set statistics and advertising
-        cookies (for example <code>_ga</code>). Your choice is kept in your browser
-        (<code>tom-consent</code>). See the{" "}
+        cookies (for example <code>_ga</code>). Your choice is kept in your browser (
+        <code>tom-consent</code>). See the{" "}
         <a href="https://policies.google.com/technologies/cookies">Google cookie policy</a>.
       </p>
 
