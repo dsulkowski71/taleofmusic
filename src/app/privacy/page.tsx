@@ -53,7 +53,12 @@ export default function PrivacyPage() {
           When you save (like) a set or track, we store that with your account so it appears in your
           saved list and counts towards the charts. You can remove it at any time.
         </li>
-        <li>We do not use analytics or advertising cookies, and we do not sell personal data.</li>
+        <li>
+          With your consent (the cookie bar), we use Google Tag Manager and Google services to
+          measure visits and, if enabled, advertising. Without consent they get no cookies. You can
+          change your choice by clearing this site&apos;s data in your browser. We do not sell
+          personal data.
+        </li>
       </ul>
 
       <h2>Cookies</h2>
@@ -61,6 +66,12 @@ export default function PrivacyPage() {
         We set a single cookie, <code>tom_session</code>, only when you sign in. It keeps you signed
         in for up to 30 days or until you sign out. It is necessary for the account to work, so it
         does not require consent.
+      </p>
+      <p>
+        If you press &quot;Accept&quot; in the cookie bar, Google may set statistics and advertising
+        cookies (for example <code>_ga</code>). Your choice is kept in your browser
+        (<code>tom-consent</code>). See the{" "}
+        <a href="https://policies.google.com/technologies/cookies">Google cookie policy</a>.
       </p>
 
       <h2>Accounts</h2>
