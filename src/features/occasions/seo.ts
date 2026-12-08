@@ -12,7 +12,8 @@ export type OccasionStats = {
   indexableSets: number;
 };
 
-export const MIN_SETS_FOR_OCCASION_INDEXING = 2;
+/** Owner's decision (Dec 2026): indexed from the first published set. */
+export const MIN_SETS_FOR_OCCASION_INDEXING = 1;
 
 export function evaluateOccasionPage(stats: OccasionStats): {
   visibility: "published" | "draft";
@@ -25,9 +26,6 @@ export function evaluateOccasionPage(stats: OccasionStats): {
   if (!visible && !stats.isMerged) reasons.push("No published set yet.");
   if (visible && stats.publishedSets < MIN_SETS_FOR_OCCASION_INDEXING) {
     reasons.push(`Thin page: needs at least ${MIN_SETS_FOR_OCCASION_INDEXING} published sets.`);
-  }
-  if (visible && stats.indexableSets === 0) {
-    reasons.push("None of its sets is indexed yet.");
   }
   return {
     visibility: visible ? "published" : "draft",

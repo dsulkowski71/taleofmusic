@@ -21,19 +21,10 @@ describe("evaluateOccasionPage", () => {
     });
   });
 
-  it("is public but not indexed with a single set", () => {
-    const result = evaluateOccasionPage({ isMerged: false, publishedSets: 1, indexableSets: 1 });
-    expect(result).toMatchObject({ visibility: "published", indexable: false });
-    expect(result.reasons.join(" ")).toMatch(/Thin page/);
-  });
-
-  it("needs an indexed set to be indexed", () => {
+  it("is public and indexed from its first set", () => {
     expect(
-      evaluateOccasionPage({ isMerged: false, publishedSets: 3, indexableSets: 0 }).indexable,
-    ).toBe(false);
-    expect(
-      evaluateOccasionPage({ isMerged: false, publishedSets: 2, indexableSets: 1 }).indexable,
-    ).toBe(true);
+      evaluateOccasionPage({ isMerged: false, publishedSets: 1, indexableSets: 0 }),
+    ).toMatchObject({ visibility: "published", indexable: true });
   });
 
   it("never shows merged records", () => {

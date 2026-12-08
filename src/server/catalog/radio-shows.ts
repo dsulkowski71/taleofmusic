@@ -10,7 +10,8 @@ import type { DbExecutor } from "@/server/db/types";
  * at least two episodes with tracklists.
  */
 
-export const MIN_EPISODES_FOR_SHOW = 2;
+/** Owner's decision (Dec 2026): a show page is indexed from its first episode. */
+export const MIN_EPISODES_FOR_SHOW = 1;
 
 export type ShowSummary = RadioShow & { slug: string; episodes: number; latestOn: string | null };
 

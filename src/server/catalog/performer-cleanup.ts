@@ -219,13 +219,27 @@ export async function recheckThinPages(db: DbExecutor): Promise<number> {
     FROM entities en
     WHERE en.id = t.id AND en.merged_into_id IS NULL
       AND t.indexable <> (t.visibility = 'published')`);
+  // Artists, festivals, editions, events and venues: indexed from their first published set
+  // or play (owner's decision, Dec 2026); artists with a messy name wait for fixCreditNames.
   const artistsDone = await db.execute(sql`
-    UPDATE artists a SET indexable = false
-    WHERE a.indexable = true
-      AND NOT EXISTS (SELECT 1 FROM dj_set_artists d JOIN dj_sets s ON s.id = d.dj_set_id
-        AND s.visibility = 'published' AND s.indexable = true WHERE d.artist_id = a.id)
-      AND (SELECT COUNT(*) FROM track_artists ta JOIN tracklist_entries e ON e.track_id = ta.track_id
-        JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published' AND s.indexable = true
-        WHERE ta.artist_id = a.id) < 3`);
-  return (tracksDone.rowCount ?? 0) + (artistsDone.rowCount ?? 0);
+    UPDATE artists a SET indexable = (a.visibility = 'published' AND NOT (
+        a.name ~ '^[^[:alnum:]&]' OR a.name ~ '^[0-9]{1,3}: ' OR a.name ~ '[)]$'
+        OR a.name ~* '^(guest mix|protocol spotlight|record of the week|flashback|throwback)'
+        OR a.name ~* '[[:space:]](extended|private|bootleg|intro|outro|vip|unreleased|edit|mashup)$'))
+    FROM entities en
+    WHERE en.id = a.id AND en.merged_into_id IS NULL
+      AND a.indexable <> (a.visibility = 'published' AND NOT (
+        a.name ~ '^[^[:alnum:]&]' OR a.name ~ '^[0-9]{1,3}: ' OR a.name ~ '[)]$'
+        OR a.name ~* '^(guest mix|protocol spotlight|record of the week|flashback|throwback)'
+        OR a.name ~* '[[:space:]](extended|private|bootleg|intro|outro|vip|unreleased|edit|mashup)$'))`);
+  let occasionsDone = 0;
+  for (const table of ["festivals", "festival_editions", "events", "venues"]) {
+    const done = await db.execute(sql`
+      UPDATE ${sql.raw(table)} o SET indexable = (o.visibility = 'published')
+      FROM entities en
+      WHERE en.id = o.id AND en.merged_into_id IS NULL
+        AND o.indexable <> (o.visibility = 'published')`);
+    occasionsDone += done.rowCount ?? 0;
+  }
+  return (tracksDone.rowCount ?? 0) + (artistsDone.rowCount ?? 0) + occasionsDone;
 }

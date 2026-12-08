@@ -181,8 +181,9 @@ const PUBLISHED = eq(djSets.visibility, "published");
 /** Recomputes an artist's visibility and indexability from published sets. */
 export async function refreshArtistPublication(db: DbExecutor, artistId: string) {
   const [entity] = await db
-    .select({ mergedIntoId: entities.mergedIntoId })
+    .select({ mergedIntoId: entities.mergedIntoId, name: artists.name })
     .from(entities)
+    .innerJoin(artists, eq(artists.id, entities.id))
     .where(eq(entities.id, artistId));
   if (!entity) return null;
   const [sets] = await db
@@ -229,6 +230,7 @@ export async function refreshArtistPublication(db: DbExecutor, artistId: string)
 
   const result = evaluateArtistPage({
     isMerged: Boolean(entity.mergedIntoId),
+    name: entity.name,
     publishedSets: sets?.published ?? 0,
     indexableSets: sets?.indexable ?? 0,
     trackAppearances: plays?.n ?? 0,

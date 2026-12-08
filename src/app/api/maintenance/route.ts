@@ -12,6 +12,7 @@ import {
 } from "@/server/catalog/performer-cleanup";
 import {
   dropNonNameCredits,
+  fixCreditNames,
   fixIdTitledRows,
   fixNumberedArtistRows,
   fixOddArtistSets,
@@ -89,6 +90,7 @@ export async function POST(request: NextRequest) {
     ["ID titles", () => fixIdTitledRows(db)],
     ["odd artists", () => fixOddArtistSets(db)],
     ["non-name credits", () => dropNonNameCredits(db)],
+    ["credit names", () => fixCreditNames(db)],
     ["performer names", () => fixPerformerNames(db)],
     ["set titles", () => fixSetTitles(db)],
     ["set performers", () => refineSetPerformers(db)],

@@ -12,6 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { evaluateTrackPage } from "@/features/artists/seo";
+import { cleanCreditName } from "@/features/tracks/credit-cleanup";
 import { parseArtistCredits, parseRemixCredits, type CreditRole } from "@/features/tracks/credits";
 import { normalizeName } from "@/lib/text/normalize";
 import { slugify, slugSchema } from "@/lib/validation/common";
@@ -27,7 +28,7 @@ import {
   tracks,
 } from "@/server/db/schema";
 import type { DbExecutor } from "@/server/db/types";
-import { createEntity, queueMatchCandidates } from "@/server/entities/registry";
+import { createEntity, mergeEntities, queueMatchCandidates } from "@/server/entities/registry";
 import { nameSimilarity } from "@/server/entities/resolution";
 import {
   knownArtistNames,
@@ -874,4 +875,63 @@ export async function dropNonNameCredits(db: DbExecutor): Promise<number> {
   const { refreshArtistPublication } = await import("@/server/catalog/artists");
   for (const { id } of bad) await refreshArtistPublication(db, id);
   return bad.length;
+}
+
+/**
+ * Track credits with extra text around the artist ("GUEST MIX: X: Name", "[ 11:30 ] Name",
+ * "Name Extended", "Name 2025"): renamed to the clean name, or moved to the artist who already
+ * has it (the old page redirects there); credits that are a track title are dropped. Only
+ * artists without sets of their own. A batch a run.
+ */
+export async function fixCreditNames(db: DbExecutor, limit = 80): Promise<number> {
+  const { rows } = await db.execute<{ id: string; name: string }>(sql`
+    SELECT a.id, a.name FROM artists a JOIN entities en ON en.id = a.id
+    WHERE en.merged_into_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM dj_set_artists d WHERE d.artist_id = a.id)
+      AND (a.name ~ E'[\\u200b-\\u200f\\u2060\\ufeff]' OR a.name ~ '^[^[:alnum:]&]' OR a.name ~ '^&[[:space:]]'
+        OR a.name ~ '^[0-9]{1,3}: ' OR a.name ~ ':' OR a.name ~ '[)]$'
+        OR a.name ~* '[[:space:]](extended|private|bootleg|intro|outro|vip|unreleased|edit|mashup|(19|20)[0-9]{2})$'
+        OR a.name ~* '^(unknown( artist)?|id|id id|mix [0-9]+|various artists?|tba|untitled)$')
+    ORDER BY a.id
+    LIMIT ${limit}`);
+  const { refreshArtistPublication } = await import("@/server/catalog/artists");
+  let fixed = 0;
+  for (const row of rows) {
+    const clean = cleanCreditName(row.name);
+    if (clean === row.name) continue;
+    if (clean === null) {
+      await db.delete(trackArtists).where(eq(trackArtists.artistId, row.id));
+      await refreshArtistPublication(db, row.id);
+      fixed++;
+      continue;
+    }
+    const key = normalizeName(clean);
+    const { rows: found } = await db.execute<{ id: string }>(sql`
+      SELECT a.id FROM artists a JOIN entities en ON en.id = a.id
+      WHERE a.name_normalized = ${key} AND a.id <> ${row.id}::uuid AND en.merged_into_id IS NULL
+      LIMIT 1`);
+    const target = found[0]?.id;
+    if (target) {
+      await db.execute(sql`
+        UPDATE track_artists t SET artist_id = ${target}::uuid
+        WHERE t.artist_id = ${row.id}::uuid AND NOT EXISTS (SELECT 1 FROM track_artists o
+          WHERE o.track_id = t.track_id AND o.role = t.role AND o.artist_id = ${target}::uuid)`);
+      await db.delete(trackArtists).where(eq(trackArtists.artistId, row.id));
+      await mergeEntities(db, {
+        kind: "artist",
+        sourceId: row.id,
+        targetId: target,
+        reason: `Credit cleanup: "${row.name}" is ${clean}.`,
+      }).catch((error: unknown) => console.error("[credits] merge", error));
+      await refreshArtistPublication(db, row.id);
+      await refreshArtistPublication(db, target);
+    } else {
+      await db.execute(sql`
+        UPDATE artists SET name = ${clean}, name_normalized = ${key}, updated_at = now()
+        WHERE id = ${row.id}::uuid`);
+      await refreshArtistPublication(db, row.id);
+    }
+    fixed++;
+  }
+  return fixed;
 }

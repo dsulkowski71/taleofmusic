@@ -1,3 +1,4 @@
+import { cleanCreditName } from "@/features/tracks/credit-cleanup";
 /**
  * Visibility, indexing and SEO text for artist and track pages. Pure functions.
  * Both page types exist only because of published sets: they are never public on their own.
@@ -13,11 +14,14 @@ export type ArtistStats = {
   indexableSets: number;
   /** Appearances of the artist's verified tracks in published sets. */
   trackAppearances: number;
+  /** The artist's name (pages with a messy name are not indexed). */
+  name?: string;
   /** Of those, appearances in sets whose page is indexed (defaults to all of them). */
   indexedTrackAppearances?: number;
 };
 
-export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 3;
+/** Owner's decision (Dec 2026): an artist page is indexed from its first set or verified play. */
+export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 1;
 
 export function evaluateArtistPage(stats: ArtistStats): {
   visibility: "published" | "draft";
@@ -28,14 +32,9 @@ export function evaluateArtistPage(stats: ArtistStats): {
   const reasons: string[] = [];
   if (stats.isMerged) reasons.push("Merged into another artist (duplicate).");
   if (!visible && !stats.isMerged) reasons.push("No published set or verified track yet.");
-  if (
-    visible &&
-    stats.indexableSets === 0 &&
-    (stats.indexedTrackAppearances ?? stats.trackAppearances) < MIN_TRACK_APPEARANCES_FOR_ARTIST
-  ) {
-    reasons.push(
-      `Thin page: needs an indexed set or at least ${MIN_TRACK_APPEARANCES_FOR_ARTIST} verified track plays.`,
-    );
+  // A name with extra text around it ("GUEST MIX: …", "… Extended") waits for the clean-up.
+  if (visible && stats.name !== undefined && cleanCreditName(stats.name) !== stats.name) {
+    reasons.push("The name needs cleaning up first.");
   }
   return {
     visibility: visible ? "published" : "draft",
