@@ -86,6 +86,8 @@ export async function POST(request: NextRequest) {
   let fixedRows = 0;
   const cleanupErrors: string[] = [];
   const cleanups: [string, () => Promise<number>][] = [
+    // First: cheap bulk updates that keep indexing in line with the rules.
+    ["thin pages", () => recheckThinPages(db)],
     ["numbered artists", () => fixNumberedArtistRows(db)],
     ["ID titles", () => fixIdTitledRows(db)],
     ["odd artists", () => fixOddArtistSets(db)],
@@ -94,10 +96,9 @@ export async function POST(request: NextRequest) {
     ["performer names", () => fixPerformerNames(db)],
     ["set titles", () => fixSetTitles(db)],
     ["set performers", () => refineSetPerformers(db)],
-    ["thin pages", () => recheckThinPages(db)],
   ];
   for (const [name, run] of cleanups) {
-    if (Date.now() - startedAt > 45_000) break;
+    if (name !== "thin pages" && Date.now() - startedAt > 45_000) break;
     try {
       fixedRows += await run();
     } catch (error) {
