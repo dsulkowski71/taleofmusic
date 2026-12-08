@@ -24,10 +24,18 @@ describe("cleanCreditName", () => {
     },
   );
 
-  it.each(["GIA (UK)", "Kos:mo", "KAS:ST", "Re:Locate", "2000 and One", "Radio Cargo", "Tiësto", "&ME", "Luude & 1991", "Nolek (feat. Mathieu Ruz)"])(
-    "%s stays as it is",
-    (raw) => {
-      expect(cleanCreditName(raw)).toBe(raw);
-    },
-  );
+  it.each([
+    "GIA (UK)",
+    "Kos:mo",
+    "KAS:ST",
+    "Re:Locate",
+    "2000 and One",
+    "Radio Cargo",
+    "Tiësto",
+    "&ME",
+    "Luude & 1991",
+    "Nolek (feat. Mathieu Ruz)",
+  ])("%s stays as it is", (raw) => {
+    expect(cleanCreditName(raw)).toBe(raw);
+  });
 });

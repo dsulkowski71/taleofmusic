@@ -22,7 +22,9 @@ export function cleanCreditName(raw: string): string | null {
 
   if (!name || name.startsWith("(")) return null;
   // A track title, not an artist.
-  if (/\((?:[^)]*\b(?:mix|remix|edit|rework|bootleg|version|vip|dub|flip)\b[^)]*)\)?$/i.test(name)) {
+  if (
+    /\((?:[^)]*\b(?:mix|remix|edit|rework|bootleg|version|vip|dub|flip)\b[^)]*)\)?$/i.test(name)
+  ) {
     return null;
   }
   if (/\b(?:edit|remix|mix)\)$/i.test(name)) return null;
