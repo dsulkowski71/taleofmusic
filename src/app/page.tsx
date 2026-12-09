@@ -5,7 +5,8 @@ import { isDatabaseConfigured } from "@/config/env.server";
 import { siteConfig } from "@/config/site";
 import type { DjSetSummary } from "@/features/dj-sets/types";
 import { Omnibox } from "@/features/search/components/omnibox";
-import { buildMetadata } from "@/lib/seo/metadata";
+import { absoluteUrl, buildMetadata } from "@/lib/seo/metadata";
+import { serializeJsonLd } from "@/features/dj-sets/seo";
 import { FreshTracklists } from "@/features/home/components/fresh-tracklists";
 import { PopularPlaylist } from "@/features/home/components/popular-playlist";
 import { AddSetForm } from "@/features/dj-sets/components/add-set-form";
@@ -99,8 +100,26 @@ export default async function HomePage() {
   const { sets, ids, charts, families, popular, genres, news } = await loadHome();
   const mostPlayed = (charts?.viewedSets ?? []).flatMap((s) => (s.summary ? [s] : []));
 
+  // Site name for search results ("TALEOFMUSIC" instead of the bare address).
+  const website = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.name,
+    alternateName: ["Tale of Music", "taleofmusic.com"],
+    url: absoluteUrl("/"),
+    description: siteConfig.description,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: `${absoluteUrl("/search")}?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  };
   return (
     <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([website]) }}
+      />
       <section className="pt-8 pb-8 sm:pt-10">
         <div>
           {/* One line, like a tracklist read across: cue time, then the word. */}
