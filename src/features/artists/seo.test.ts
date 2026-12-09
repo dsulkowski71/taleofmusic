@@ -7,6 +7,7 @@ import {
   evaluateTrackPage,
   trackDisplayName,
   trackSeoTitle,
+  tidyTrackTitle,
 } from "@/features/artists/seo";
 
 describe("evaluateArtistPage", () => {
@@ -59,7 +60,13 @@ describe("SEO text", () => {
     expect(artistSeoTitle("Agents Of Time")).toBe("Agents Of Time DJ Sets & Tracklists");
     const track = { artists: ["DJ Isaac"], title: "I Want You", version: "Extended Mix" };
     expect(trackDisplayName(track)).toBe("DJ Isaac – I Want You (Extended Mix)");
-    expect(trackSeoTitle(track)).toBe("DJ Isaac I Want You (Extended Mix)");
+    expect(trackSeoTitle(track)).toBe("DJ Isaac - I Want You (Extended Mix)");
+    expect(
+      trackSeoTitle({ artists: ["Brennan Heart & Wildstylez"], title: "Born for the weekend", version: null }),
+    ).toBe("Brennan Heart & Wildstylez - Born For The Weekend");
+    expect(tidyTrackTitle("deadmau5 track")).toBe("deadmau5 track");
+    expect(tidyTrackTitle("I Want You")).toBe("I Want You");
+    expect(tidyTrackTitle("Ghosts n Stuff")).toBe("Ghosts n Stuff");
     for (const title of [artistSeoTitle("X"), trackSeoTitle(track)]) {
       expect(title.toLowerCase()).not.toContain("taleofmusic");
     }

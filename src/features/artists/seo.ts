@@ -94,23 +94,43 @@ export function evaluateTrackPage(stats: TrackStats): {
 }
 
 /** "Artist – Title (Version)" for headings. */
+/**
+ * A title typed in sentence case ("Born for the weekend") gets capitals on every word, the way
+ * track titles are written ("Born For The Weekend"). Titles with their own capitals elsewhere,
+ * or all lowercase / all capitals (an artist's style), stay as they are.
+ */
+export function tidyTrackTitle(title: string): string {
+  const words = title.trim().split(/\s+/);
+  if (words.length < 2) return title;
+  const [first = "", ...rest] = words;
+  const sentenceCase =
+    /^\p{Lu}/u.test(first) &&
+    rest.some((word) => /^\p{Ll}/u.test(word)) &&
+    rest.every((word) => !/\p{Lu}/u.test(word));
+  if (!sentenceCase) return title;
+  return words
+    .map((word) => word.replace(/^(\p{Ll})/u, (letter) => letter.toUpperCase()))
+    .join(" ");
+}
+
 export function trackDisplayName(input: {
   artists: string[];
   title: string;
   version: string | null;
 }): string {
   const who = input.artists.join(", ");
-  const what = input.version ? `${input.title} (${input.version})` : input.title;
+  const title = tidyTrackTitle(input.title);
+  const what = input.version ? `${title} (${input.version})` : title;
   return who ? `${who} – ${what}` : what;
 }
 
-/** SEO title without dashes or brand: "Artist Title (Version)". */
+/** SEO title without brand: "Artist - Title (Version)" (a plain hyphen, as search results show). */
 export function trackSeoTitle(input: {
   artists: string[];
   title: string;
   version: string | null;
 }): string {
-  return trackDisplayName(input).replace(/\s+[–—-]\s+/g, " ");
+  return trackDisplayName(input).replace(/\s+[–—]\s+/g, " - ");
 }
 
 export function trackDescription(input: { displayName: string; sets: number }): string {

@@ -5,7 +5,12 @@ import { cache } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { isDatabaseConfigured } from "@/config/env.server";
 import { buildTrackJsonLd } from "@/features/artists/json-ld";
-import { trackDescription, trackDisplayName, trackSeoTitle } from "@/features/artists/seo";
+import {
+  tidyTrackTitle,
+  trackDescription,
+  trackDisplayName,
+  trackSeoTitle,
+} from "@/features/artists/seo";
 import { serializeJsonLd, youtubeTimeLink } from "@/features/dj-sets/seo";
 import { formatTimestamp } from "@/features/set-editor/timestamps";
 import { buildBreadcrumbJsonLd } from "@/features/occasions/json-ld";
@@ -140,7 +145,9 @@ export default async function TrackPage({ params }: Props) {
   const main = mainArtists(track);
   const featured = track.credits.filter((c) => c.role === "featured");
   const remixers = track.credits.filter((c) => c.role === "remixer");
-  const title = track.version ? `${track.title} (${track.version})` : track.title;
+  const title = track.version
+    ? `${tidyTrackTitle(track.title)} (${track.version})`
+    : tidyTrackTitle(track.title);
   const jsonLd = track.indexable
     ? buildTrackJsonLd({
         url,

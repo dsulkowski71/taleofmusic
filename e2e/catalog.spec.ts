@@ -70,7 +70,7 @@ test.describe("public pages", () => {
     await expect(page.getByRole("link", { name: producer })).toBeVisible();
     // Played in one set: the page is public and open to search engines.
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
-    await expect(page).toHaveTitle(`${producer} ${trackTitle}`);
+    await expect(page).toHaveTitle(`${producer} - ${trackTitle}`);
   });
 
   test("the performer has an indexable artist page", async ({ page }) => {
