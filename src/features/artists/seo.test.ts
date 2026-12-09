@@ -62,7 +62,11 @@ describe("SEO text", () => {
     expect(trackDisplayName(track)).toBe("DJ Isaac – I Want You (Extended Mix)");
     expect(trackSeoTitle(track)).toBe("DJ Isaac - I Want You (Extended Mix)");
     expect(
-      trackSeoTitle({ artists: ["Brennan Heart & Wildstylez"], title: "Born for the weekend", version: null }),
+      trackSeoTitle({
+        artists: ["Brennan Heart & Wildstylez"],
+        title: "Born for the weekend",
+        version: null,
+      }),
     ).toBe("Brennan Heart & Wildstylez - Born For The Weekend");
     expect(tidyTrackTitle("deadmau5 track")).toBe("deadmau5 track");
     expect(tidyTrackTitle("I Want You")).toBe("I Want You");
