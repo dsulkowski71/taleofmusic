@@ -85,7 +85,7 @@ test.describe("public pages", () => {
     const plain = await noJs.newPage();
     const response = await plain.goto(`/sets/${richSlug}`);
     expect(response?.status()).toBe(200);
-    await expect(plain.getByRole("heading", { level: 1 })).toHaveText(`${richTitle} Tracklist`);
+    await expect(plain.getByRole("heading", { level: 1 })).toHaveText(richTitle);
     await expect(plain.getByText("Seo Artist 3")).toBeVisible();
     await noJs.close();
 

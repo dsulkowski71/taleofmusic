@@ -22,8 +22,8 @@ export function setPageHeading(displayTitle: string): string {
   return baseTitle(displayTitle);
 }
 
-// Normal case, and the H1 ends with the same word: Google rewrote titles ending in a shouted
-// "TRACKLIST" to the bare H1, so search results lost the word people search for.
+// Normal case like 1001tracklists ("… Tracklist" in the title, the bare name on the page): Google
+// replaced titles ending in a shouted "TRACKLIST" with the H1.
 const SEO_TITLE_SUFFIX = " Tracklist";
 /** Search results show about 60 characters of a title. */
 export const MAX_SEO_TITLE = 60;

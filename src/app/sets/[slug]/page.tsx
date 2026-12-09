@@ -226,8 +226,7 @@ export default async function SetPage({ params, searchParams }: Props) {
       <header className="mt-6 border-b border-border pb-8">
         <h1 className="font-display text-2xl leading-tight sm:text-3xl xl:text-4xl">
           {/* The dash stays at the end of a line, never at the start of the next one. */}
-          {heading.replace(/ ([-–—]) /g, "\u00a0$1 ")}{" "}
-          <span className="text-muted-foreground">Tracklist</span>
+          {heading.replace(/ ([-–—]) /g, "\u00a0$1 ")}
         </h1>
         {(() => {
           const { format, b2b } = setFormat(set);
