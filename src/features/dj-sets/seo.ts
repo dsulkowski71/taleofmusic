@@ -7,7 +7,7 @@ import type { PlayableSet, PlayableSource } from "@/features/player/types";
  * Example (owner's rule, November 2026):
  *   upload title   "Massano - Live from Medellín, Colombia (Full DJ Set 2026)"
  *   display title  "Massano - Live from Medellín 2026"            (the H1 on the page)
- *   SEO title      "Massano - Live from Medellín 2026 TRACKLIST"   (no brand)
+ *   SEO title      "Massano - Live from Medellín 2026 Tracklist"   (no brand)
  */
 
 const TRACKLIST_SUFFIX = /\s+tracklist$/i;
@@ -22,7 +22,9 @@ export function setPageHeading(displayTitle: string): string {
   return baseTitle(displayTitle);
 }
 
-const SEO_TITLE_SUFFIX = " TRACKLIST";
+// Normal case, and the H1 ends with the same word: Google rewrote titles ending in a shouted
+// "TRACKLIST" to the bare H1, so search results lost the word people search for.
+const SEO_TITLE_SUFFIX = " Tracklist";
 /** Search results show about 60 characters of a title. */
 export const MAX_SEO_TITLE = 60;
 

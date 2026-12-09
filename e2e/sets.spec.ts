@@ -85,12 +85,12 @@ test.describe("public pages", () => {
     const plain = await noJs.newPage();
     const response = await plain.goto(`/sets/${richSlug}`);
     expect(response?.status()).toBe(200);
-    await expect(plain.getByRole("heading", { level: 1 })).toHaveText(richTitle);
+    await expect(plain.getByRole("heading", { level: 1 })).toHaveText(`${richTitle} Tracklist`);
     await expect(plain.getByText("Seo Artist 3")).toBeVisible();
     await noJs.close();
 
     await page.goto(`/sets/${richSlug}`);
-    await expect(page).toHaveTitle(`Seo Performer ${run} - Seo Club TRACKLIST`);
+    await expect(page).toHaveTitle(`Seo Performer ${run} - Seo Club Tracklist`);
     expect(await page.title()).not.toMatch(/taleofmusic/i);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
@@ -104,7 +104,7 @@ test.describe("public pages", () => {
     );
     await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
       "content",
-      /TRACKLIST$/,
+      /Tracklist$/,
     );
   });
 

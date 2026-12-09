@@ -14,12 +14,12 @@ import {
 } from "@/features/dj-sets/seo";
 
 describe("titles (owner's rule example)", () => {
-  it("shows the public name as the H1 and adds TRACKLIST for search results, without the brand", () => {
+  it("shows the public name as the H1 and adds Tracklist for search results, without the brand", () => {
     expect(setPageHeading("Massano - Live from Medellín 2026")).toBe(
       "Massano - Live from Medellín 2026",
     );
     expect(setSeoTitle("Massano - Live from Medellín 2026")).toBe(
-      "Massano - Live from Medellín 2026 TRACKLIST",
+      "Massano - Live from Medellín 2026 Tracklist",
     );
     expect(setSeoTitle("Massano - Live from Medellín 2026")).not.toMatch(/taleofmusic/i);
   });
@@ -28,18 +28,18 @@ describe("titles (owner's rule example)", () => {
     const title = setSeoTitle(
       "Kevin de Vries - Historic Virginia Key Beach Park for We Belong Here: Miami 2026",
     );
-    expect(title).toBe("Kevin de Vries - We Belong Here: Miami 2026 TRACKLIST");
+    expect(title).toBe("Kevin de Vries - We Belong Here: Miami 2026 Tracklist");
     const long = setSeoTitle(
       "Armin van Buuren - A State of Trance Celebration Weekend Main Stage Closing Set 2026",
     );
     expect(long.length).toBeLessThanOrEqual(60);
-    expect(long).toMatch(/^Armin van Buuren - A State of Trance.* 2026 TRACKLIST$/);
+    expect(long).toMatch(/^Armin van Buuren - A State of Trance.* 2026 Tracklist$/);
   });
 
   it("never doubles 'Tracklist'", () => {
     expect(setPageHeading("A - B Tracklist")).toBe("A - B");
-    expect(setSeoTitle("A - B tracklist")).toBe("A - B TRACKLIST");
-    expect(setSeoTitle("A  -  B")).toBe("A - B TRACKLIST");
+    expect(setSeoTitle("A - B tracklist")).toBe("A - B Tracklist");
+    expect(setSeoTitle("A  -  B")).toBe("A - B Tracklist");
   });
 });
 
