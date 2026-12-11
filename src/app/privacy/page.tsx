@@ -54,10 +54,11 @@ export default function PrivacyPage() {
           saved list and counts towards the charts. You can remove it at any time.
         </li>
         <li>
-          With your consent (the cookie bar), we use Google Tag Manager and Google services to
-          measure visits and, if enabled, advertising. Without consent they get no cookies. You can
-          change your choice by clearing this site&apos;s data in your browser. We do not sell
-          personal data.
+          We use Google Tag Manager and Google Analytics to measure visits. In the EU/EEA, the
+          UK, Switzerland, the rest of Europe, Quebec and China they run only after you press
+          &quot;Accept&quot; in the cookie bar; elsewhere they run unless you say no in
+          &quot;Cookie settings&quot; (in the footer), and a Global Privacy Control signal from
+          your browser turns advertising off. We do not sell personal data.
         </li>
       </ul>
 
@@ -68,8 +69,8 @@ export default function PrivacyPage() {
         does not require consent.
       </p>
       <p>
-        If you press &quot;Accept&quot; in the cookie bar, Google may set statistics and advertising
-        cookies (for example <code>_ga</code>). Your choice is kept in your browser (
+        When statistics and advertising are allowed (see above), Google may set cookies such as{" "}
+        <code>_ga</code>. You can change your choice at any time in &quot;Cookie settings&quot;. Your choice is kept in your browser (
         <code>tom-consent</code>). See the{" "}
         <a href="https://policies.google.com/technologies/cookies">Google cookie policy</a>.
       </p>

@@ -7,14 +7,32 @@ export const CONSENT_KEY = "tom-consent";
 export const TAG_HOST = "taleofmusic.com";
 
 /**
- * Google Tag Manager with Consent Mode v2: everything that stores cookies is denied until the
- * visitor accepts in the cookie bar (the choice is kept in this browser). Until then Google
- * gets only cookieless pings.
+ * Where the law asks for consent BEFORE statistics or advertising cookies (opt-in), told by the
+ * browser's time zone: the EU/EEA, the UK, Switzerland and the rest of Europe, EU regions
+ * overseas, Quebec (Law 25) and China (PIPL). An unknown time zone counts as opt-in too.
+ * Elsewhere (opt-out laws such as the US states' or Brazil's) Google runs from the start,
+ * a "Global Privacy Control" signal turns advertising off, and "Cookie settings" in the
+ * footer lets anyone switch everything off.
+ */
+export const OPT_IN_ZONES =
+  "^(Europe/|Arctic/|Atlantic/(Canary|Madeira|Azores|Reykjavik|Faroe|Faeroe|Jan_Mayen)|Africa/Ceuta|Asia/(Nicosia|Famagusta|Shanghai|Urumqi|Chongqing|Harbin)|America/(Toronto|Montreal|Blanc-Sablon|Guadeloupe|Martinique|Cayenne|St_Barthelemy|Marigot)|Indian/(Reunion|Mayotte))";
+
+/**
+ * Google Tag Manager and Analytics with Consent Mode v2. In opt-in regions everything that
+ * stores cookies is denied until the visitor accepts in the cookie bar; elsewhere it is granted
+ * unless the visitor said no (or sends Global Privacy Control, for advertising). The choice is
+ * kept in this browser.
  */
 export function GoogleTagHead() {
   const setup = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
-gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});
-try{if(localStorage.getItem('${CONSENT_KEY}')==='granted'){gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});}}catch(e){}
+var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+var optIn=!tz||new RegExp('${OPT_IN_ZONES}').test(tz);
+var gpc=navigator.globalPrivacyControl===true;
+var saved=null;try{saved=localStorage.getItem('${CONSENT_KEY}');}catch(e){}
+var stats=saved?saved==='granted':!optIn;var ads=stats&&!(gpc&&saved!=='granted');
+window.__tomConsent={optIn:optIn,saved:saved};
+function v(b){return b?'granted':'denied';}
+gtag('consent','default',{analytics_storage:v(stats),ad_storage:v(ads),ad_user_data:v(ads),ad_personalization:v(ads),wait_for_update:500});
 if(location.hostname==='${TAG_HOST}'){dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
 gtag('js',new Date());gtag('config','${GA_ID}');
 ['gtag/js?id=${GA_ID}','gtm.js?id=${GTM_ID}'].forEach(function(p){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/'+p;document.head.appendChild(s);});}`;

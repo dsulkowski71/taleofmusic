@@ -6,19 +6,25 @@ import { CONSENT_KEY, TAG_HOST } from "@/components/analytics/google-tag";
 
 type Gtag = (...args: unknown[]) => void;
 
-/** Asks once whether statistics and advertising cookies may be used; the answer is kept here. */
+/** Fired by "Cookie settings" in the footer: shows the bar again. */
+export const COOKIE_SETTINGS_EVENT = "tom:cookie-settings";
+
+/**
+ * Asks whether statistics and advertising cookies may be used: by itself only where the law
+ * needs consent first, and anywhere from "Cookie settings". The answer is kept in this browser.
+ */
 export function CookieBar() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (location.hostname !== TAG_HOST) return;
-    let asked = true;
-    try {
-      asked = localStorage.getItem(CONSENT_KEY) !== null;
-    } catch {
-      // Storage blocked: don't ask on every page.
-    }
-    if (!asked) queueMicrotask(() => setOpen(true));
+    // Set by the Google tag script in <head>: whether this region needs consent first.
+    const consent = (window as unknown as { __tomConsent?: { optIn: boolean; saved: string | null } })
+      .__tomConsent;
+    if (consent?.optIn && consent.saved === null) queueMicrotask(() => setOpen(true));
+    const reopen = () => setOpen(true);
+    window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);
+    return () => window.removeEventListener(COOKIE_SETTINGS_EVENT, reopen);
   }, []);
 
   function choose(granted: boolean) {
@@ -68,5 +74,18 @@ export function CookieBar() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** "Cookie settings" link for the footer. */
+export function CookieSettingsButton({ className }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => window.dispatchEvent(new Event(COOKIE_SETTINGS_EVENT))}
+    >
+      Cookie settings
+    </button>
   );
 }

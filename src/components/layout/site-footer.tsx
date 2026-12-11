@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/analytics/cookie-bar";
 import { mainNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 
@@ -49,6 +50,7 @@ export function SiteFooter() {
           <Link href="/report" className="hover:text-primary">
             Report a problem
           </Link>
+          <CookieSettingsButton className="hover:text-primary" />
         </nav>
       </div>
     </footer>
