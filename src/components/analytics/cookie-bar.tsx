@@ -19,8 +19,9 @@ export function CookieBar() {
   useEffect(() => {
     if (location.hostname !== TAG_HOST) return;
     // Set by the Google tag script in <head>: whether this region needs consent first.
-    const consent = (window as unknown as { __tomConsent?: { optIn: boolean; saved: string | null } })
-      .__tomConsent;
+    const consent = (
+      window as unknown as { __tomConsent?: { optIn: boolean; saved: string | null } }
+    ).__tomConsent;
     if (consent?.optIn && consent.saved === null) queueMicrotask(() => setOpen(true));
     const reopen = () => setOpen(true);
     window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);
