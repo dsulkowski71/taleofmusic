@@ -68,8 +68,8 @@ test.describe("public pages", () => {
     await expect(page).toHaveURL(/\/tracks\/[a-z0-9-]+$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(trackTitle);
     await expect(page.getByRole("link", { name: producer })).toBeVisible();
-    // Played in one set: the page is public and open to search engines.
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
+    // Played in one set only: the page is public, but search engines wait for a second set.
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
     await expect(page).toHaveTitle(`${producer} - ${trackTitle}`);
   });
 

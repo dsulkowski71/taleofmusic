@@ -96,8 +96,8 @@ describe("verified tracklist rows", () => {
 
     const [track] = await db.select().from(tracks).where(eq(tracks.title, title));
     expect(track?.visibility).toBe("published");
-    // One published set shows the page and lets search engines in.
-    expect(track?.indexable).toBe(true);
+    // One published set shows the page; search engines get it from the second set on.
+    expect(track?.indexable).toBe(false);
     expect((await artistByName(producer))?.visibility).toBe("published");
   });
 
@@ -157,7 +157,7 @@ describe("verified tracklist rows", () => {
     expect(track.artistIds).toHaveLength(2);
   });
 
-  it("keep the track page indexable while a published set plays it", async () => {
+  it("keep the track page indexable while at least two published sets play it", async () => {
     const producer = uniq("Popular");
     const title = uniq("Hit");
     const first = await createPublishedSet(uniq("First DJ"), [row(producer, title, true)]);
@@ -172,7 +172,7 @@ describe("verified tracklist rows", () => {
     // Taking sets down updates the track page too.
     await unpublishSet(db, second.setId);
     const [still] = await db.select().from(tracks).where(eq(tracks.title, title));
-    expect(still).toMatchObject({ visibility: "published", indexable: true });
+    expect(still).toMatchObject({ visibility: "published", indexable: false });
     await unpublishSet(db, first.setId);
     const [after] = await db.select().from(tracks).where(eq(tracks.title, title));
     expect(after?.indexable).toBe(false);
@@ -296,7 +296,7 @@ describe("review queue", () => {
       slug: original.slug,
     });
     const [merged] = await db.select().from(tracks).where(eq(tracks.id, original.id));
-    // Published sets → indexable.
+    // Two published sets now → indexable.
     expect(merged?.indexable).toBe(true);
   });
 });

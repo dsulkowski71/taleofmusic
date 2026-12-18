@@ -17,12 +17,19 @@ describe("evaluateArtistPage", () => {
     expect(evaluateArtistPage(base)).toMatchObject({ visibility: "draft", indexable: false });
   });
 
-  it("indexes artists from their first published set or verified play", () => {
-    expect(evaluateArtistPage({ ...base, publishedSets: 1 })).toMatchObject({
-      visibility: "published",
-      indexable: true,
-    });
-    expect(evaluateArtistPage({ ...base, trackAppearances: 1 }).indexable).toBe(true);
+  it("publishes but does not index a thin page", () => {
+    const result = evaluateArtistPage({ ...base, publishedSets: 1 });
+    expect(result.visibility).toBe("published");
+    expect(result.indexable).toBe(false);
+    expect(result.reasons.join(" ")).toMatch(/Thin page/);
+  });
+
+  it("indexes artists with an indexed set or enough verified plays", () => {
+    expect(evaluateArtistPage({ ...base, publishedSets: 1, indexableSets: 1 }).indexable).toBe(
+      true,
+    );
+    expect(evaluateArtistPage({ ...base, trackAppearances: 1 }).indexable).toBe(false);
+    expect(evaluateArtistPage({ ...base, trackAppearances: 3 }).indexable).toBe(true);
   });
 
   it("waits with a messy name", () => {
@@ -41,11 +48,11 @@ describe("evaluateArtistPage", () => {
 });
 
 describe("evaluateTrackPage", () => {
-  it("is visible and indexed from its first published set", () => {
+  it("is visible from its first published set and indexed from its second", () => {
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 0 }).visibility).toBe("draft");
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 1 })).toMatchObject({
       visibility: "published",
-      indexable: true,
+      indexable: false,
     });
     expect(evaluateTrackPage({ isMerged: false, publishedSets: 2 })).toMatchObject({
       visibility: "published",

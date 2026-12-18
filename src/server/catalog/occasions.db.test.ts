@@ -144,7 +144,7 @@ describe("festival editions", () => {
     );
   });
 
-  it("show on public pages; one-set editions are indexed too", async () => {
+  it("show on public pages; one-set editions are public but not indexed", async () => {
     const [row] = await db.select().from(festivals).where(eq(festivals.name, festival));
     const page = await getPublicFestivalBySlug(db, row?.slug ?? "");
     expect(page.kind).toBe("found");
@@ -158,7 +158,7 @@ describe("festival editions", () => {
 
     const single = await getPublicEdition(db, row?.slug ?? "", "2024");
     expect(single.kind).toBe("found");
-    if (single.kind === "found") expect(single.page.indexable).toBe(true);
+    if (single.kind === "found") expect(single.page.indexable).toBe(false);
   });
 
   it("disappear when their only set is taken down", async () => {

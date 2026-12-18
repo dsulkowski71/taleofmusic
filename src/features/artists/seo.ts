@@ -20,8 +20,8 @@ export type ArtistStats = {
   indexedTrackAppearances?: number;
 };
 
-/** Owner's decision (Dec 2026): an artist page is indexed from its first set or verified play. */
-export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 1;
+/** An indexed set or 3 verified plays (unlimited indexing in Dec 2026 cut Google traffic). */
+export const MIN_TRACK_APPEARANCES_FOR_ARTIST = 3;
 
 export function evaluateArtistPage(stats: ArtistStats): {
   visibility: "published" | "draft";
@@ -32,6 +32,15 @@ export function evaluateArtistPage(stats: ArtistStats): {
   const reasons: string[] = [];
   if (stats.isMerged) reasons.push("Merged into another artist (duplicate).");
   if (!visible && !stats.isMerged) reasons.push("No published set or verified track yet.");
+  if (
+    visible &&
+    stats.indexableSets === 0 &&
+    (stats.indexedTrackAppearances ?? stats.trackAppearances) < MIN_TRACK_APPEARANCES_FOR_ARTIST
+  ) {
+    reasons.push(
+      `Thin page: needs an indexed set or at least ${MIN_TRACK_APPEARANCES_FOR_ARTIST} verified track plays.`,
+    );
+  }
   // A name with extra text around it ("GUEST MIX: …", "… Extended") waits for the clean-up.
   if (visible && stats.name !== undefined && cleanCreditName(stats.name) !== stats.name) {
     reasons.push("The name needs cleaning up first.");
@@ -69,8 +78,8 @@ export type TrackStats = {
   indexableSets?: number;
 };
 
-/** Owner's decision (Dec 2026): a track page is indexed from its first published set. */
-export const MIN_SETS_FOR_TRACK = 1;
+/** Two published sets (unlimited indexing in Dec 2026 cut Google traffic). */
+export const MIN_SETS_FOR_TRACK = 2;
 
 export function evaluateTrackPage(stats: TrackStats): {
   visibility: "published" | "draft";
@@ -85,6 +94,8 @@ export function evaluateTrackPage(stats: TrackStats): {
     reasons.push(
       `Thin page: played in ${stats.publishedSets} of at least ${MIN_SETS_FOR_TRACK} published sets.`,
     );
+  } else if (visible && (stats.indexableSets ?? stats.publishedSets) < MIN_SETS_FOR_TRACK) {
+    reasons.push("Waiting: none of its sets is open to search engines yet.");
   }
   return {
     visibility: visible ? "published" : "draft",

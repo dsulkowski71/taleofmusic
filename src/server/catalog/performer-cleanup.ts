@@ -211,34 +211,48 @@ export async function refineSetPerformers(db: DbExecutor, maxChanges = 8): Promi
  * plays), re-checks the pages still marked indexable below them, a batch per run.
  */
 export async function recheckThinPages(db: DbExecutor): Promise<number> {
-  // Same rules as evaluateTrackPage / evaluateArtistPage, for all pages at once: an original
+  // Thin pages out of search engines (Dec 2026: back to these limits after indexing every page
+  // brought a sharp fall in Google traffic). Same rules as evaluateTrackPage /
+  // evaluateArtistPage / evaluateOccasionPage, for all pages at once: an original
   // counts the sets of every version (same title, a shared main artist).
-  // Tracks: indexed from their first published set (owner's decision, Dec 2026).
   const tracksDone = await db.execute(sql`
-    UPDATE tracks t SET indexable = (t.visibility = 'published')
-    FROM entities en
-    WHERE en.id = t.id AND en.merged_into_id IS NULL
-      AND t.indexable <> (t.visibility = 'published')`);
-  // Artists, festivals, editions, events and venues: indexed from their first published set
-  // or play (owner's decision, Dec 2026); artists with a messy name wait for fixCreditNames.
+    UPDATE tracks t SET indexable = false
+    WHERE t.indexable = true AND (
+      SELECT COUNT(DISTINCT e.dj_set_id) FROM tracklist_entries e
+      JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published' AND s.indexable = true
+      WHERE e.track_id = t.id OR (t.version IS NULL AND e.track_id IN (
+        SELECT f.id FROM tracks f
+        JOIN track_artists fa ON fa.track_id = f.id AND fa.role = 'main'
+        JOIN track_artists ta ON ta.track_id = t.id AND ta.role = 'main'
+          AND ta.artist_id = fa.artist_id
+        WHERE f.title_normalized = t.title_normalized))
+    ) < 2`);
   const artistsDone = await db.execute(sql`
-    UPDATE artists a SET indexable = (a.visibility = 'published' AND NOT (
-        a.name ~ '^[^[:alnum:]&]' OR a.name ~ '^[0-9]{1,3}: ' OR a.name ~ '[)]$'
-        OR a.name ~* '^(guest mix|protocol spotlight|record of the week|flashback|throwback)'
-        OR a.name ~* '[[:space:]](extended|private|bootleg|intro|outro|vip|unreleased|edit|mashup)$'))
-    FROM entities en
-    WHERE en.id = a.id AND en.merged_into_id IS NULL
-      AND a.indexable <> (a.visibility = 'published' AND NOT (
-        a.name ~ '^[^[:alnum:]&]' OR a.name ~ '^[0-9]{1,3}: ' OR a.name ~ '[)]$'
-        OR a.name ~* '^(guest mix|protocol spotlight|record of the week|flashback|throwback)'
-        OR a.name ~* '[[:space:]](extended|private|bootleg|intro|outro|vip|unreleased|edit|mashup)$'))`);
+    UPDATE artists a SET indexable = false
+    WHERE a.indexable = true
+      AND NOT EXISTS (SELECT 1 FROM dj_set_artists d JOIN dj_sets s ON s.id = d.dj_set_id
+        AND s.visibility = 'published' AND s.indexable = true WHERE d.artist_id = a.id)
+      AND (SELECT COUNT(*) FROM track_artists ta JOIN tracklist_entries e ON e.track_id = ta.track_id
+        JOIN dj_sets s ON s.id = e.dj_set_id AND s.visibility = 'published' AND s.indexable = true
+        WHERE ta.artist_id = a.id) < 3`);
+  // Festivals, editions, events and venues: at least 2 published sets, one of them indexed.
+  const setsOf = (where: string) => `
+    (SELECT COUNT(*) FROM dj_sets s WHERE s.visibility = 'published' AND ${where}) < 2
+    OR NOT EXISTS (SELECT 1 FROM dj_sets s WHERE s.visibility = 'published'
+      AND s.indexable = true AND ${where})`;
   let occasionsDone = 0;
-  for (const table of ["festivals", "festival_editions", "events", "venues"]) {
-    const done = await db.execute(sql`
-      UPDATE ${sql.raw(table)} o SET indexable = (o.visibility = 'published')
-      FROM entities en
-      WHERE en.id = o.id AND en.merged_into_id IS NULL
-        AND o.indexable <> (o.visibility = 'published')`);
+  for (const [table, where] of [
+    ["festival_editions", "s.festival_edition_id = o.id"],
+    ["events", "s.event_id = o.id"],
+    ["venues", "s.venue_id = o.id"],
+    [
+      "festivals",
+      "s.festival_edition_id IN (SELECT e.id FROM festival_editions e WHERE e.festival_id = o.id)",
+    ],
+  ] as const) {
+    const done = await db.execute(
+      sql.raw(`UPDATE ${table} o SET indexable = false WHERE o.indexable = true AND (${setsOf(where)})`),
+    );
     occasionsDone += done.rowCount ?? 0;
   }
   return (tracksDone.rowCount ?? 0) + (artistsDone.rowCount ?? 0) + occasionsDone;

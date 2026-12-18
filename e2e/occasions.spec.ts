@@ -120,18 +120,20 @@ test.describe("public pages", () => {
     );
   });
 
-  test("a one-set event is public and indexed", async ({ page }) => {
+  test("a one-set event is public but not indexed", async ({ page }) => {
     await page.goto(`/events`);
     await page.getByRole("link", { name: eventName }).click();
     await expect(page).toHaveURL(/\/events\/[a-z0-9-]+-2025-03-08$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(eventName);
     await expect(page.getByText("8 Mar 2025").first()).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
   });
 
   test("only indexed occasion pages are in the sitemap", async ({ request }) => {
     const sitemap = await (await request.get("/sitemap.xml")).text();
     expect(sitemap).toContain(editionPath);
+    expect(sitemap).not.toContain("/events/test-night-shift");
   });
 });
 
