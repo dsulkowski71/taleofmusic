@@ -251,7 +251,9 @@ export async function recheckThinPages(db: DbExecutor): Promise<number> {
     ],
   ] as const) {
     const done = await db.execute(
-      sql.raw(`UPDATE ${table} o SET indexable = false WHERE o.indexable = true AND (${setsOf(where)})`),
+      sql.raw(
+        `UPDATE ${table} o SET indexable = false WHERE o.indexable = true AND (${setsOf(where)})`,
+      ),
     );
     occasionsDone += done.rowCount ?? 0;
   }
